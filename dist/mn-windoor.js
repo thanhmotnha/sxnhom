@@ -1,4 +1,4 @@
-/* Một Nhà · Vẽ cửa v0.3.2 — tiện ích vẽ cửa nhôm trong WindoorCraft. */
+/* Một Nhà · Vẽ cửa v0.3.3 — tiện ích vẽ cửa nhôm trong WindoorCraft. */
 // ===== src/mnwd-core.js =====
 /* Một Nhà · Vẽ cửa — LÕI TÍNH TOÁN
  * Không phụ thuộc trình duyệt: chạy được trong Node (phép thử) và trong trang WindoorCraft.
@@ -9,7 +9,7 @@
 (function (G) {
   'use strict';
   const M = G.MNWD = G.MNWD || {};
-  M.PHIEN_BAN = '0.3.2';
+  M.PHIEN_BAN = '0.3.3';
 
   // ------------------------------------------------------------------ số
   /** Đọc số gõ kiểu Việt: "1600", "1.600", "1600,5", " 2 700 " */
@@ -2053,16 +2053,21 @@
   D.moThietKe = function () {
     const goc = this.win.document && this.win.document.querySelector('#app');
     const r = goc && goc.__vue__ && goc.__vue__.$router;
-    if (!r) return false;
+    if (!r) {
+      if (this.win.location) { this.win.location.href = '/draw?drawType=2'; return true; }
+      return false;
+    }
     try { const p = r.push({ path: '/draw', query: { drawType: '2' } }); if (p && typeof p.catch === 'function') p.catch(() => {}); } catch (e) { return false; }
     return true;
   };
-  /** Đã đăng nhập WindoorCraft chưa (có ứng dụng Vue và không ở trang đăng nhập) */
+  /** Đã đăng nhập WindoorCraft chưa (có ứng dụng Vue hoặc đang ở trang trong của WindoorCraft, không ở trang đăng nhập) */
   D.daDangNhap = function () {
     const goc = this.win.document && this.win.document.querySelector('#app');
     const vm = goc && goc.__vue__;
-    const ten = vm && vm.$route && vm.$route.name;
-    return !!vm && !!ten && ['login', 'register', 'messagelogin', 'messagelogin-code', 'forgot-password', 'loading', 'device-login'].indexOf(ten) < 0;
+    const ten = (vm && vm.$route && vm.$route.name) || '';
+    if (ten) return ['login', 'register', 'messagelogin', 'messagelogin-code', 'forgot-password', 'loading', 'device-login'].indexOf(ten) < 0;
+    const p = (this.win.location && this.win.location.pathname) || '';
+    return !/^\/(login|register|messagelogin|forgot-password|device-login)\b/i.test(p);
   };
 
   M.Driver = Driver;
@@ -2081,7 +2086,7 @@
   const CSS = `
 :host{all:initial}
 *{box-sizing:border-box}
-.goc{font:13px/1.4 "Segoe UI",system-ui,-apple-system,Arial,sans-serif;color:#1c2733;pointer-events:none;position:fixed;inset:0;z-index:150}
+.goc{font:13px/1.4 "Segoe UI",system-ui,-apple-system,Arial,sans-serif;color:#1c2733;pointer-events:none;position:fixed;inset:0;z-index:99999}
 .mo,.bang{pointer-events:auto}
 .mo{position:fixed;left:150px;top:7px;height:28px;padding:0 12px 0 9px;border:0;border-radius:14px;background:#17365d;color:#fff;font:600 12.5px/28px "Segoe UI",system-ui,sans-serif;cursor:pointer;box-shadow:0 2px 6px rgba(16,36,64,.3);display:flex;align-items:center;gap:6px;white-space:nowrap}
 .mo:hover{background:#1f4a7c}
@@ -2317,11 +2322,16 @@ tr.dang td{background:#eef3f9}
     this._hienNutMo();
     if (mo) { this.napHeNhom(); this.capNhatXem(); this.nhip(); }
   };
-  /** Nút mở bảng nằm trên thanh trên cùng, chỉ hiện ở trang Thiết kế (trang In, trang đơn hàng… không cần, kẻo che nút của WindoorCraft) */
+  /** Nút mở bảng nằm trên thanh trên cùng, luôn hiện ở mọi trang (chỉ ẩn ở trang In để không lọt vào bản in) */
   U._hienNutMo = function () {
-    let o_trang_ve = false;
-    try { const d = this.dr.trangVe(); const ten = d && d.$route && d.$route.name; o_trang_ve = !!this.dr.cc() && (ten === 'draw' || ten === 'trial'); } catch (e) { o_trang_ve = false; }
-    this.e.nut_mo.style.display = !this.mo && o_trang_ve ? '' : 'none';
+    let trang_in = false;
+    try {
+      const goc = G.document && G.document.querySelector('#app');
+      const ten = (goc && goc.__vue__ && goc.__vue__.$route && goc.__vue__.$route.name) || '';
+      const p = (G.location && G.location.pathname) || '';
+      trang_in = ten === 'printer' || /^\/printer\b/i.test(p);
+    } catch (e) { trang_in = false; }
+    this.e.nut_mo.style.display = !this.mo && !trang_in ? '' : 'none';
   };
   U.doiThe = function (t) {
     this.the = t;

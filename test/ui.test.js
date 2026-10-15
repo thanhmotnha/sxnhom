@@ -368,10 +368,13 @@ T('Màn hình hẹp: một cột, vẫn vẽ được; chưa mở trang vẽ th�
   await pg.waitForTimeout(1400);
   ok(/không phải trang Thiết kế/.test(await pg.h.locator('.chan .chu').innerText()), 'thanh trạng thái báo chưa ở trang vẽ', await pg.h.locator('.chan .chu').innerText());
   ok(await pg.h.getByRole('button', { name: 'Mở Thiết kế' }).isVisible(), 'có nút Mở Thiết kế');
-  // nút mở bảng: chỉ hiện ở trang Thiết kế, nằm trên thanh trên cùng
+  // nút mở bảng: luôn hiện ở cả trang chủ / đơn hàng, chỉ ẩn ở trang In
   await pg.bam('×'); await pg.waitForTimeout(1400);
-  ok(!(await pg.h.locator('button.mo').isVisible()), 'đang ở trang khác (trang chủ, đơn hàng, trang In…) → không hiện nút mở');
-  await pg.K(() => { K.draw.$route.name = 'draw'; });
+  ok(await pg.h.locator('button.mo').isVisible(), 'đang ở trang chủ / đơn hàng → nút mở vẫn luôn hiện');
+  await pg.K(() => { K.draw.$route.name = 'printer'; K.goc.$route = K.draw.$route; });
+  await pg.waitForTimeout(1400);
+  ok(!(await pg.h.locator('button.mo').isVisible()), 'trang In → ẩn nút mở');
+  await pg.K(() => { K.draw.$route.name = 'draw'; K.goc.$route = K.draw.$route; });
   await pg.waitForTimeout(1400);
   ok(await pg.h.locator('button.mo').isVisible(), 'về trang Thiết kế → nút mở hiện lại');
   const b = await pg.h.locator('button.mo').boundingBox();

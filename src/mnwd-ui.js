@@ -9,7 +9,7 @@
   const CSS = `
 :host{all:initial}
 *{box-sizing:border-box}
-.goc{font:13px/1.4 "Segoe UI",system-ui,-apple-system,Arial,sans-serif;color:#1c2733;pointer-events:none;position:fixed;inset:0;z-index:150}
+.goc{font:13px/1.4 "Segoe UI",system-ui,-apple-system,Arial,sans-serif;color:#1c2733;pointer-events:none;position:fixed;inset:0;z-index:99999}
 .mo,.bang{pointer-events:auto}
 .mo{position:fixed;left:150px;top:7px;height:28px;padding:0 12px 0 9px;border:0;border-radius:14px;background:#17365d;color:#fff;font:600 12.5px/28px "Segoe UI",system-ui,sans-serif;cursor:pointer;box-shadow:0 2px 6px rgba(16,36,64,.3);display:flex;align-items:center;gap:6px;white-space:nowrap}
 .mo:hover{background:#1f4a7c}
@@ -245,11 +245,16 @@ tr.dang td{background:#eef3f9}
     this._hienNutMo();
     if (mo) { this.napHeNhom(); this.capNhatXem(); this.nhip(); }
   };
-  /** Nút mở bảng nằm trên thanh trên cùng, chỉ hiện ở trang Thiết kế (trang In, trang đơn hàng… không cần, kẻo che nút của WindoorCraft) */
+  /** Nút mở bảng nằm trên thanh trên cùng, luôn hiện ở mọi trang (chỉ ẩn ở trang In để không lọt vào bản in) */
   U._hienNutMo = function () {
-    let o_trang_ve = false;
-    try { const d = this.dr.trangVe(); const ten = d && d.$route && d.$route.name; o_trang_ve = !!this.dr.cc() && (ten === 'draw' || ten === 'trial'); } catch (e) { o_trang_ve = false; }
-    this.e.nut_mo.style.display = !this.mo && o_trang_ve ? '' : 'none';
+    let trang_in = false;
+    try {
+      const goc = G.document && G.document.querySelector('#app');
+      const ten = (goc && goc.__vue__ && goc.__vue__.$route && goc.__vue__.$route.name) || '';
+      const p = (G.location && G.location.pathname) || '';
+      trang_in = ten === 'printer' || /^\/printer\b/i.test(p);
+    } catch (e) { trang_in = false; }
+    this.e.nut_mo.style.display = !this.mo && !trang_in ? '' : 'none';
   };
   U.doiThe = function (t) {
     this.the = t;

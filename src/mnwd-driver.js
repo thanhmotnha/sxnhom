@@ -783,16 +783,21 @@
   D.moThietKe = function () {
     const goc = this.win.document && this.win.document.querySelector('#app');
     const r = goc && goc.__vue__ && goc.__vue__.$router;
-    if (!r) return false;
+    if (!r) {
+      if (this.win.location) { this.win.location.href = '/draw?drawType=2'; return true; }
+      return false;
+    }
     try { const p = r.push({ path: '/draw', query: { drawType: '2' } }); if (p && typeof p.catch === 'function') p.catch(() => {}); } catch (e) { return false; }
     return true;
   };
-  /** Đã đăng nhập WindoorCraft chưa (có ứng dụng Vue và không ở trang đăng nhập) */
+  /** Đã đăng nhập WindoorCraft chưa (có ứng dụng Vue hoặc đang ở trang trong của WindoorCraft, không ở trang đăng nhập) */
   D.daDangNhap = function () {
     const goc = this.win.document && this.win.document.querySelector('#app');
     const vm = goc && goc.__vue__;
-    const ten = vm && vm.$route && vm.$route.name;
-    return !!vm && !!ten && ['login', 'register', 'messagelogin', 'messagelogin-code', 'forgot-password', 'loading', 'device-login'].indexOf(ten) < 0;
+    const ten = (vm && vm.$route && vm.$route.name) || '';
+    if (ten) return ['login', 'register', 'messagelogin', 'messagelogin-code', 'forgot-password', 'loading', 'device-login'].indexOf(ten) < 0;
+    const p = (this.win.location && this.win.location.pathname) || '';
+    return !/^\/(login|register|messagelogin|forgot-password|device-login)\b/i.test(p);
   };
 
   M.Driver = Driver;

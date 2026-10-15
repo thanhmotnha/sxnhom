@@ -33,10 +33,10 @@ p{margin:0 0 10px;font-size:12px;color:#4a5a70}
 .chuthich{margin-top:8px;padding-top:8px;border-top:1px solid #ebeff4;font-size:11.5px;color:#6a788c}
 </style></head><body>
 <h3>Một Nhà · Vẽ cửa <span>v${V}</span></h3>
-<p>Khi mở màn hình <b>Thiết kế</b> (bấm <b>Đơn hàng mới</b> hoặc mở 1 bộ cửa), nút <b>Một Nhà · Vẽ cửa</b> sẽ hiện ở góc trên bên trái trang WindoorCraft.</p>
+<p>Nút <b>Một Nhà · Vẽ cửa</b> luôn hiện ở thanh trên cùng của mọi trang WindoorCraft (bấm <b>F5</b> nếu vừa cài hoặc cập nhật tiện ích).</p>
 <a class="nut" href="https://ln.windoorcraft.com/draw?drawType=2" target="_blank" rel="noopener">Mở trang Thiết kế WindoorCraft</a>
 <a class="nut phu" href="http://localhost:8080" target="_blank" rel="noopener">Mở Phần mềm Web Xưởng (8080)</a>
-<div class="chuthich">Mẹo: Nếu vừa cài tiện ích, hãy bấm <b>F5</b> tải lại tab WindoorCraft.</div>
+<div class="chuthich">Mẹo: Sau khi cập nhật tiện ích ở <code>chrome://extensions</code>, bấm <b>F5</b> lại tab WindoorCraft.</div>
 </body></html>\n`);
 fs.writeFileSync(R('dist/extension/manifest.json'), JSON.stringify({
   manifest_version: 3,
