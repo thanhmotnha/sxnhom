@@ -46,12 +46,17 @@ T('Chrome nhận gói tiện ích, nạp mã vào trang Thiết kế, vẽ đư�
   await pg.close();
 });
 
-T('Trang Danh sách đơn hàng: nút luôn hiện và bấm icon tiện ích mở thẳng bảng', async () => {
+T('Trang Danh sách đơn hàng: nút luôn hiện, bấm icon mở bảng, bấm Vẽ tự mở trang Thiết kế và tự vẽ', async () => {
   const pg = await mo('/orders', 'orders');
   const h = pg.locator('#mnwd-host');
   ok(await h.locator('button.mo').isVisible(), 'trang Danh sách đơn hàng: nút mở bảng luôn hiện');
   await pg.evaluate(() => window.dispatchEvent(new CustomEvent('mnwd-bat-tat')));
   ok(await h.locator('.bang').isVisible(), 'bấm icon tiện ích trên thanh công cụ: mở thẳng bảng Một Nhà');
+  await h.getByRole('button', { name: 'Vẽ vào WindoorCraft', exact: true }).click();
+  await pg.waitForTimeout(500);
+  eq(await pg.evaluate(() => K.draw.$route.name), 'draw', 'tự mở sang trang Thiết kế');
+  ok(/Đối chiếu với bản vẽ: khớp/.test(await h.locator('.cot-phai .tb.tot, .tb.tot').first().innerText()), 'tự vẽ ngay sau khi mở trang Thiết kế');
+  ok(await pg.evaluate(() => !window.webcc.shapeManager.isEmpty), 'bản vẽ có khung cửa');
   eq(pg.loi, [], 'không lỗi script');
   await pg.close();
 });

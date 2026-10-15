@@ -1,13 +1,13 @@
 // ==UserScript==
 // @name         Một Nhà · Vẽ cửa
 // @namespace    motnha.vn
-// @version      0.3.3
+// @version      0.3.4
 // @description  Vẽ cửa nhôm vào WindoorCraft từ kích thước và mẫu có sẵn
 // @match        https://ln.windoorcraft.com/*
 // @run-at       document-idle
 // @grant        none
 // ==/UserScript==
-/* Một Nhà · Vẽ cửa v0.3.3 — tiện ích vẽ cửa nhôm trong WindoorCraft. */
+/* Một Nhà · Vẽ cửa v0.3.4 — tiện ích vẽ cửa nhôm trong WindoorCraft. */
 // ===== src/mnwd-core.js =====
 /* Một Nhà · Vẽ cửa — LÕI TÍNH TOÁN
  * Không phụ thuộc trình duyệt: chạy được trong Node (phép thử) và trong trang WindoorCraft.
@@ -18,7 +18,7 @@
 (function (G) {
   'use strict';
   const M = G.MNWD = G.MNWD || {};
-  M.PHIEN_BAN = '0.3.3';
+  M.PHIEN_BAN = '0.3.4';
 
   // ------------------------------------------------------------------ số
   /** Đọc số gõ kiểu Việt: "1600", "1.600", "1600,5", " 2 700 " */
@@ -2060,6 +2060,7 @@
   };
   /** Mở trang Thiết kế (khi đang ở trang khác của WindoorCraft) */
   D.moThietKe = function () {
+    this._draw = null; this._lop = null;
     const goc = this.win.document && this.win.document.querySelector('#app');
     const r = goc && goc.__vue__ && goc.__vue__.$router;
     if (!r) {
@@ -2316,6 +2317,20 @@ tr.dang td{background:#eef3f9}
     this.doiThe(this.the);
     this._nhip = G.setInterval(() => self.nhip(), 1200);
     this.nhip();
+    try {
+      const tv = G.sessionStorage && JSON.parse(G.sessionStorage.getItem('mnwd.tu_ve') || 'null');
+      if (tv && Date.now() - (tv.luc || 0) < 30000) {
+        G.sessionStorage.removeItem('mnwd.tu_ve');
+        this.batTat(true);
+        G.setTimeout(() => {
+          if (tv.viec === 'veDong') { self.doiThe('ds'); self.veDong(tv.tham_so); }
+          else if (tv.viec === 'hoiLo') { self.doiThe('ds'); self.hoiLo(); }
+          else if (tv.viec === 'hoiTinhGia') { self.doiThe('ds'); self.hoiTinhGia(); }
+          else if (tv.viec === 'sanXuat') { self.doiThe('ds'); self.sanXuat(tv.tham_so); }
+          else self.bamVe();
+        }, 200);
+      }
+    } catch (e) { /* bỏ qua */ }
   };
   U.thao = function () {
     if (this._nhip) G.clearInterval(this._nhip);
@@ -2585,7 +2600,7 @@ tr.dang td{background:#eef3f9}
       duoi: { cao: e.d_cao.value, kieu: 'fix', so: e.d_so.value === '' ? 1 : e.d_so.value },
       trai: { rong: e.l_rong.value, kieu: e.l_kieu.value }, phai: { rong: e.r_rong.value, kieu: e.r_kieu.value },
       chinh: { kieu: e.c_kieu.value, so: e.c_so.value, huong: e.c_huong.value, canh: e.c_canh.value, xep_trai: e.c_xt.value, xep_phai: e.c_xp.value, lua_kieu: e.lua_kieu.value },
-      he_nhom: e.he_nhom.value, he_nhom_ten: e.he_nhom.value ? (e.he_nhom.options[e.he_nhom.selectedIndex] || {}).text : '',
+      he_nhom: e.he_nhom.value || (!this._da_nap_he && cu.he_nhom ? cu.he_nhom : ''), he_nhom_ten: e.he_nhom.value ? (e.he_nhom.options[e.he_nhom.selectedIndex] || {}).text : '',
       // tự chia ô: giữ cây đang sửa; vừa bật thì đổi bố cục theo mẫu đang có sang cây (không mất hình đang làm)
       tu_do: this._layKhoa('hinh_thai') === 'tu_do' ? (cu.tu_do || M.sangCay(cu)) : null,
     };
@@ -2804,8 +2819,48 @@ tr.dang td{background:#eef3f9}
       return v ? this.dr.canhVaoVung(v) : false;
     } catch (e) { return false; } // chỉ là góc nhìn — lỗi thì thôi, bản vẽ không ảnh hưởng
   };
-  U.bamVe = function () {
+  /** Đảm bảo đang ở trang Thiết kế: nếu đang ở Danh sách đơn hàng / Trang chủ… thì tự mở trang Thiết kế rồi đợi sẵn sàng */
+  U.damBaoTrangVe = async function (viec, tham_so) {
+    let ss = this.dr.sanSang();
+    if (ss.ok) return true;
+    const cc0 = this.dr.cc();
+    if (cc0 && cc0.shapeManager && cc0.shapeManager.readonly) return false;
+    this.ban = { viec: 've' };
+    const tb = { loai: 'hoi', html: 'Đang tự mở trang Thiết kế của WindoorCraft để vẽ…' };
+    if (this.the === 'ds') { this.kq_lo = tb; this.veDs(); }
+    else { this.kq = tb; this.veNut(); }
+    try {
+      if (G.sessionStorage) G.sessionStorage.setItem('mnwd.tu_ve', JSON.stringify({ viec: viec || 'bamVe', tham_so: tham_so || null, luc: Date.now() }));
+    } catch (e) { /* bỏ qua */ }
+    this.dr.moThietKe();
+    const t0 = Date.now(), toi_da = this.cho_trang_ve || 15000;
+    let da_ep_url = false;
+    while (Date.now() - t0 < toi_da) {
+      await cho(120);
+      ss = this.dr.sanSang();
+      if (ss.ok) {
+        const tt = this.dr.trangThai();
+        if (tt && !tt.dang_tai) {
+          try { if (G.sessionStorage) G.sessionStorage.removeItem('mnwd.tu_ve'); } catch (e) { /* bỏ qua */ }
+          this.ban = null;
+          this.napHeNhom(); this.napKinh(); this.nhip();
+          return true;
+        }
+      }
+      if (!da_ep_url && Date.now() - t0 > 2200 && G.location && /^https?:/i.test(G.location.protocol) && !/^\/draw\b/i.test(G.location.pathname || '')) {
+        da_ep_url = true;
+        G.location.href = '/draw?drawType=2';
+        await cho(5000);
+        return false;
+      }
+    }
+    try { if (G.sessionStorage) G.sessionStorage.removeItem('mnwd.tu_ve'); } catch (e) { /* bỏ qua */ }
+    this.ban = null;
+    return this.dr.sanSang().ok;
+  };
+  U.bamVe = async function () {
     const self = this;
+    if (!this.dr.sanSang().ok) await this.damBaoTrangVe('bamVe');
     const ss = this.dr.sanSang();
     if (!ss.ok) { this.kq = { loai: 'loi', html: esc(ss.ly_do) }; return this.veNut(); }
     const tt = this.dr.trangThai();
@@ -3025,6 +3080,7 @@ tr.dang td{background:#eef3f9}
   U.veDong = async function (id) {
     const d = this.timDong(id);
     if (!d) return;
+    if (!this.dr.sanSang().ok) await this.damBaoTrangVe('veDong', id);
     const tt = this.dr.sanSang().ok ? this.dr.trangThai() : null;
     if (!tt) { this.kq_lo = { loai: 'loi', html: esc(this.dr.sanSang().ly_do || 'Chưa mở trang Thiết kế.') }; return this.veDs(); }
     let cua_toi = false;
@@ -3041,8 +3097,9 @@ tr.dang td{background:#eef3f9}
     this.luuDs(); this.demDs(); this.veDs();
   };
 
-  U.hoiLo = function () {
+  U.hoiLo = async function () {
     const self = this;
+    if (!this.dr.sanSang().ok) await this.damBaoTrangVe('hoiLo');
     const ss = this.dr.sanSang();
     if (!ss.ok) { this.kq_lo = { loai: 'loi', html: esc(ss.ly_do) }; return this.veDs(); }
     const tt = this.dr.trangThai();
@@ -3151,8 +3208,9 @@ tr.dang td{background:#eef3f9}
     return 'Giá vốn <b>' + M.tien(l.von) + '</b> · lãi <b style="color:' + (l.lai < 0 ? '#b03a2e' : '#1d5c37') + '">' + M.tien(l.lai) + ' đ (' + String(l.pt).replace('.', ',') + '%)</b>' + (this.coGiaVonRieng() ? '' : ' <span class="nho2">— đang dùng giá vốn trong WindoorCraft; đặt giá của xưởng ở Cài đặt → Giá vốn</span>');
   };
   U.coGiaVonRieng = function () { const gv = this.cd.gia_von || {}; return Number(gv.nhom_kg) > 0 || Object.keys(gv.theo_ma || {}).length > 0; };
-  U.hoiTinhGia = function () {
+  U.hoiTinhGia = async function () {
     const self = this;
+    if (!this.dr.sanSang().ok) await this.damBaoTrangVe('hoiTinhGia');
     const ss = this.dr.sanSang();
     if (!ss.ok) { this.kq_lo = { loai: 'loi', html: esc(ss.ly_do) }; return this.veDs(); }
     const tt = this.dr.trangThai();
@@ -3257,12 +3315,13 @@ tr.dang td{background:#eef3f9}
     if (don.length === 1) return 'HĐ ' + don[0];
     return this.cd.bao_gia_cong_trinh || ('DS ' + new Date().toISOString().slice(0, 10));
   };
-  U.sanXuat = function (viec) {
+  U.sanXuat = async function (viec) {
     const self = this;
-    const ss = this.dr.sanSang();
     const can_bt = viec !== 'tem' && viec !== 'phieu_giao';
     const thieu = can_bt ? this.ds.filter((d) => !d.can_chon_mau && !(d.gia && d.gia.boc_tach)) : [];
     if (thieu.length) {
+      if (!this.dr.sanSang().ok) await this.damBaoTrangVe('sanXuat', viec);
+      const ss = this.dr.sanSang();
       if (!ss.ok) { this.kq_lo = { loai: 'loi', html: esc(ss.ly_do) }; return this.veDs(); }
       const tt = this.dr.trangThai();
       let html = '<b>' + thieu.length + ' dòng</b> chưa có số bóc tách. Tiện ích sẽ vẽ lần lượt từng dòng để WindoorCraft bóc tách (như Tính giá), <b>không lưu</b> gì, rồi ' + ({ ban_ve: 'mở bản vẽ sản xuất', excel: 'tải file cắt Excel', gui: 'gửi lên xưởng' }[viec]) + '.';

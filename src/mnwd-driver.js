@@ -781,6 +781,7 @@
   };
   /** Mở trang Thiết kế (khi đang ở trang khác của WindoorCraft) */
   D.moThietKe = function () {
+    this._draw = null; this._lop = null;
     const goc = this.win.document && this.win.document.querySelector('#app');
     const r = goc && goc.__vue__ && goc.__vue__.$router;
     if (!r) {
