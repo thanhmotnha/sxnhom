@@ -22,7 +22,7 @@ const Kho = require('./lib/kho.js');
 const XacThuc = require('./lib/xac-thuc.js');
 const D = require('./lib/don.js');
 
-const PHIEN_BAN = '0.5.0';
+const PHIEN_BAN = '0.6.0';
 const CONG = Number(process.env.CONG || 8080);
 const KHOA = String(process.env.KHOA || '').split(',').map((x) => x.trim()).filter(Boolean);
 const KHOA_XEM = String(process.env.KHOA_XEM || '').split(',').map((x) => x.trim()).filter(Boolean);
@@ -40,7 +40,7 @@ const tenTep = (d) => (d.ma + '-' + String(d.ten || '').normalize('NFD').replace
 const caiDat = () => Object.assign({ can_duyet: false, cong_ty: 'MỘT NHÀ DESIGN & BUILD' }, kho.doc('cai-dat.json', {}));
 const docDon = (ma) => D.chuanDon(kho.docDon(ma));
 const dsDon = () => kho.dsDon().map(D.chuanDon);
-const ttCat = (d) => ({ ma: d.ma, don: d.ten + ' · ' + d.ma, cong_trinh: d.cong_trinh, khach: d.khach, ngay_hen: d.ngay_hen, cay: d.may.cay, hao_dau: d.may.hao_dau, mach: d.may.mach, cong_ty: caiDat().cong_ty });
+const ttCat = (d) => ({ ma: d.ma, don: d.ten + ' · ' + d.ma, cong_trinh: d.cong_trinh, khach: d.khach, ngay_hen: d.ngay_hen, cay: d.may.cay, hao_dau: d.may.hao_dau, mach: d.may.mach, de_xe: d.may.de_xe || [], cong_ty: caiDat().cong_ty });
 /** CSV danh sách cắt (dấu ; , UTF-8 có BOM) — cho phần mềm máy cắt không đọc .xlsx */
 function csvCat(d) {
   const t = M.trangCat(d.bo, ttCat(d))[0].dong;
@@ -157,11 +157,46 @@ async function apiWeb(req, res, u, p, nguoi) {
     else if (viec === 'thong-tin') D.doiThongTin(d, b, nguoi);
     else if (viec === 'kinh') D.doiKinh(d, b.khoa, b.tt, nguoi);
     else if (viec === 'pk') D.doiPk(d, b.khoa, b.tt, nguoi);
-    else if (viec === 'canh-bao') D.xongCanhBao(d, Number(b.i), nguoi);
+    else if (viec === 'thu-chi') D.doiThuChi(d, b, nguoi);
+    else if (viec === 'luu-de-xe') {
+      chi(['chu', 'dieu_phoi', 'kho', 'to_cat']);
+      const du = M.toiUuCay(M.dsCat(d.bo), d.may).filter((c) => c.du >= 600 && !c.qua_dai);
+      if (!du.length) throw new Error('Không có đoạn nhôm dư nào ≥ 600 mm.');
+      const kho_dx = kho.doc('de-xe.json', []).filter((x) => x.tu_don !== d.ma);
+      const moi = du.map((c, i) => ({ id: 'dx_' + d.ma + '_' + (i + 1), ma: c.ma, ten: c.ten, mau: c.mau || '', dai: Math.floor(c.du), tu_don: d.ma, luc: new Date().toISOString() }));
+      kho.ghi('de-xe.json', kho_dx.concat(moi));
+      (d.nhat_ky = d.nhat_ky || []).push({ luc: new Date().toISOString(), ai: nguoi.ten, viec: 'Cất ' + moi.length + ' đoạn nhôm dư (≥ 600 mm) vào kho đề-xê' });
+    } else if (viec === 'ap-de-xe') {
+      chi(['chu', 'dieu_phoi', 'kho', 'to_cat']);
+      const kho_dx = kho.doc('de-xe.json', []);
+      const gop = (d.may.de_xe || []).concat(kho_dx);
+      if (!gop.length) throw new Error('Kho đề-xê đang trống.');
+      const kq = M.toiUuCay(M.dsCat(d.bo), Object.assign({}, d.may, { de_xe: gop }));
+      const id_dung = new Set(kq.filter((c) => c.de_xe).map((c) => c.de_xe));
+      if (!id_dung.size) throw new Error('Không có thanh đề-xê nào trong kho khớp mã & đủ dài cho đơn này.');
+      d.may.de_xe = gop.filter((x) => id_dung.has(x.id));
+      kho.ghi('de-xe.json', gop.filter((x) => !id_dung.has(x.id)));
+      D.tinhCat(d);
+      (d.nhat_ky = d.nhat_ky || []).push({ luc: new Date().toISOString(), ai: nguoi.ten, viec: 'Áp dụng ' + d.may.de_xe.length + ' thanh nhôm đề-xê từ kho' });
+    } else if (viec === 'canh-bao') D.xongCanhBao(d, Number(b.i), nguoi);
     else if (viec === 'cat') { chi(['chu', 'dieu_phoi', 'to_cat']); D.doiCat(d, String(b.tt || ''), nguoi.ten); }
     else throw new Loi(404, 'Không có việc này.');
     kho.ghiDon(d);
     return D.chiTiet(d, nguoi);
+  }
+  if (p === '/api/w/de-xe' && lay) {
+    chi(['chu', 'dieu_phoi', 'kho', 'to_cat']);
+    return { de_xe: kho.doc('de-xe.json', []) };
+  }
+  if (p === '/api/w/khoi-phuc' && req.method === 'POST') {
+    chi('chu');
+    const b = await docJson(req, 20 * 1024 * 1024);
+    if (!b || b.loai !== 'sxnhom-sao-luu' || !Array.isArray(b.don)) throw new Error('File sao lưu không hợp lệ.');
+    let dem = 0;
+    b.don.forEach((x) => { if (x && /^C\d{6}-\d+$/.test(x.ma)) { kho.ghiDon(D.chuanDon(x)); dem += 1; } });
+    if (b.cai_dat && typeof b.cai_dat === 'object') kho.ghi('cai-dat.json', Object.assign(caiDat(), b.cai_dat));
+    if (Array.isArray(b.de_xe)) kho.ghi('de-xe.json', b.de_xe);
+    return { so_don: dem };
   }
   if (p === '/api/w/bao-cao' && lay) {
     const thang = /^\d{4}-\d{2}$/.test(u.searchParams.get('thang') || '') ? u.searchParams.get('thang') : D.ngayVN().slice(0, 7);
@@ -279,7 +314,7 @@ const may_chu = http.createServer(async (req, res) => {
     if (p === '/tai/sao-luu.json') {
       const ng = nguoi_web();
       if (!ng || !D.co(ng, 'chu')) { res.writeHead(403); return res.end('Chỉ Chủ tải sao lưu'); }
-      const noi = Buffer.from(JSON.stringify({ loai: 'sxnhom-sao-luu', ban: PHIEN_BAN, luc: new Date().toISOString(), cai_dat: caiDat(), don: dsDon() }, null, 2), 'utf8');
+      const noi = Buffer.from(JSON.stringify({ loai: 'sxnhom-sao-luu', ban: PHIEN_BAN, luc: new Date().toISOString(), cai_dat: caiDat(), de_xe: kho.doc('de-xe.json', []), don: dsDon() }, null, 2), 'utf8');
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Content-Disposition': 'attachment; filename="sxnhom-sao-luu-' + D.ngayVN() + '.json"', 'Content-Length': noi.length, 'Cache-Control': 'no-store' });
       return res.end(noi);
     }

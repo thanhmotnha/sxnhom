@@ -151,17 +151,33 @@ T('Kính, phụ kiện kho, thông tin đơn, hoàn thành, báo cáo, tem & phi
   eq((await chu.goi('/api/w/bang-viec')).j.dem.tre, 1);
   d = (await chu.goi('/api/w/don/' + ma + '/bo', { ids: d.bo.map((b) => b.id), toi: 'da_lap' })).j;
   eq([d.trang_thai, d.tre], ['xong', false], 'mọi bộ đã lắp → hoàn thành');
+  // Thu/chi tạm ứng & công nợ đơn
+  eq((await cat.goi('/api/w/don/' + ma + '/thu-chi', { da_thu: 3000000 })).st, 400, 'tổ cắt không cập nhật thu/chi');
+  d = (await kd.goi('/api/w/don/' + ma + '/thu-chi', { da_thu: 3000000, ghi_chu: 'Cọc đợt 1' })).j;
+  eq([d.thu_chi.da_thu, d.thu_chi.ghi_chu, d.gia], [3000000, 'Cọc đợt 1', undefined], 'kinh doanh ghi tạm ứng (không lộ giá vốn)');
+  const dChu = (await chu.goi('/api/w/don/' + ma + '/thu-chi', { chi_phu: 200000 })).j;
+  eq([dChu.gia.da_thu, dChu.gia.con_no, dChu.gia.chi_phu, dChu.gia.lai_rong], [3000000, 5100000, 200000, 2350000], 'chủ ghi chi phí phụ → tính đúng công nợ và lãi ròng');
+  // Kho nhôm đề-xê: lưu phần dư ≥ 600mm và áp dụng lại
+  const luuDx = (await cat.goi('/api/w/don/' + ma + '/luu-de-xe', {})).j;
+  ok(luuDx.ok && /kho đề-xê/.test(luuDx.nhat_ky[0].viec), 'tổ cắt lưu phần nhôm dư ≥ 600mm vào kho đề-xê');
+  const dsDx = (await chu.goi('/api/w/de-xe')).j;
+  ok(Array.isArray(dsDx.de_xe) && dsDx.de_xe.length >= 1, 'xem danh sách đề-xê tồn kho');
+  const apDx = (await cat.goi('/api/w/don/' + ma + '/ap-de-xe', {})).j;
+  ok(apDx.ok && apDx.cay.some((c) => c.de_xe), 'áp dụng đề-xê khớp cho đơn');
   const thang = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 7);
   const bc = (await chu.goi('/api/w/bao-cao?thang=' + thang)).j;
-  eq([bc.so_don, bc.so_bo, bc.doanh_thu, bc.thieu_gia], [1, 3, 8100000, 1]);
+  eq([bc.so_don, bc.so_bo, bc.doanh_thu, bc.da_thu, bc.con_no, bc.chi_phu, bc.lai_rong, bc.thieu_gia], [1, 3, 8100000, 3000000, 5100000, 200000, 2350000, 1]);
   ok(bc.kg_cay >= bc.kg_tp && bc.kg_tp > 0 && bc.hao_hut >= 0, 'kg cây ≥ kg thành phẩm', bc);
   eq((await cat.goi('/api/w/bao-cao?thang=' + thang)).st, 403, 'tổ cắt không xem báo cáo');
   eq((await fetch(goc + '/tai/bao-cao-' + thang + '.xlsx', { headers: { cookie: chu.ck } })).status, 200, 'chủ tải báo cáo tháng Excel');
   eq((await fetch(goc + '/tai/bao-cao-' + thang + '.xlsx', { headers: { cookie: kd.ck } })).status, 403, 'kinh doanh không tải báo cáo tháng');
   const sl = await fetch(goc + '/tai/sao-luu.json', { headers: { cookie: chu.ck } });
   const jSl = await sl.json();
-  ok(sl.status === 200 && jSl.ban === '0.5.0' && Array.isArray(jSl.don) && jSl.don.length >= 1, 'chủ tải sao lưu JSON');
+  ok(sl.status === 200 && jSl.ban === '0.6.0' && Array.isArray(jSl.don) && jSl.don.length >= 1 && Array.isArray(jSl.de_xe), 'chủ tải sao lưu JSON v0.6.0');
   eq((await fetch(goc + '/tai/sao-luu.json', { headers: { cookie: kd.ck } })).status, 403, 'kinh doanh không tải sao lưu');
+  eq((await kd.goi('/api/w/khoi-phuc', jSl)).st, 403, 'kinh doanh không được khôi phục dữ liệu');
+  const kp = (await chu.goi('/api/w/khoi-phuc', jSl)).j;
+  ok(kp.ok && kp.so_don >= 1, 'chủ khôi phục dữ liệu từ bản sao lưu JSON');
   eq((await chu.goi('/api/w/don/' + ma + '/huy', {})).j.loi, 'Ghi lý do huỷ.');
   eq((await chu.goi('/api/w/don/' + ma + '/huy', { ly_do: 'Khách đổi ý' })).j.trang_thai, 'huy');
   eq((await chu.goi('/api/w/don/' + ma + '/mo-lai', {})).j.trang_thai, 'xong');

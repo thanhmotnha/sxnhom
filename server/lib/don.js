@@ -80,6 +80,7 @@ function chuanDon(d) {
   d.phien_ban = d.phien_ban || 1;
   d.kinh_tt = d.kinh_tt || {};
   d.pk_tt = d.pk_tt || {};
+  d.thu_chi = Object.assign({ da_thu: 0, chi_phu: 0, ghi_chu: '' }, d.thu_chi || {});
   d.canh_bao = d.canh_bao || [];
   d.nhat_ky = d.nhat_ky || (d.lich_su || []).map((x) => ({ luc: x.luc, ai: 'Hệ thống', viec: x.viec }));
   d.lich_ban = d.lich_ban || [];
@@ -99,7 +100,7 @@ function nhanDon(kho, than, cai_dat, ai) {
   const ten_ai = ai || 'Tiện ích';
   if (!cu) {
     const d = { ma: kho.maMoi(), ma_hd: x.ma_hd, ten: x.ten, cong_trinh: x.cong_trinh, khach: x.khach, nguon: x.nguon, luc: bayGio(), ngay_hen: '', phu_trach: '', ghi_chu: '',
-      trang_thai: cai_dat.can_duyet ? 'cho_duyet' : 'san_xuat', may: x.may, cat: { tt: 'cho', luc: bayGio() }, phien_ban: 1, lich_ban: [], kinh_tt: {}, pk_tt: {}, canh_bao: [], nhat_ky: [],
+      trang_thai: cai_dat.can_duyet ? 'cho_duyet' : 'san_xuat', may: x.may, cat: { tt: 'cho', luc: bayGio() }, phien_ban: 1, lich_ban: [], kinh_tt: {}, pk_tt: {}, thu_chi: { da_thu: 0, chi_phu: 0, ghi_chu: '' }, canh_bao: [], nhat_ky: [],
       bo: x.bo.map((b, i) => Object.assign({ id: 'b' + (i + 1), tt: 'cho_cat', doi: false }, b)) };
     tinhCat(d);
     ghiNK(d, ten_ai, 'Nhận đơn ' + d.bo.length + ' bộ' + (d.ma_hd ? ' (HĐ WindoorCraft ' + d.ma_hd + ')' : '') + (d.trang_thai === 'cho_duyet' ? ' — chờ duyệt' : ''));
@@ -211,6 +212,23 @@ function doiPk(d, khoa, tt, nguoi) {
   ds.forEach((k) => { d.pk_tt[k] = tt; });
   ghiNK(d, nguoi.ten, ds.length + ' mã phụ kiện → ' + TT_PK[tt]);
 }
+function doiThuChi(d, o, nguoi) {
+  if (!co(nguoi, ['chu', 'dieu_phoi', 'kinh_doanh'])) throw new Error('Không có quyền cập nhật thanh toán.');
+  d.thu_chi = Object.assign({ da_thu: 0, chi_phu: 0, ghi_chu: '' }, d.thu_chi || {});
+  const doi = [];
+  if (o.da_thu !== undefined) {
+    const v = Math.max(0, Math.round(so(o.da_thu)));
+    if (v !== d.thu_chi.da_thu) { d.thu_chi.da_thu = v; doi.push('đã thu ' + v.toLocaleString('vi-VN') + ' đ'); }
+  }
+  if (o.chi_phu !== undefined && co(nguoi, ['chu', 'dieu_phoi'])) {
+    const v = Math.max(0, Math.round(so(o.chi_phu)));
+    if (v !== d.thu_chi.chi_phu) { d.thu_chi.chi_phu = v; doi.push('chi phí phụ ' + v.toLocaleString('vi-VN') + ' đ'); }
+  }
+  if (o.ghi_chu !== undefined && chu(o.ghi_chu, 300) !== d.thu_chi.ghi_chu) {
+    d.thu_chi.ghi_chu = chu(o.ghi_chu, 300); doi.push('ghi chú thanh toán');
+  }
+  if (doi.length) ghiNK(d, nguoi.ten, 'Cập nhật tài chính: ' + doi.join(', '));
+}
 function xongCanhBao(d, i, nguoi) {
   if (!laQuanLy(nguoi)) throw new Error('Chỉ điều phối / chủ xử lý cảnh báo.');
   const c = d.canh_bao[i]; if (!c) throw new Error('Không có cảnh báo này.');
@@ -231,7 +249,14 @@ function giaDon(d) {
   const tong = ds.reduce((a, b) => a + b.gia.tong, 0);
   const von_ds = ds.filter((b) => b.gia.von !== null);
   const von = von_ds.length === ds.length ? von_ds.reduce((a, b) => a + b.gia.von, 0) : null;
-  return { tong: Math.round(tong), von: von === null ? null : Math.round(von), lai: von === null ? null : Math.round(tong - von), du: ds.length === d.bo.length };
+  const tc = d.thu_chi || {};
+  const da_thu = Math.round(tc.da_thu || 0);
+  const chi_phu = Math.round(tc.chi_phu || 0);
+  return {
+    tong: Math.round(tong), von: von === null ? null : Math.round(von), lai: von === null ? null : Math.round(tong - von),
+    da_thu: da_thu, con_no: Math.max(0, Math.round(tong - da_thu)), chi_phu: chi_phu,
+    lai_rong: von === null ? null : Math.round(tong - von - chi_phu), du: ds.length === d.bo.length,
+  };
 }
 function gomPk(d) {
   const gom = {};
@@ -258,6 +283,10 @@ function tomTat(d, nguoi) {
 function chiTiet(d, nguoi) {
   const o = tomTat(d, nguoi);
   o.may = d.may; o.ghi_chu = d.ghi_chu; o.duyet = d.duyet || null; o.lich_ban = d.lich_ban; o.nhat_ky = d.nhat_ky.slice(-200).reverse();
+  if (co(nguoi, ['chu', 'dieu_phoi', 'kinh_doanh'])) {
+    const tc = d.thu_chi || {};
+    o.thu_chi = { da_thu: Math.round(tc.da_thu || 0), chi_phu: co(nguoi, ['chu', 'dieu_phoi']) ? Math.round(tc.chi_phu || 0) : undefined, ghi_chu: tc.ghi_chu || '' };
+  }
   o.canh_bao_ds = d.canh_bao.map((c, i) => Object.assign({ i: i }, c));
   o.bo = d.bo.map((b) => {
     const x = { id: b.id, ky_hieu: b.ky_hieu, so_luong: b.so_luong, vi_tri: b.vi_tri, ghi_chu: b.ghi_chu, mo_ta: b.mo_ta, he_nhom: b.he_nhom, kinh: b.kinh, rong: b.rong, cao: b.cao, ma_don: b.ma_don, svg: b.svg,
@@ -271,7 +300,7 @@ function chiTiet(d, nguoi) {
   const cat = M.dsCat(d.bo);
   o.cat_ds = cat;
   o.cay = M.toiUuCay(cat, d.may);
-  o.quyen = { sua: co(nguoi, ['chu', 'dieu_phoi', 'kinh_doanh']), duyet: co(nguoi, 'chu') && d.trang_thai === 'cho_duyet', huy: co(nguoi, 'chu') && d.trang_thai !== 'huy', mo_lai: co(nguoi, 'chu') && d.trang_thai === 'huy', kinh: co(nguoi, ['chu', 'dieu_phoi', 'kho']), pk: co(nguoi, ['chu', 'dieu_phoi', 'kho']), quan_ly: laQuanLy(nguoi), xem_gia: xemGia(nguoi) };
+  o.quyen = { sua: co(nguoi, ['chu', 'dieu_phoi', 'kinh_doanh']), thu_chi: co(nguoi, ['chu', 'dieu_phoi', 'kinh_doanh']), duyet: co(nguoi, 'chu') && d.trang_thai === 'cho_duyet', huy: co(nguoi, 'chu') && d.trang_thai !== 'huy', mo_lai: co(nguoi, 'chu') && d.trang_thai === 'huy', kinh: co(nguoi, ['chu', 'dieu_phoi', 'kho']), pk: co(nguoi, ['chu', 'dieu_phoi', 'kho']), quan_ly: laQuanLy(nguoi), xem_gia: xemGia(nguoi) };
   return o;
 }
 
@@ -290,13 +319,20 @@ function baoCao(ds, thang, nguoi) {
   const r = { thang: thang, so_don: trong.length, so_bo: 0, m2: 0, kg_tp: 0, kg_cay: 0, tien_do: {}, don: [] };
   BUOC.forEach((b) => { r.tien_do[b.ma] = 0; });
   const xg = xemGia(nguoi);
-  if (xg) { r.doanh_thu = 0; r.von = 0; r.lai = 0; r.thieu_gia = 0; }
+  if (xg) { r.doanh_thu = 0; r.von = 0; r.lai = 0; r.da_thu = 0; r.con_no = 0; r.chi_phu = 0; r.lai_rong = 0; r.thieu_gia = 0; }
   trong.forEach((d) => {
     const t = tomTat(d, nguoi), kg = kgNhom(d);
     r.so_bo += t.so_bo; r.m2 += t.m2; r.kg_tp += kg.tp; r.kg_cay += kg.cay;
     Object.keys(t.tien_do).forEach((k) => { r.tien_do[k] += t.tien_do[k]; });
     const dong = { ma: d.ma, ten: d.ten, trang_thai: t.ten_trang_thai, so_bo: t.so_bo, m2: t.m2, kg_tp: Math.round(kg.tp * 10) / 10, kg_cay: Math.round(kg.cay * 10) / 10, hao_hut: kg.cay ? Math.round((1 - kg.tp / kg.cay) * 1000) / 10 : null, tre: t.tre };
-    if (xg) { const g = t.gia; dong.gia = g; if (g) { r.doanh_thu += g.tong; if (g.von !== null) { r.von += g.von; r.lai += g.lai; } } if (!g || !g.du || g.von === null) r.thieu_gia += 1; }
+    if (xg) {
+      const g = t.gia; dong.gia = g;
+      if (g) {
+        r.doanh_thu += g.tong; r.da_thu += g.da_thu; r.con_no += g.con_no; r.chi_phu += g.chi_phu;
+        if (g.von !== null) { r.von += g.von; r.lai += g.lai; r.lai_rong += g.lai_rong; }
+      }
+      if (!g || !g.du || g.von === null) r.thieu_gia += 1;
+    }
     r.don.push(dong);
   });
   r.m2 = Math.round(r.m2 * 100) / 100; r.kg_tp = Math.round(r.kg_tp * 10) / 10; r.kg_cay = Math.round(r.kg_cay * 10) / 10;
@@ -336,4 +372,4 @@ function viecKho(ds) {
   return out.sort((a, b) => (a.ngay_hen || '9999').localeCompare(b.ngay_hen || '9999'));
 }
 
-module.exports = { BUOC, TEN_BUOC, CHUYEN, TT_DON, TT_CAT, TT_KINH, TT_PK, lamSach, chuanDon, nhanDon, nutBo, doiBo, doiCat, duyet, huy, moLai, doiThongTin, doiKinh, doiPk, gomPk, xongCanhBao, tomTat, chiTiet, baoCao, viecCua, viecKho, giaDon, kgNhom, ngayVN, co };
+module.exports = { BUOC, TEN_BUOC, CHUYEN, TT_DON, TT_CAT, TT_KINH, TT_PK, lamSach, chuanDon, nhanDon, tinhCat, nutBo, doiBo, doiCat, duyet, huy, moLai, doiThongTin, doiKinh, doiPk, doiThuChi, gomPk, xongCanhBao, tomTat, chiTiet, baoCao, viecCua, viecKho, giaDon, kgNhom, ngayVN, co };

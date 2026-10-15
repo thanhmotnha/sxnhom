@@ -129,7 +129,7 @@
 
   // ------------------------------------------------------------------ bảng việc
   async function veViec() {
-    const noi = h('div', null, [h('h1', { text: 'Chào ' + S.nguoi.ten })]);
+    const noi = h('div', null, [h('div', { class: 'hang' }, [h('h1', { class: 'gian', text: 'Chào ' + S.nguoi.ten }), h('button', { class: 'nut nho', text: '↻ Làm mới', onclick: () => veViec() })])]);
     const quan_ly = co(['chu', 'dieu_phoi', 'kinh_doanh']);
     const m = khung('Việc', noi);
     let r;
@@ -230,10 +230,32 @@
     let d;
     try { d = await goi('/api/w/don/' + ma); } catch (e) { noi.textContent = e.message; return; }
     const ve_lai = (moi, t) => { d = moi; dung(t || tab_dang); };
-    const tab_url = new URLSearchParams(location.search).get('tab');
+    const qs = new URLSearchParams(location.search);
+    const tab_url = qs.get('tab');
+    const bo_url = qs.get('bo') || '';
     let tab_dang = tab || (['bo', 'cat', 'kinh', 'pk', 'ls'].indexOf(tab_url) >= 0 ? tab_url : 'bo');
     let loc_buoc = '';
     const lam = async (viec, than, t) => { try { ve_lai(await goi('/api/w/don/' + ma + '/' + viec, than || {}), t); return true; } catch (e) { bao(e.message, true); return false; } };
+    function moThuChi() {
+      const tc = d.thu_chi || { da_thu: 0, chi_phu: 0, ghi_chu: '' };
+      const o_thu = h('input', { type: 'number', min: '0', step: '100000', value: String(tc.da_thu || 0) });
+      const o_chi = co(['chu', 'dieu_phoi']) ? h('input', { type: 'number', min: '0', step: '50000', value: String(tc.chi_phu || 0) }) : null;
+      const o_gc = h('input', { type: 'text', placeholder: 'VD: Đã cọc đợt 1 ngày 10/10…', value: tc.ghi_chu || '' });
+      const p = h('div', { class: 'phu', onclick: (e) => { if (e.target === p) p.remove(); } }, [h('div', { class: 'hop' }, [
+        h('h3', { text: 'Cập nhật Thanh toán · Chi phí' }),
+        h('label', { class: 'mo nho', text: 'Đã thu khách (đ)' }), o_thu,
+        o_chi ? h('label', { class: 'mo nho', style: 'display:block;margin-top:8px', text: 'Chi phí phụ: lắp đặt, vận chuyển… (đ)' }) : null, o_chi,
+        h('label', { class: 'mo nho', style: 'display:block;margin-top:8px', text: 'Ghi chú thanh toán' }), o_gc,
+        h('div', { class: 'nuts' }, [
+          h('button', { class: 'nut', text: 'Thôi', onclick: () => p.remove() }),
+          h('button', { class: 'nut chinh', text: 'Lưu', onclick: async () => {
+            const ok = await lam('thu-chi', { da_thu: Number(o_thu.value) || 0, chi_phu: o_chi ? Number(o_chi.value) || 0 : undefined, ghi_chu: o_gc.value });
+            if (ok) { p.remove(); bao('Đã cập nhật thanh toán'); }
+          } }),
+        ]),
+      ])]);
+      document.body.appendChild(p); o_thu.focus();
+    }
     function dung(t) {
       tab_dang = t;
       noi.textContent = '';
@@ -249,7 +271,27 @@
         h('div', { class: 'gian' }, [h('div', { class: 'mo nho' }, [lien('/don', '← Đơn hàng'), ' · ' + d.ma + (d.ma_hd ? ' · HĐ WindoorCraft ' + d.ma_hd : '') + ' · nhận ' + gio(d.luc) + (d.phien_ban > 1 ? ' · phiên bản ' + d.phien_ban : '')]), h('h1', { text: d.ten }), h('div', { class: 'hang', style: 'margin-top:6px' }, [ttDon(d), d.tre ? h('span', { class: 'tt tre', text: 'Trễ hẹn' }) : null, h('span', { class: 'mo nho', text: d.so_bo + ' bộ · ' + soVN(d.m2) + ' m² · ' + d.so_dong + ' dòng cắt · ' + d.so_cay + ' cây' })])]),
         h('div', { class: 'hang' }, nut),
       ]));
-      if (d.gia) noi.appendChild(h('div', { class: 'the hang' }, [h('span', null, ['Doanh thu ', h('b', { text: tien(d.gia.tong) + ' đ' })]), h('span', null, ['Giá vốn ', h('b', { text: d.gia.von === null ? '—' : tien(d.gia.von) + ' đ' })]), h('span', null, ['Lãi ', h('b', { class: d.gia.lai < 0 ? 'do' : 'la', text: d.gia.lai === null ? '—' : tien(d.gia.lai) + ' đ' + (d.gia.tong ? ' (' + soVN((d.gia.lai / d.gia.tong) * 100, 1) + '%)' : '') })]), d.gia.du ? null : h('span', { class: 'mo nho', text: 'Một số bộ chưa có giá (gửi từ máy nhân viên).' })]));
+      if (d.gia) {
+        noi.appendChild(h('div', { class: 'the hang' }, [
+          h('span', null, ['Doanh thu ', h('b', { text: tien(d.gia.tong) + ' đ' })]),
+          h('span', null, ['Đã thu ', h('b', { class: 'la', text: tien(d.gia.da_thu || 0) + ' đ' })]),
+          h('span', null, ['Còn nợ ', h('b', { class: (d.gia.con_no || 0) > 0 ? 'do' : '', text: tien(d.gia.con_no || 0) + ' đ' })]),
+          h('span', null, ['Giá vốn ', h('b', { text: d.gia.von === null ? '—' : tien(d.gia.von) + ' đ' })]),
+          d.gia.chi_phu ? h('span', null, ['Chi phí phụ ', h('b', { text: tien(d.gia.chi_phu) + ' đ' })]) : null,
+          h('span', null, ['Lãi ', h('b', { class: d.gia.lai < 0 ? 'do' : 'la', text: d.gia.lai === null ? '—' : tien(d.gia.lai_rong !== undefined && d.gia.chi_phu ? d.gia.lai_rong : d.gia.lai) + ' đ' + (d.gia.tong ? ' (' + soVN(((d.gia.lai_rong !== undefined && d.gia.chi_phu ? d.gia.lai_rong : d.gia.lai) / d.gia.tong) * 100, 1) + '%)' : '') })]),
+          d.thu_chi && d.thu_chi.ghi_chu ? h('span', { class: 'mo nho', text: '· ' + d.thu_chi.ghi_chu }) : null,
+          d.gia.du ? null : h('span', { class: 'mo nho', text: 'Một số bộ chưa có giá (gửi từ máy nhân viên).' }),
+          h('span', { class: 'gian' }),
+          d.quyen.thu_chi ? h('button', { class: 'nut nho', text: 'Thu / Chi', onclick: () => moThuChi() }) : null,
+        ]));
+      } else if (d.thu_chi && d.quyen.thu_chi) {
+        noi.appendChild(h('div', { class: 'the hang' }, [
+          h('span', null, ['Đã thu khách: ', h('b', { class: 'la', text: tien(d.thu_chi.da_thu || 0) + ' đ' })]),
+          d.thu_chi.ghi_chu ? h('span', { class: 'mo nho', text: '· ' + d.thu_chi.ghi_chu }) : null,
+          h('span', { class: 'gian' }),
+          h('button', { class: 'nut nho', text: 'Cập nhật thanh toán', onclick: () => moThuChi() }),
+        ]));
+      }
       const cb = d.canh_bao_ds.filter((c) => !c.xong);
       if (cb.length) noi.appendChild(h('div', { class: 'canh-bao' }, [h('b', { text: '⚠ Thiết kế thay đổi sau khi đã sản xuất' })].concat(cb.map((c) => h('div', null, [h('span', { class: 'gian', text: c.noi_dung }), d.quyen.quan_ly ? h('button', { class: 'nut nho', text: 'Đã xử lý', onclick: () => lam('canh-bao', { i: c.i }) }) : null])))));
       // thông tin
@@ -269,6 +311,10 @@
       const TAB = [['bo', 'Bộ cửa (' + d.bo.length + ')'], ['cat', 'Cắt nhôm'], ['kinh', 'Kính (' + d.kinh.length + ')'], ['pk', 'Phụ kiện (' + pk_ds.length + ')'], ['ls', 'Lịch sử']];
       noi.appendChild(h('div', { class: 'the-tab' }, TAB.map((x) => h('button', { class: x[0] === t ? 'chon' : '', text: x[1], onclick: () => dung(x[0]) }))));
       noi.appendChild({ bo: tabBo, cat: tabCat, kinh: tabKinh, pk: tabPk, ls: tabLs }[t]());
+      if (t === 'bo' && bo_url) {
+        const el = noi.querySelector('[data-id-bo="' + bo_url.replace(/"/g, '') + '"]');
+        if (el && el.scrollIntoView) setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'center' }), 80);
+      }
     }
     function tabBo() {
       const vung = h('div');
@@ -282,7 +328,7 @@
         vung.appendChild(h('div', { class: 'the hang' }, [h('span', { class: 'mo nho', text: 'Điều phối: chọn bộ rồi chuyển hàng loạt sang' }), sel, h('button', { class: 'nut', text: 'Chuyển', onclick: async () => { if (!chon.size) { bao('Chưa chọn bộ nào', true); return; } await lam('bo', { ids: Array.from(chon), toi: sel.value, ly_do: sel.value === 'lap_rap' ? 'Điều phối chuyển lại' : '' }); } }), h('button', { class: 'nut nho', text: 'Chọn tất cả', onclick: () => { vung.querySelectorAll('input[data-bo]').forEach((c) => { c.checked = true; chon.add(c.getAttribute('data-bo')); }); } })]));
       }
       const ds_hien = loc_buoc ? d.bo.filter((b) => b.tt === loc_buoc) : d.bo;
-      vung.appendChild(h('div', { class: 'ds-bo' }, ds_hien.map((b) => h('div', { class: 'bo' + (b.doi ? ' doi' : '') }, [
+      vung.appendChild(h('div', { class: 'ds-bo' }, ds_hien.map((b) => h('div', { class: 'bo' + (b.doi ? ' doi' : '') + (bo_url === b.id ? ' chon-bo' : ''), 'data-id-bo': b.id }, [
         h('div', { class: 'hang' }, [d.quyen.quan_ly && d.trang_thai === 'san_xuat' ? h('input', { type: 'checkbox', 'data-bo': b.id, style: 'width:auto;min-height:0', onchange: (e) => { if (e.target.checked) chon.add(b.id); else chon.delete(b.id); } }) : null, h('span', { class: 'ky', text: b.ky_hieu || '—' }), h('span', { class: 'mo', text: '× ' + b.so_luong }), h('span', { class: 'gian' }), h('span', { class: 'tt b-' + b.tt, text: b.ten_tt })]),
         h('div', { class: 'hinh' }, [/^<svg[\s>]/.test(b.svg || '') ? h('img', { alt: 'Hình bộ ' + (b.ky_hieu || ''), src: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(b.svg.indexOf('xmlns=') < 0 ? b.svg.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"') : b.svg) }) : h('span', { class: 'mo nho', text: 'chưa có hình' })]),
         h('div', null, [h('div', { class: 'dam', text: b.mo_ta }), h('div', { class: 'mo nho', text: soVN(b.rong, 1) + ' × ' + soVN(b.cao, 1) + ' mm · ' + b.he_nhom + (b.kinh ? ' · ' + b.kinh : '') }), b.vi_tri ? h('div', { class: 'nho', text: 'Vị trí: ' + b.vi_tri }) : null, b.ghi_chu ? h('div', { class: 'nho', text: 'Ghi chú: ' + b.ghi_chu }) : null, b.gia ? h('div', { class: 'nho', text: 'Giá ' + tien(b.gia.tong) + (b.gia.von !== null ? ' · lãi ' + tien(b.gia.tong - b.gia.von) : '') }) : null]),
@@ -299,17 +345,21 @@
       const vung = h('div');
       const tt_may = { cho: 'Chờ máy cắt lấy file', da_lay: 'Máy cắt đã lấy file', xong: 'Đã cắt xong' }[d.cat.tt];
       const quyen = co(['chu', 'dieu_phoi', 'to_cat']);
+      const co_du = d.cay.filter((c) => c.du >= 600 && !c.qua_dai).length;
+      const so_dx = d.cay.filter((c) => c.de_xe).length;
       vung.appendChild(h('div', { class: 'the hang' }, [h('b', { text: tt_may }), h('span', { class: 'mo nho', text: gio(d.cat.luc) }), h('span', { class: 'gian' }),
         h('a', { class: 'nut', href: '/tai/' + d.ma + '.xlsx', text: 'Tải Excel' }), h('a', { class: 'nut', href: '/tai/' + d.ma + '.csv', text: 'Tải CSV' }),
+        quyen && d.trang_thai === 'san_xuat' ? h('button', { class: 'nut nho', title: 'Tìm thanh nhôm dư (đề-xê) trong kho khớp mã & màu để cắt trước khi lấy cây nguyên 5.8m', text: 'Tận dụng kho đề-xê', onclick: () => lam('ap-de-xe', {}, 'cat').then((ok) => ok && bao('Đã áp dụng nhôm đề-xê từ kho')) }) : null,
+        quyen && co_du ? h('button', { class: 'nut nho', title: 'Lưu ' + co_du + ' đoạn dư ≥ 600 mm của đơn này vào kho đề-xê cho đơn sau dùng', text: '+ Cất ' + co_du + ' đoạn dư ≥600mm', onclick: () => lam('luu-de-xe', {}, 'cat').then((ok) => ok && bao('Đã cất ' + co_du + ' đoạn nhôm dư vào kho đề-xê')) }) : null,
         quyen && d.trang_thai === 'san_xuat' && d.cat.tt !== 'xong' ? h('button', { class: 'nut xanh', text: 'Đánh dấu cắt xong', onclick: async () => { if (await hoi('Cắt xong cả đơn?', 'Mọi bộ đang "Chờ cắt" chuyển sang "Đã cắt".', 'Cắt xong')) lam('cat', { tt: 'xong' }, 'cat'); } }) : null,
         quyen && d.cat.tt !== 'cho' ? h('button', { class: 'nut nho', text: 'Gửi lại máy cắt', onclick: () => lam('cat', { tt: 'cho' }, 'cat') }) : null]));
-      vung.appendChild(h('h3', { text: 'Tối ưu cây (' + d.cay.length + ' cây ' + d.may.cay + ' mm, hao đầu ' + d.may.hao_dau + ', mạch ' + d.may.mach + ')' }));
+      vung.appendChild(h('h3', { text: 'Tối ưu cây (' + d.cay.length + ' cây ' + d.may.cay + ' mm' + (so_dx ? ', trong đó ' + so_dx + ' thanh đề-xê' : '') + ', hao đầu ' + d.may.hao_dau + ', mạch ' + d.may.mach + ')' }));
       vung.appendChild(h('div', { class: 'bang-cuon' }, [h('table', null, [h('thead', null, [h('tr', null, ['Mã', 'Tên', 'Cây', 'Sơ đồ & các đoạn cắt (mm · ký hiệu)', 'Dư', 'Dùng %'].map((x, i) => h('th', { class: i >= 4 ? 's' : '', text: x })))]), h('tbody', null, d.cay.map((c) => {
-        const thanh = h('div', { class: 'thanh-cay' }, c.doan.map((x) => h('span', { class: 'doan-cay', style: 'width:' + Math.max(4, Math.min(100, (x.dai / Math.max(1, c.cay)) * 100)) + '%', title: x.dai + ' mm (' + x.ky_hieu + ')', text: x.dai >= 400 ? String(Math.round(x.dai)) : '' })));
+        const thanh = h('div', { class: 'thanh-cay' }, c.doan.map((x) => h('span', { class: 'doan-cay', style: 'width:' + Math.max(4, Math.min(100, (x.dai / Math.max(1, c.cay)) * 100)) + '%', title: x.dai + ' mm (' + x.ky_hieu + ')', text: x.dai >= 400 ? String(Math.round(x.dai)) : '' })).concat(c.du > 0 && !c.qua_dai ? [h('span', { class: 'doan-cay du', style: 'width:' + Math.max(3, (c.du / Math.max(1, c.cay)) * 100) + '%', title: 'Dư ' + c.du + ' mm', text: c.du >= 500 ? 'dư ' + Math.round(c.du) : '' })] : []));
         return h('tr', null, [
           h('td', { class: 'dam', text: c.ma }),
           h('td', { text: c.ten }),
-          h('td', { text: c.so_cay }),
+          h('td', { text: c.so_cay + (c.de_xe ? ' (Đề-xê ' + c.cay + 'mm)' : '') }),
           h('td', { class: 'nho' }, [thanh, h('div', { text: c.doan.map((x) => x.dai + ' (' + x.ky_hieu + ')').join(' + ') + (c.qua_dai ? ' ⚠ dài hơn cây' : '') })]),
           h('td', { class: 's', text: soVN(c.du, 1) }),
           h('td', { class: 's', text: soVN(c.dung_pt, 1) }),
@@ -380,15 +430,22 @@
     vung.textContent = '';
     const o = (so, chu, lop) => h('div', { class: lop || '' }, [h('b', { class: String(so).length > 8 ? 'tien' : '', text: so }), h('span', { text: chu })]);
     vung.appendChild(h('div', { class: 'o-so' }, [o(r.so_don, 'đơn'), o(r.so_bo, 'bộ cửa'), o(soVN(r.m2, 1), 'm² cửa'), o(soVN(r.kg_tp, 0), 'kg nhôm thành phẩm'), o(soVN(r.kg_cay, 0), 'kg nhôm cây xuất'), o(r.hao_hut === null ? '—' : soVN(r.hao_hut, 1) + '%', 'hao hụt nhôm', r.hao_hut > 12 ? 'canh' : '')]
-      .concat(r.doanh_thu !== undefined ? [o(tien(r.doanh_thu), 'doanh thu (đ)'), o(tien(r.von), 'giá vốn (đ)'), o(tien(r.lai), 'lãi (đ)' + (r.doanh_thu ? ' · ' + soVN((r.lai / r.doanh_thu) * 100, 1) + '%' : ''), r.lai < 0 ? 'canh' : '')] : [])));
+      .concat(r.doanh_thu !== undefined ? [
+        o(tien(r.doanh_thu), 'doanh thu (đ)'),
+        o(tien(r.da_thu || 0), 'đã thu khách (đ)'),
+        o(tien(r.con_no || 0), 'còn nợ phải thu (đ)', (r.con_no || 0) > 0 ? 'canh' : ''),
+        o(tien(r.von), 'giá vốn (đ)'),
+        r.chi_phu ? o(tien(r.chi_phu), 'chi phí phụ (đ)') : null,
+        o(tien(r.lai), 'lãi (đ)' + (r.doanh_thu ? ' · ' + soVN((r.lai / r.doanh_thu) * 100, 1) + '%' : ''), r.lai < 0 ? 'canh' : ''),
+      ] : [])));
     if (r.thieu_gia) vung.appendChild(h('div', { class: 'mo nho', style: 'margin:-6px 0 12px', text: r.thieu_gia + ' đơn chưa đủ giá vốn (gửi từ máy đang khoá nhân viên, hoặc gửi trước bản 0.3.1) — không tính vào giá vốn, lãi.' }));
     const tong = S.buoc.reduce((a, b) => a + (r.tien_do[b.ma] || 0), 0);
     vung.appendChild(h('div', { class: 'the' }, [h('b', { text: 'Bộ cửa theo bước' }), h('div', { style: 'margin:8px 0' }, [thanhTD(r.tien_do, tong)]), h('div', { class: 'chu-td' }, S.buoc.map((b) => h('span', { style: '--m:' + MAU[b.ma], text: b.ten + ' ' + (r.tien_do[b.ma] || 0) })))]));
     if (!r.don.length) { vung.appendChild(h('div', { class: 'the mo', text: 'Tháng này chưa có đơn.' })); return; }
     const xg = r.doanh_thu !== undefined;
-    vung.appendChild(h('div', { class: 'bang-cuon' }, [h('table', null, [h('thead', null, [h('tr', null, [h('th', { text: 'Đơn' }), h('th', { text: 'Trạng thái' }), h('th', { class: 's', text: 'Bộ' }), h('th', { class: 's', text: 'm²' }), h('th', { class: 's', text: 'kg TP / cây' }), h('th', { class: 's', text: 'Hao hụt' })].concat(xg ? [h('th', { class: 's', text: 'Doanh thu' }), h('th', { class: 's', text: 'Lãi' })] : []))]),
+    vung.appendChild(h('div', { class: 'bang-cuon' }, [h('table', null, [h('thead', null, [h('tr', null, [h('th', { text: 'Đơn' }), h('th', { text: 'Trạng thái' }), h('th', { class: 's', text: 'Bộ' }), h('th', { class: 's', text: 'm²' }), h('th', { class: 's', text: 'kg TP / cây' }), h('th', { class: 's', text: 'Hao hụt' })].concat(xg ? [h('th', { class: 's', text: 'Doanh thu' }), h('th', { class: 's', text: 'Còn nợ' }), h('th', { class: 's', text: 'Lãi' })] : []))]),
       h('tbody', null, r.don.map((x) => h('tr', { class: 'dong-don', onclick: () => di('/don/' + x.ma) }, [h('td', null, [h('div', { class: 'dam', text: x.ten }), h('div', { class: 'mo nho', text: x.ma })]), h('td', { text: x.trang_thai + (x.tre ? ' · trễ' : '') }), h('td', { class: 's', text: x.so_bo }), h('td', { class: 's', text: soVN(x.m2) }), h('td', { class: 's', text: soVN(x.kg_tp, 1) + ' / ' + soVN(x.kg_cay, 1) }), h('td', { class: 's', text: x.hao_hut === null ? '—' : soVN(x.hao_hut, 1) + '%' })]
-        .concat(xg ? [h('td', { class: 's', text: x.gia ? tien(x.gia.tong) : '—' }), h('td', { class: 's ' + (x.gia && x.gia.lai < 0 ? 'do' : ''), text: x.gia && x.gia.lai !== null ? tien(x.gia.lai) : '—' })] : []))))])]));
+        .concat(xg ? [h('td', { class: 's', text: x.gia ? tien(x.gia.tong) : '—' }), h('td', { class: 's ' + (x.gia && x.gia.con_no > 0 ? 'do' : ''), text: x.gia ? tien(x.gia.con_no || 0) : '—' }), h('td', { class: 's ' + (x.gia && x.gia.lai < 0 ? 'do' : ''), text: x.gia && x.gia.lai !== null ? tien(x.gia.lai) : '—' })] : []))))])]));
     vung.appendChild(h('div', { class: 'mo nho', style: 'margin-top:8px', text: 'kg thành phẩm = tổng (dài cắt × số lượng × kg/m) theo bóc tách WindoorCraft; kg cây = số cây theo tối ưu × dài cây × kg/m. Hao hụt = phần cây không thành sản phẩm (đầu thừa, mạch cưa).' }));
   }
 
@@ -422,13 +479,25 @@
     const c = S.cai_dat;
     const duyet = h('input', { type: 'checkbox', style: 'width:auto;min-height:0' }); duyet.checked = !!c.can_duyet;
     const cty = h('input', { type: 'text', value: c.cong_ty || '' });
+    const tep_kp = h('input', { type: 'file', accept: '.json,application/json', style: 'display:none', onchange: async (ev) => {
+      const f = ev.target.files && ev.target.files[0]; if (!f) return;
+      try {
+        const j = JSON.parse(await f.text());
+        if (!(await hoi('Khôi phục dữ liệu xưởng?', 'Sẽ nhập ' + ((j.don && j.don.length) || 0) + ' đơn hàng từ file ' + f.name + '.', 'Khôi phục'))) return;
+        const kq = await goi('/api/w/khoi-phuc', j);
+        await napToi(); bao('Đã khôi phục ' + kq.so_don + ' đơn hàng'); veCaiDat();
+      } catch (e) { bao('Không khôi phục được: ' + e.message, true); }
+      ev.target.value = '';
+    } });
     khung('Cài đặt', h('div', null, [h('h1', { text: 'Cài đặt' }),
       h('div', { class: 'the' }, [h('label', { class: 'hang' }, [duyet, h('span', null, [h('b', { text: 'Đơn mới phải chờ Chủ duyệt' }), h('div', { class: 'mo nho', text: 'Bật: đơn gửi từ tiện ích nằm ở "Chờ duyệt", máy cắt chưa thấy. Tắt: máy cắt nhận ngay.' })])]),
         h('div', { style: 'margin-top:14px' }, [h('label', { class: 'mo nho', text: 'Tên công ty (in trên bản vẽ sản xuất, tem nhãn, phiếu bàn giao)' }), cty]),
         h('div', { class: 'hang', style: 'margin-top:14px' }, [h('span', { class: 'gian' }), h('button', { class: 'nut chinh', text: 'Lưu', onclick: async () => { try { const r = await goi('/api/w/cai-dat', { can_duyet: duyet.checked, cong_ty: cty.value }); S.cai_dat = r.cai_dat; bao('Đã lưu'); } catch (e) { bao(e.message, true); } } })])]),
       h('div', { class: 'the hang' }, [
-        h('div', { class: 'gian' }, [h('b', { text: 'Sao lưu dữ liệu xưởng' }), h('div', { class: 'mo nho', text: 'Tải toàn bộ đơn hàng và cài đặt về máy (.json) để lưu trữ an toàn.' })]),
-        h('a', { class: 'nut', href: '/tai/sao-luu.json', text: 'Tải bản sao lưu (.json)' }),
+        h('div', { class: 'gian' }, [h('b', { text: 'Sao lưu & Khôi phục dữ liệu xưởng' }), h('div', { class: 'mo nho', text: 'Tải toàn bộ đơn hàng, kho đề-xê và cài đặt về máy (.json) hoặc khôi phục lại từ bản sao lưu.' })]),
+        tep_kp,
+        h('button', { class: 'nut', text: 'Khôi phục từ file (.json)', onclick: () => tep_kp.click() }),
+        h('a', { class: 'nut chinh', href: '/tai/sao-luu.json', text: 'Tải bản sao lưu (.json)' }),
       ]),
       h('div', { class: 'the nho' }, [h('b', { text: 'Kết nối' }),
         h('div', { text: '• Tiện ích Vẽ cửa (WindoorCraft): Cài đặt → Sản xuất · máy cắt → Máy chủ = ' + location.origin + ', Khoá gửi = KHOA của máy chủ.' }),
@@ -449,6 +518,9 @@
     if (p === '/cai-dat') return veCaiDat();
     return veViec();
   }
+  setInterval(() => {
+    if (S.nguoi && !document.hidden && !document.querySelector('.phu') && (location.pathname === '/' || location.pathname === '/viec')) veViec();
+  }, 25000);
   (async () => {
     try {
       const r = await goi('/api/trang-thai');

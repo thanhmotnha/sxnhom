@@ -1060,21 +1060,36 @@ window.__mnwd_goc = { ban: "0.3.2", chay: function () {
    */
   M.toiUuCay = function (cat, tuy) {
     tuy = Object.assign({ cay: 5800, hao_dau: 10, mach: 12 }, tuy || {});
+    const ds_dx = Array.isArray(tuy.de_xe) ? tuy.de_xe.map((x) => Object.assign({}, x)) : [];
     const nhom = {};
     (cat || []).forEach((c) => { if (c.toi_uu === 0) return; const k = c.ma + '|' + c.mau; (nhom[k] = nhom[k] || { ma: c.ma, ten: c.ten, mau: c.mau, doan: [] }); for (let i = 0; i < c.sl; i++) nhom[k].doan.push({ dai: c.dai, ky_hieu: c.ky_hieu, goc: c.goc1 + '-' + c.goc2 }); });
     const out = [];
     Object.keys(nhom).sort().forEach((k) => {
       const g = nhom[k];
       const dung = tuy.cay - 2 * tuy.hao_dau;
+      const dx_nhom = ds_dx.filter((x) => x.ma === g.ma && (x.mau || '') === (g.mau || '') && Number(x.dai) > tuy.hao_dau).sort((a, b) => a.dai - b.dai);
       const cay = [];
       g.doan.sort((a, b) => b.dai - a.dai).forEach((d) => {
-        if (d.dai > dung) { cay.push({ doan: [d], con: dung - d.dai, qua_dai: true }); return; }
+        if (d.dai > dung) { cay.push({ doan: [d], con: dung - d.dai, cay: tuy.cay, qua_dai: true }); return; }
         let c = cay.find((x) => !x.qua_dai && x.con >= d.dai + (x.doan.length ? tuy.mach : 0));
-        if (!c) { c = { doan: [], con: dung }; cay.push(c); }
+        if (!c) {
+          const idx = dx_nhom.findIndex((x) => x.dai - tuy.hao_dau >= d.dai);
+          if (idx >= 0) {
+            const dx = dx_nhom.splice(idx, 1)[0];
+            c = { doan: [], con: dx.dai - tuy.hao_dau, cay: dx.dai, de_xe: dx.id || true };
+          } else {
+            c = { doan: [], con: dung, cay: tuy.cay, de_xe: false };
+          }
+          cay.push(c);
+        }
         c.con -= d.dai + (c.doan.length ? tuy.mach : 0);
         c.doan.push(d);
       });
-      cay.forEach((c, i) => out.push({ ma: g.ma, ten: g.ten, mau: g.mau, cay: tuy.cay, so_cay: i + 1, doan: c.doan, du: Math.round(c.con * 10) / 10, dung_pt: Math.round(((tuy.cay - c.con - 2 * tuy.hao_dau) / tuy.cay) * 1000) / 10, qua_dai: !!c.qua_dai }));
+      cay.forEach((c, i) => {
+        const dai_cay = c.cay || tuy.cay;
+        const hao = c.de_xe ? tuy.hao_dau : 2 * tuy.hao_dau;
+        out.push({ ma: g.ma, ten: g.ten, mau: g.mau, cay: dai_cay, so_cay: i + 1, doan: c.doan, du: Math.round(c.con * 10) / 10, dung_pt: Math.round(((dai_cay - c.con - hao) / dai_cay) * 1000) / 10, qua_dai: !!c.qua_dai, de_xe: c.de_xe || false });
+      });
     });
     return out;
   };
@@ -1201,7 +1216,8 @@ window.__mnwd_goc = { ban: "0.3.2", chay: function () {
     (bo || []).forEach((b) => {
       const sl = Math.max(1, Number(b.so_luong) || 1);
       for (let k = 1; k <= sl; k++) {
-        tem.push('<div class="tem"><div class="dau"><span><b>' + e(tt.cong_ty || 'MỘT NHÀ') + '</b></span><span>' + e(tt.don || '') + '</span></div>' +
+        const lk = tt.ma && b.id ? '<a href="/don/' + e(tt.ma) + '?bo=' + e(b.id) + '" style="color:inherit;text-decoration:none">' + e(tt.don || tt.ma) + ' #' + e(b.id) + '</a>' : e(tt.don || '');
+        tem.push('<div class="tem"><div class="dau"><span><b>' + e(tt.cong_ty || 'MỘT NHÀ') + '</b></span><span>' + lk + '</span></div>' +
           '<div class="than"><div class="ky">' + e(b.ky_hieu || '—') + (sl > 1 ? '<small>' + k + '/' + sl + '</small>' : '') + '</div>' +
           '<div class="ct"><div class="kt">' + so(b.rong) + ' × ' + so(b.cao) + ' mm</div>' +
           '<div>' + e(b.mo_ta || '') + '</div>' +

@@ -74,6 +74,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid #9cbcf0;outline-offset
 .ds-bo{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
 .bo{background:#fff;border:1px solid var(--vien);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px}
 .bo.doi{border-color:var(--vang);box-shadow:0 0 0 2px #fbe7c6}
+.bo.chon-bo{border-color:var(--xanh);box-shadow:0 0 0 3px #cfe2ff}
 .bo .hinh{height:150px;display:flex;align-items:center;justify-content:center;background:#f8fafc;border-radius:8px;overflow:hidden}
 .bo .hinh svg,.bo .hinh img{max-width:100%;max-height:150px}
 .bo .ky{font-size:18px;font-weight:700;color:var(--xanh)}

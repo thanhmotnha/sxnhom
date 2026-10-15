@@ -31,6 +31,8 @@ T('Tối ưu cây: đủ đoạn, không vượt cây, đoạn quá dài báo ri
   eq(a.length, 3, '2800×5 + 900×3 → 3 cây');
   const b = tu.filter((c) => c.ma === 'B'); eq([b.length, b[0].qua_dai], [1, true]);
   eq(M.toiUuCay([{ ma: 'C', dai: 100, sl: 2, toi_uu: 0 }]).length, 0, 'thanh không tối ưu bỏ qua');
+  const tuDx = M.toiUuCay([{ ma: 'XF55-01', ten: 'Khung', mau: 'Ghi', dai: 1200, sl: 2, ky_hieu: 'D1' }], { cay: 5800, hao_dau: 10, mach: 12, de_xe: [{ id: 'dx-1', ma: 'XF55-01', mau: 'Ghi', dai: 900 }, { id: 'dx-2', ma: 'XF55-01', mau: 'Ghi', dai: 2600 }] });
+  eq([tuDx.length, tuDx[0].de_xe, tuDx[0].cay, tuDx[0].doan.length], [1, 'dx-2', 2600, 2], 'ưu tiên thanh đề-xê vừa khít 2 đoạn 1200mm thay vì mở cây mới 5800mm');
 });
 
 const chayPy = (code, args) => {
@@ -102,10 +104,11 @@ T('Bản vẽ SX: mỗi bộ một trang, tiếng Việt, thoát ký tự', () =
 });
 
 T('Tem nhãn & Phiếu bàn giao: tách đủ SL chiếc (1/2, 2/2), tính đúng m², thoát ký tự', () => {
-  const bo = [{ ky_hieu: 'D1', mo_ta: 'Cửa đi 2 cánh', he_nhom: 'XINGFA 55', kinh: 'Kính 8.38', vi_tri: 'Tầng 1', rong: 1200, cao: 2000, so_luong: 2 }, { ky_hieu: '<S2>', rong: 1000, cao: 1000, so_luong: 1 }];
-  const tem = M.htmlTem(bo, { don: 'FG001', cong_trinh: 'Nhà anh Hùng', khach: 'Anh Hùng' });
+  const bo = [{ id: 'b1', ky_hieu: 'D1', mo_ta: 'Cửa đi 2 cánh', he_nhom: 'XINGFA 55', kinh: 'Kính 8.38', vi_tri: 'Tầng 1', rong: 1200, cao: 2000, so_luong: 2 }, { id: 'b2', ky_hieu: '<S2>', rong: 1000, cao: 1000, so_luong: 1 }];
+  const tem = M.htmlTem(bo, { ma: '261015-001', don: 'FG001', cong_trinh: 'Nhà anh Hùng', khach: 'Anh Hùng' });
   eq((tem.match(/class="tem"/g) || []).length, 3, '2 chiếc D1 + 1 chiếc S2 = 3 tem');
   ok(tem.includes('1/2') && tem.includes('2/2'), 'đánh số thứ tự từng chiếc');
+  ok(tem.includes('/don/261015-001?bo=b1'), 'tem có liên kết mở đúng bộ cửa');
   ok(tem.includes('&lt;S2&gt;') && !tem.includes('<S2>'), 'thoát HTML trong tem');
   const pg = M.htmlPhieuGiao(bo, { don: 'FG001', cong_trinh: 'Nhà anh Hùng', khach: 'Anh Hùng' });
   ok(pg.includes('BIÊN BẢN BÀN GIAO') && pg.includes('5,8') && pg.includes('KHÁCH HÀNG NGHIỆM THU'), 'tổng 2*(1.2*2)+1*(1*1) = 5,8 m² + chữ ký 3 bên');
