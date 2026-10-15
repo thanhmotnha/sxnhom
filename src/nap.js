@@ -11,6 +11,7 @@
   if (G.__mnwd_nap) return;
   G.__mnwd_nap = true;
   try { if (G.top !== G) return; } catch (e) { return; }
+  G.addEventListener('mnwd-bat-tat', function () { G.__mnwd_mo_ngay = true; });
   const KHOA_CONG = __KHOA_CONG__;
   const NGUON = __NGUON__;
   const TEP_HOP_LE = /^https:\/\/raw\.githubusercontent\.com\/thanhmotnha\/sxnhom\/[\w.-]+\/dist\/mn-windoor\.js$/;

@@ -22,22 +22,33 @@ fs.writeFileSync(R('dist/extension/goc.js'), dau + 'window.__mnwd_goc = { ban: '
 fs.writeFileSync(R('dist/extension/nap.js'), doc('src/nap.js').replace('__KHOA_CONG__', JSON.stringify(JSON.parse(doc('src/khoa-cong.json')))).replace('__NGUON__', JSON.stringify('https://raw.githubusercontent.com/' + KHO_GITHUB + '/main/dist/phat-hanh.json')));
 // Chỉ chạy ở máy chủ xưởng đang dùng và đã thử (ln). Dùng máy chủ khác của WindoorCraft thì thêm địa chỉ vào đây rồi dựng lại.
 const TRANG = ['https://ln.windoorcraft.com/*'];
-fs.writeFileSync(R('dist/extension/popup.html'), `<!doctype html><html lang="vi"><head><meta charset="utf-8"><style>
-body{margin:0;padding:12px 14px;width:280px;font:13px/1.45 "Segoe UI",system-ui,sans-serif;color:#1c2733;background:#fff}
-h3{margin:0 0 6px;font-size:14px;color:#17365d;display:flex;align-items:center;justify-content:space-between}
-h3 span{font-size:11px;font-weight:400;color:#6a788c}
-p{margin:0 0 10px;font-size:12px;color:#4a5a70}
-.nut{display:block;width:100%;box-sizing:border-box;text-align:center;text-decoration:none;padding:7px 10px;border-radius:6px;font-weight:600;font-size:12.5px;margin-bottom:6px;border:1px solid #17365d;background:#17365d;color:#fff}
-.nut.phu{background:#f5f7fa;color:#17365d;border-color:#c5cedb;font-weight:500}
-.nut:hover{opacity:.92}
-.chuthich{margin-top:8px;padding-top:8px;border-top:1px solid #ebeff4;font-size:11.5px;color:#6a788c}
-</style></head><body>
-<h3>Một Nhà · Vẽ cửa <span>v${V}</span></h3>
-<p>Nút <b>Một Nhà · Vẽ cửa</b> luôn hiện ở thanh trên cùng của mọi trang WindoorCraft (bấm <b>F5</b> nếu vừa cài hoặc cập nhật tiện ích).</p>
-<a class="nut" href="https://ln.windoorcraft.com/draw?drawType=2" target="_blank" rel="noopener">Mở trang Thiết kế WindoorCraft</a>
-<a class="nut phu" href="http://localhost:8080" target="_blank" rel="noopener">Mở Phần mềm Web Xưởng (8080)</a>
-<div class="chuthich">Mẹo: Sau khi cập nhật tiện ích ở <code>chrome://extensions</code>, bấm <b>F5</b> lại tab WindoorCraft.</div>
-</body></html>\n`);
+if (fs.existsSync(R('dist/extension/popup.html'))) fs.unlinkSync(R('dist/extension/popup.html'));
+fs.writeFileSync(R('dist/extension/bg.js'), `/* Bấm biểu tượng tiện ích trên thanh Chrome → bật/tắt bảng Một Nhà · Vẽ cửa ngay trong trang (hoặc tải lại rồi mở bảng nếu tab mở trước khi cài) */
+const choMo = new Set();
+chrome.action.onClicked.addListener((tab) => {
+  if (!tab || !tab.id) return;
+  chrome.tabs.sendMessage(tab.id, { mnwd: 'bat_tat' }, (res) => {
+    if (chrome.runtime.lastError || !res || !res.ok) {
+      choMo.add(tab.id);
+      chrome.tabs.reload(tab.id);
+    }
+  });
+});
+chrome.tabs.onUpdated.addListener((id, info) => {
+  if (info.status === 'complete' && choMo.has(id)) {
+    choMo.delete(id);
+    setTimeout(() => chrome.tabs.sendMessage(id, { mnwd: 'bat_tat' }, () => { void chrome.runtime.lastError; }), 600);
+  }
+});
+`);
+fs.writeFileSync(R('dist/extension/cau.js'), `/* Cầu nối nhận lệnh từ biểu tượng tiện ích trên thanh Chrome sang trang chính */
+chrome.runtime.onMessage.addListener((msg, _s, gui) => {
+  if (msg && msg.mnwd === 'bat_tat') {
+    window.dispatchEvent(new CustomEvent('mnwd-bat-tat'));
+    gui({ ok: true });
+  }
+});
+`);
 fs.writeFileSync(R('dist/extension/manifest.json'), JSON.stringify({
   manifest_version: 3,
   name: 'Một Nhà · Vẽ cửa',
@@ -45,8 +56,12 @@ fs.writeFileSync(R('dist/extension/manifest.json'), JSON.stringify({
   version: V,
   description: 'Vẽ cửa nhôm vào WindoorCraft, báo giá, bản vẽ sản xuất, file cắt nhôm. Tự cập nhật (có kiểm chữ ký).',
   icons: { 16: 'icon16.png', 48: 'icon48.png', 128: 'icon128.png' },
-  action: { default_title: 'Một Nhà · Vẽ cửa', default_popup: 'popup.html' },
-  content_scripts: [{ matches: TRANG, js: ['goc.js', 'nap.js'], run_at: 'document_idle', world: 'MAIN' }],
+  action: { default_title: 'Bật / tắt bảng Một Nhà · Vẽ cửa' },
+  background: { service_worker: 'bg.js' },
+  content_scripts: [
+    { matches: TRANG, js: ['goc.js', 'nap.js'], run_at: 'document_idle', world: 'MAIN' },
+    { matches: TRANG, js: ['cau.js'], run_at: 'document_idle' },
+  ],
 }, null, 2) + '\n');
 fs.writeFileSync(R('dist/mn-windoor.user.js'), [
   '// ==UserScript==', '// @name         Một Nhà · Vẽ cửa', '// @namespace    motnha.vn', '// @version      ' + V,

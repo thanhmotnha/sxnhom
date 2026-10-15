@@ -3529,8 +3529,15 @@ tr.dang td{background:#eef3f9}
     try { vao = dr.daDangNhap(); } catch (e) { vao = false; }
     if (vao) ui.gan(); else if (ui.host) ui.thao();
   };
-  G.__mnwd_dang_chay = { dung: function () { if (nhip) G.clearInterval(nhip); ui.thao(); }, ui: ui, dr: dr };
+  const khiBamIcon = function () {
+    if (!G.document.body) return;
+    if (!ui.host || !ui.host.isConnected) ui.gan();
+    ui.batTat(!ui.mo);
+  };
+  G.addEventListener('mnwd-bat-tat', khiBamIcon);
+  G.__mnwd_dang_chay = { dung: function () { if (nhip) G.clearInterval(nhip); G.removeEventListener('mnwd-bat-tat', khiBamIcon); ui.thao(); }, ui: ui, dr: dr };
   thu();
+  if (G.__mnwd_mo_ngay) { G.__mnwd_mo_ngay = false; khiBamIcon(); }
   nhip = G.setInterval(thu, 1500);
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 

@@ -442,9 +442,12 @@ T('Sản xuất: bản vẽ SX tiếng Việt, file cắt Excel, gửi máy cắ
   ok(/2 dòng.*chưa có số bóc tách.*không lưu/is.test(await pg.h.locator('section[data-s="ds"] .tb.hoi').innerText()), 'hỏi trước khi vẽ để bóc tách');
   const [tai] = await Promise.all([pg.waitForEvent('download', { timeout: 20000 }), pg.bam('Làm', 'section[data-s="ds"] .tb.hoi')]);
   ok(/^cat-nhom-.*\.xlsx$/.test(tai.suggestedFilename()), 'tên file', tai.suggestedFilename());
-  const f = '/tmp/claude-0/-home-claude/f67750d6-7096-54a7-9c14-4d44a6ad1bfa/scratchpad/cat-thu.xlsx';
+  const f = path.join(require('os').tmpdir(), 'mnwd-ui-cat-thu.xlsx');
   await tai.saveAs(f);
-  const r = require('child_process').execFileSync('python3', ['-c', "import openpyxl,sys;wb=openpyxl.load_workbook(sys.argv[1]);ws=wb['Cat nhom'];print(ws.max_row, ws['B2'].value, type(ws['E2'].value).__name__)", f]).toString().trim();
+  let r = '';
+  for (const py of ['python', 'python3']) {
+    try { r = require('child_process').execFileSync(py, ['-c', "import zipfile,xml.etree.ElementTree as ET,sys;z=zipfile.ZipFile(sys.argv[1]);ns={'s':'http://schemas.openxmlformats.org/spreadsheetml/2006/main'};root=ET.fromstring(z.read('xl/worksheets/sheet1.xml'));rows=root.findall('.//s:row',ns);c2=rows[1].findall('s:c',ns);print(len(rows),''.join(c2[1].itertext()),'int' if c2[4].get('t')!='inlineStr' else 'str')", f], { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim(); if (r) break; } catch (e) {}
+  }
   ok(/^7 XF55-0\d (int|float)$/.test(r), 'Excel: 6 dòng cắt, chiều dài là số', r);
   eq(await pg.K(() => K.da_luu.length), 0, 'không lưu gì vào WindoorCraft');
   // bản vẽ SX: đã có bóc tách → mở ngay, có ảnh WindoorCraft

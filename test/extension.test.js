@@ -30,7 +30,7 @@ const mo = async (duong, ten_route) => {
 T('Chrome nhận gói tiện ích, nạp mã vào trang Thiết kế, vẽ được', async () => {
   const man = JSON.parse(fs.readFileSync(path.join(GOI, 'manifest.json'), 'utf8'));
   eq([man.manifest_version, man.content_scripts[0].world, man.content_scripts[0].matches], [3, 'MAIN', ['https://ln.windoorcraft.com/*']], 'manifest V3, chạy trong trang, chỉ ở ln.windoorcraft.com');
-  ok(['icon16.png', 'icon48.png', 'icon128.png', 'goc.js', 'nap.js'].every((f) => fs.existsSync(path.join(GOI, f))), 'đủ file trong gói');
+  ok(['icon16.png', 'icon48.png', 'icon128.png', 'goc.js', 'nap.js', 'bg.js', 'cau.js'].every((f) => fs.existsSync(path.join(GOI, f))), 'đủ file trong gói');
   eq(Object.keys(man).filter((k) => /permission/i.test(k)), [], 'không xin quyền gì thêm');
   const pg = await mo('/draw?drawType=2', 'draw');
   ok(await pg.evaluate(() => !!window.MNWD && !!window.MNWD.ui && !!document.querySelector('#mnwd-host')), 'mã của tiện ích chạy trong trang (thấy window.webcc của WindoorCraft)');
@@ -42,6 +42,16 @@ T('Chrome nhận gói tiện ích, nạp mã vào trang Thiết kế, vẽ đư�
   await pg.waitForTimeout(400);
   ok(/Đối chiếu với bản vẽ: khớp/.test(await h.locator('.cot-phai .tb.tot, .tb.tot').first().innerText()), 'vẽ được qua bảng');
   ok(await pg.evaluate(() => !window.webcc.shapeManager.isEmpty), 'bản vẽ có khung');
+  eq(pg.loi, [], 'không lỗi script');
+  await pg.close();
+});
+
+T('Trang Danh sách đơn hàng: nút luôn hiện và bấm icon tiện ích mở thẳng bảng', async () => {
+  const pg = await mo('/orders', 'orders');
+  const h = pg.locator('#mnwd-host');
+  ok(await h.locator('button.mo').isVisible(), 'trang Danh sách đơn hàng: nút mở bảng luôn hiện');
+  await pg.evaluate(() => window.dispatchEvent(new CustomEvent('mnwd-bat-tat')));
+  ok(await h.locator('.bang').isVisible(), 'bấm icon tiện ích trên thanh công cụ: mở thẳng bảng Một Nhà');
   eq(pg.loi, [], 'không lỗi script');
   await pg.close();
 });

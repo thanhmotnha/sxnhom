@@ -11,6 +11,7 @@
   if (G.__mnwd_nap) return;
   G.__mnwd_nap = true;
   try { if (G.top !== G) return; } catch (e) { return; }
+  G.addEventListener('mnwd-bat-tat', function () { G.__mnwd_mo_ngay = true; });
   const KHOA_CONG = {"kty":"EC","crv":"P-256","x":"FXK-jze06WN1qVdLOdD3fNRVF7GqWFt6vkES9t-rFYo","y":"dFLwUvy4UkwVpairN-Xd6VMDJPDqhVzx3SkI3zbVjSk"};
   const NGUON = "https://raw.githubusercontent.com/thanhmotnha/sxnhom/main/dist/phat-hanh.json";
   const TEP_HOP_LE = /^https:\/\/raw\.githubusercontent\.com\/thanhmotnha\/sxnhom\/[\w.-]+\/dist\/mn-windoor\.js$/;
