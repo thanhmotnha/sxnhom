@@ -1,4 +1,4 @@
-/* Một Nhà · Vẽ cửa v0.3.1 — tiện ích vẽ cửa nhôm trong WindoorCraft. */
+/* Một Nhà · Vẽ cửa v0.3.2 — tiện ích vẽ cửa nhôm trong WindoorCraft. */
 // ===== src/mnwd-core.js =====
 /* Một Nhà · Vẽ cửa — LÕI TÍNH TOÁN
  * Không phụ thuộc trình duyệt: chạy được trong Node (phép thử) và trong trang WindoorCraft.
@@ -9,7 +9,7 @@
 (function (G) {
   'use strict';
   const M = G.MNWD = G.MNWD || {};
-  M.PHIEN_BAN = '0.3.1';
+  M.PHIEN_BAN = '0.3.2';
 
   // ------------------------------------------------------------------ số
   /** Đọc số gõ kiểu Việt: "1600", "1.600", "1600,5", " 2 700 " */
@@ -1189,6 +1189,63 @@
       '.hinh{text-align:center;border:1px solid #d4dbe5;border-radius:6px;padding:4px;margin:6px 0}.hinh img{max-width:100%;max-height:115mm}h3{margin:10px 0 4px;font-size:12.5px;color:#17365d}table{border-collapse:collapse;width:100%}th{background:#dce6f1;font-weight:600;padding:4px;text-align:left;font-size:11px}td{border-bottom:1px solid #e3e8ef;padding:3px 4px}td.r{text-align:right}td.c{text-align:center}' +
       '.hai{display:grid;grid-template-columns:1fr 1fr;gap:12px}.ky-ten{display:flex;justify-content:space-around;margin-top:22px;font-weight:600;text-align:center}.ky-ten div{min-width:90px;padding-bottom:36px}.in{position:fixed;right:14px;top:10px}@media print{.in{display:none}body{padding:0}}' +
       '</style></head><body><button class="in" onclick="print()">In / lưu PDF</button>' + trang + '</body></html>';
+  };
+
+  /** Tem nhãn dán bộ cửa (in trên giấy A4 lưới 2 cột hoặc máy in tem): mỗi chiếc cửa 1 tem */
+  M.htmlTem = function (bo, tt) {
+    tt = tt || {};
+    const e = (s) => String(s === undefined || s === null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const so = (v) => (typeof v === 'number' ? String(Math.round(v * 10) / 10).replace('.', ',') : e(v));
+    const tem = [];
+    (bo || []).forEach((b) => {
+      const sl = Math.max(1, Number(b.so_luong) || 1);
+      for (let k = 1; k <= sl; k++) {
+        tem.push('<div class="tem"><div class="dau"><span><b>' + e(tt.cong_ty || 'MỘT NHÀ') + '</b></span><span>' + e(tt.don || '') + '</span></div>' +
+          '<div class="than"><div class="ky">' + e(b.ky_hieu || '—') + (sl > 1 ? '<small>' + k + '/' + sl + '</small>' : '') + '</div>' +
+          '<div class="ct"><div class="kt">' + so(b.rong) + ' × ' + so(b.cao) + ' mm</div>' +
+          '<div>' + e(b.mo_ta || '') + '</div>' +
+          '<div class="phu">' + e(b.he_nhom || '') + (b.kinh ? ' · ' + e(b.kinh) : '') + '</div>' +
+          (b.vi_tri ? '<div>Vị trí: <b>' + e(b.vi_tri) + '</b></div>' : '') +
+          (tt.cong_trinh || tt.khach ? '<div class="phu">' + e([tt.khach, tt.cong_trinh].filter(Boolean).join(' · ')) + '</div>' : '') +
+          (b.ghi_chu ? '<div class="phu">GC: ' + e(b.ghi_chu) + '</div>' : '') +
+          '</div></div></div>');
+      }
+    });
+    return '<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>Tem nhãn ' + e(tt.don || '') + '</title><style>' +
+      '@page{size:A4;margin:8mm}body{font:12px/1.35 "Segoe UI",Arial,sans-serif;color:#1c2733;margin:0;padding:12px}.luoi{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:194mm;margin:0 auto}' +
+      '.tem{border:1.5px solid #17365d;border-radius:6px;padding:7px 9px;page-break-inside:avoid;background:#fff}.dau{display:flex;justify-content:space-between;font-size:10.5px;color:#17365d;border-bottom:1px solid #dce6f1;padding-bottom:3px;margin-bottom:5px}' +
+      '.than{display:flex;gap:10px;align-items:center}.ky{font-size:24px;font-weight:700;color:#17365d;border:2px solid #17365d;border-radius:6px;padding:4px 8px;min-width:62px;text-align:center;line-height:1.1}.ky small{display:block;font-size:11px;font-weight:600;color:#5b6a80;margin-top:2px}' +
+      '.ct{flex:1;min-width:0}.kt{font-size:15px;font-weight:700;color:#1c2733}.phu{font-size:11px;color:#4a5a70}.in{position:fixed;right:14px;top:10px}@media print{.in{display:none}body{padding:0}}' +
+      '</style></head><body><button class="in" onclick="print()">In tem (' + tem.length + ')</button><div class="luoi">' + tem.join('') + '</div></body></html>';
+  };
+
+  /** Phiếu bàn giao & biên bản nghiệm thu cửa nhôm kính (in A4) */
+  M.htmlPhieuGiao = function (bo, tt) {
+    tt = tt || {};
+    const e = (s) => String(s === undefined || s === null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const so = (v) => (typeof v === 'number' ? String(Math.round(v * 100) / 100).replace('.', ',') : e(v));
+    let tong_bo = 0, tong_m2 = 0;
+    const hang = (bo || []).map((b, i) => {
+      const sl = Number(b.so_luong) || 1, m2 = Math.round(((Number(b.rong) || 0) * (Number(b.cao) || 0) * sl) / 1e4) / 100;
+      tong_bo += sl; tong_m2 += m2;
+      return '<tr><td class="c">' + (i + 1) + '</td><td><b>' + e(b.ky_hieu || '') + '</b></td><td>' + e(b.mo_ta || '') + (b.vi_tri ? '<br><small>Vị trí: ' + e(b.vi_tri) + '</small>' : '') + '</td><td>' + e(b.he_nhom || '') + (b.kinh ? '<br><small>' + e(b.kinh) + '</small>' : '') + '</td><td class="r">' + so(b.rong) + ' × ' + so(b.cao) + '</td><td class="c"><b>' + sl + '</b></td><td class="r">' + so(m2) + '</td><td>' + e(b.ghi_chu || 'Đạt') + '</td></tr>';
+    }).join('');
+    tong_m2 = Math.round(tong_m2 * 100) / 100;
+    return '<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>Phiếu bàn giao ' + e(tt.don || '') + '</title><style>' +
+      '@page{size:A4;margin:12mm}body{font:12.5px/1.45 "Segoe UI",Arial,sans-serif;color:#1c2733;margin:0;padding:16px}.trang{max-width:186mm;margin:0 auto}' +
+      '.dau{display:flex;justify-content:space-between;border-bottom:2px solid #17365d;padding-bottom:6px;margin-bottom:12px;color:#17365d}h1{font-size:18px;text-align:center;color:#17365d;margin:10px 0 4px}p.phu{text-align:center;color:#5b6a80;margin:0 0 12px;font-size:12px}' +
+      '.tt{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px;margin-bottom:12px;background:#f8fafc;border:1px solid #dce6f1;border-radius:6px;padding:8px 12px}' +
+      'table{border-collapse:collapse;width:100%;margin-bottom:12px}th{background:#dce6f1;color:#17365d;padding:6px;text-align:left;font-size:11.5px;border:1px solid #c5d3e3}td{border:1px solid #dce6f1;padding:5px 6px;vertical-align:middle}td.r{text-align:right}td.c{text-align:center}small{color:#5b6a80}' +
+      '.ky-ten{display:grid;grid-template-columns:1fr 1fr 1fr;text-align:center;margin-top:24px;font-weight:600}.ky-ten div{padding-bottom:65px}.ky-ten small{display:block;font-weight:400;color:#5b6a80}.in{position:fixed;right:14px;top:10px}@media print{.in{display:none}body{padding:0}}' +
+      '</style></head><body><button class="in" onclick="print()">In biên bản</button><div class="trang">' +
+      '<div class="dau"><div><b>' + e(tt.cong_ty || 'MỘT NHÀ DESIGN & BUILD') + '</b></div><div>Mã đơn: <b>' + e(tt.ma || tt.don || '') + '</b></div></div>' +
+      '<h1>BIÊN BẢN BÀN GIAO & NGHIỆM THU CỬA NHÔM KÍNH</h1><p class="phu">Ngày lập: ' + e(tt.ngay || new Date().toLocaleDateString('vi-VN')) + '</p>' +
+      '<div class="tt"><div>Khách hàng: <b>' + e(tt.khach || '………………………………') + '</b></div><div>Đơn hàng: <b>' + e(tt.don || '') + '</b></div><div>Công trình: <b>' + e(tt.cong_trinh || '………………………………') + '</b></div><div>Ngày hẹn / giao: <b>' + e(tt.ngay_hen || '……………………') + '</b></div></div>' +
+      '<table><thead><tr><th style="width:28px">STT</th><th>Ký hiệu</th><th>Mô tả / Vị trí</th><th>Hệ nhôm · Kính</th><th>Rộng × Cao (mm)</th><th>Số bộ</th><th>Diện tích (m²)</th><th>Nghiệm thu</th></tr></thead><tbody>' + hang +
+      '<tr><td colspan="5" class="r"><b>Tổng cộng</b></td><td class="c"><b>' + tong_bo + '</b></td><td class="r"><b>' + so(tong_m2) + '</b></td><td></td></tr></tbody></table>' +
+      '<p>Hai bên cùng kiểm tra số lượng, quy cách, chất lượng cửa nhôm kính theo đúng thiết kế được duyệt. Sản phẩm vận hành êm, kín khít, đầy đủ phụ kiện.</p>' +
+      '<div class="ky-ten"><div>ĐẠI DIỆN XƯỞNG<small>(Ký, ghi rõ họ tên)</small></div><div>ĐỘI LẮP ĐẶT<small>(Ký, ghi rõ họ tên)</small></div><div>KHÁCH HÀNG NGHIỆM THU<small>(Ký, ghi rõ họ tên)</small></div></div>' +
+      '</div></body></html>';
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = M;
@@ -2908,6 +2965,8 @@ tr.dang td{background:#eef3f9}
       h('span', { html: '<b>Sản xuất</b> <span class="nho2">số bóc tách của WindoorCraft</span>' }),
       h('span', { style: 'flex:1' }),
       h('button', { class: 'nut nho', disabled: ban || !co_sx, title: 'Bản vẽ sản xuất tiếng Việt: mỗi bộ một trang A4 — hình, thanh nhôm (dài cắt, góc, vị trí), kính, phụ kiện', text: 'Bản vẽ SX', onclick: () => self.sanXuat('ban_ve') }),
+      h('button', { class: 'nut nho', disabled: ban || !co_sx, title: 'In tem nhãn dán cửa thành phẩm (mỗi bộ SL chiếc sẽ in 1/SL, 2/SL…)', text: 'Tem nhãn', onclick: () => self.sanXuat('tem') }),
+      h('button', { class: 'nut nho', disabled: ban || !co_sx, title: 'Biên bản bàn giao & nghiệm thu cửa nhôm kính (A4, 3 bên ký nhận)', text: 'Phiếu giao', onclick: () => self.sanXuat('phieu_giao') }),
       h('button', { class: 'nut nho', disabled: ban || !co_sx, title: 'File Excel cắt nhôm: danh sách cắt (nhập máy cắt), tối ưu cây, kính, phụ kiện', text: 'File cắt Excel', onclick: () => self.sanXuat('excel') }),
       h('button', { class: 'nut nho chinh', disabled: ban || !co_sx || !sx.may_chu, title: sx.may_chu ? 'Gửi đơn lên phần mềm xưởng ' + sx.may_chu + ' — xưởng theo dõi tiến độ, máy cắt lấy file về là cắt. Gửi lại cùng hợp đồng = cập nhật phiên bản mới.' : 'Chưa đặt máy chủ (Cài đặt → Sản xuất)', text: 'Gửi xưởng', onclick: () => self.sanXuat('gui') }),
     ]));
@@ -3166,7 +3225,8 @@ tr.dang td{background:#eef3f9}
   U.sanXuat = function (viec) {
     const self = this;
     const ss = this.dr.sanSang();
-    const thieu = this.ds.filter((d) => !d.can_chon_mau && !(d.gia && d.gia.boc_tach));
+    const can_bt = viec !== 'tem' && viec !== 'phieu_giao';
+    const thieu = can_bt ? this.ds.filter((d) => !d.can_chon_mau && !(d.gia && d.gia.boc_tach)) : [];
     if (thieu.length) {
       if (!ss.ok) { this.kq_lo = { loai: 'loi', html: esc(ss.ly_do) }; return this.veDs(); }
       const tt = this.dr.trangThai();
@@ -3178,9 +3238,11 @@ tr.dang td{background:#eef3f9}
     const bo = this.boSanXuat();
     const don = this.tenDonSx(bo);
     const sx = this.cd.san_xuat || {};
-    const tt = { don: don, cong_trinh: this.cd.bao_gia_cong_trinh || '', cong_ty: (this.cd.bao_gia || {}).cong_ty, cay: sx.cay, hao_dau: sx.hao_dau, mach: sx.mach };
+    const tt = { don: don, cong_trinh: this.cd.bao_gia_cong_trinh || '', khach: this.cd.bao_gia_khach || '', cong_ty: (this.cd.bao_gia || {}).cong_ty, cay: sx.cay, hao_dau: sx.hao_dau, mach: sx.mach };
     const ten_tep = don.replace(/[^\w\u00C0-\u1EF9 -]+/g, '').trim().replace(/\s+/g, '-');
     if (viec === 'ban_ve') return this.moTrang(M.htmlBanVe(bo, tt), 'ban-ve-san-xuat-' + ten_tep + '.html');
+    if (viec === 'tem') return this.moTrang(M.htmlTem(bo, tt), 'tem-nhan-' + ten_tep + '.html');
+    if (viec === 'phieu_giao') return this.moTrang(M.htmlPhieuGiao(bo, tt), 'phieu-ban-giao-' + ten_tep + '.html');
     if (viec === 'excel') { this.taiVe('cat-nhom-' + ten_tep + '.xlsx', M.xlsxCat(bo, tt), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); this.kq_lo = { loai: 'tot', html: 'Đã tải <b>cat-nhom-' + esc(ten_tep) + '.xlsx</b> — ' + M.dsCat(bo).length + ' dòng cắt, ' + M.toiUuCay(M.dsCat(bo), tt).length + ' cây nhôm.' }; return this.veDs(); }
     return this.guiMayCat(bo, tt);
   };

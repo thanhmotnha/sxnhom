@@ -81,6 +81,9 @@ input:focus,select:focus,textarea:focus{outline:2px solid #9cbcf0;outline-offset
 .canh-bao{background:#fff6e6;border:1px solid #f1d39a;border-radius:12px;padding:10px 14px;margin:12px 0}
 .canh-bao div{display:flex;gap:10px;align-items:center;padding:4px 0}
 .loi-kcs{background:#fbecea;color:#8a2219;border-radius:8px;padding:5px 9px;font-size:13px}
+.thanh-cay{display:flex;height:20px;border:1px solid #95a7bd;border-radius:5px;overflow:hidden;background:#f2f5f9;margin-top:4px;font-size:11px;line-height:18px}
+.doan-cay{background:#dce7f7;color:#1b4f8a;border-right:1px solid #8ba4c4;text-align:center;overflow:hidden;white-space:nowrap;padding:0 2px;font-weight:600}
+.doan-cay.du{background:#f7e4df;color:#922b21;border-right:none;font-weight:400}
 /* việc của tôi */
 .viec{display:flex;gap:12px;align-items:center;background:#fff;border:1px solid var(--vien);border-radius:12px;padding:10px 12px;margin-bottom:8px;flex-wrap:wrap}
 .viec .ky{font-weight:700;font-size:17px;color:var(--xanh);min-width:54px}

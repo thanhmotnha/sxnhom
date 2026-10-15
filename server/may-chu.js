@@ -22,7 +22,7 @@ const Kho = require('./lib/kho.js');
 const XacThuc = require('./lib/xac-thuc.js');
 const D = require('./lib/don.js');
 
-const PHIEN_BAN = '0.4.0';
+const PHIEN_BAN = '0.5.0';
 const CONG = Number(process.env.CONG || 8080);
 const KHOA = String(process.env.KHOA || '').split(',').map((x) => x.trim()).filter(Boolean);
 const KHOA_XEM = String(process.env.KHOA_XEM || '').split(',').map((x) => x.trim()).filter(Boolean);
@@ -40,7 +40,7 @@ const tenTep = (d) => (d.ma + '-' + String(d.ten || '').normalize('NFD').replace
 const caiDat = () => Object.assign({ can_duyet: false, cong_ty: 'MỘT NHÀ DESIGN & BUILD' }, kho.doc('cai-dat.json', {}));
 const docDon = (ma) => D.chuanDon(kho.docDon(ma));
 const dsDon = () => kho.dsDon().map(D.chuanDon);
-const ttCat = (d) => ({ don: d.ten + ' · ' + d.ma, cong_trinh: d.cong_trinh, cay: d.may.cay, hao_dau: d.may.hao_dau, mach: d.may.mach, cong_ty: caiDat().cong_ty });
+const ttCat = (d) => ({ ma: d.ma, don: d.ten + ' · ' + d.ma, cong_trinh: d.cong_trinh, khach: d.khach, ngay_hen: d.ngay_hen, cay: d.may.cay, hao_dau: d.may.hao_dau, mach: d.may.mach, cong_ty: caiDat().cong_ty });
 /** CSV danh sách cắt (dấu ; , UTF-8 có BOM) — cho phần mềm máy cắt không đọc .xlsx */
 function csvCat(d) {
   const t = M.trangCat(d.bo, ttCat(d))[0].dong;
@@ -54,6 +54,20 @@ function xlsxKinh(d) {
   d.bo.forEach((b) => b.boc_tach.kinh.forEach((k, i) => ds.push([k.loai, k.ten, k.rong, k.cao, k.sl, Math.round((k.rong * k.cao * k.sl) / 1e4) / 100, b.ky_hieu, M.TEN_KINH[k.kieu] || k.kieu, D.TT_KINH[d.kinh_tt[b.id + ':' + i] || 'chua_dat']])));
   ds.sort((a, b) => String(a[0]).localeCompare(String(b[0])) || b[2] - a[2]);
   return M.xlsx([{ ten: 'Dat kinh', dong: dong.concat(ds), rong: [18, 24, 11, 11, 8, 8, 12, 14, 12] }]);
+}
+/** Phiếu xuất kho phụ kiện (.xlsx) gom theo mã phụ kiện */
+function xlsxPk(d) {
+  const dong = [['Mã phụ kiện', 'Tên phụ kiện / vật tư', 'Tổng SL', 'Các bộ cửa', 'Trạng thái']];
+  const ds = D.gomPk(d).map((p) => [p.ma, p.ten, p.sl, p.bo.join(', '), D.TT_PK[p.tt] || p.tt]);
+  return M.xlsx([{ ten: 'Phu kien', dong: dong.concat(ds), rong: [16, 36, 10, 26, 14] }]);
+}
+/** Xuất báo cáo tháng (.xlsx) */
+function xlsxBaoCao(bc) {
+  const xg = bc.doanh_thu !== undefined;
+  const dau = ['Mã đơn', 'Tên đơn', 'Trạng thái', 'Số bộ', 'Diện tích (m²)', 'Nhôm TP (kg)', 'Nhôm cây (kg)', 'Hao hụt (%)'].concat(xg ? ['Doanh thu (đ)', 'Giá vốn (đ)', 'Lãi (đ)'] : []);
+  const dong = [dau].concat(bc.don.map((x) => [x.ma, x.ten, x.trang_thai + (x.tre ? ' (Trễ)' : ''), x.so_bo, x.m2, x.kg_tp, x.kg_cay, x.hao_hut === null ? '' : x.hao_hut].concat(xg ? [x.gia ? x.gia.tong : '', x.gia && x.gia.von !== null ? x.gia.von : '', x.gia && x.gia.lai !== null ? x.gia.lai : ''] : [])));
+  dong.push(['TỔNG CỘNG (' + bc.thang + ')', bc.so_don + ' đơn', '', bc.so_bo, bc.m2, bc.kg_tp, bc.kg_cay, bc.hao_hut === null ? '' : bc.hao_hut].concat(xg ? [bc.doanh_thu, bc.von, bc.lai] : []));
+  return M.xlsx([{ ten: 'Bao cao ' + bc.thang, dong: dong, rong: [14, 28, 16, 8, 12, 12, 12, 10].concat(xg ? [16, 16, 16] : []) }]);
 }
 
 // ------------------------------------------------------------------ trang máy cắt (không cần JavaScript, chạy trên trình duyệt cũ)
@@ -124,7 +138,7 @@ async function apiWeb(req, res, u, p, nguoi) {
     const tt = ds.map((d) => D.tomTat(d, nguoi));
     const dem = { cho_duyet: 0, san_xuat: 0, xong: 0, tre: 0, canh_bao: 0, cho_may: 0 };
     tt.forEach((t) => { if (dem[t.trang_thai] !== undefined) dem[t.trang_thai] += 1; if (t.tre) dem.tre += 1; if (t.trang_thai === 'san_xuat') dem.canh_bao += t.canh_bao; if (t.trang_thai === 'san_xuat' && t.cat.tt === 'cho') dem.cho_may += 1; });
-    return { dem: dem, viec: D.viecCua(ds, nguoi).slice(0, 200), tre: tt.filter((t) => t.tre), cho_duyet: tt.filter((t) => t.trang_thai === 'cho_duyet'), canh_bao: tt.filter((t) => t.canh_bao && t.trang_thai !== 'huy'), hen_tuan: tt.filter((t) => t.trang_thai === 'san_xuat' && t.ngay_hen && t.ngay_hen >= hom_nay && t.ngay_hen <= D.ngayVN(new Date(Date.now() + 7 * 864e5).toISOString())) };
+    return { dem: dem, viec: D.viecCua(ds, nguoi).slice(0, 200), viec_kho: D.co(nguoi, ['chu', 'dieu_phoi', 'kho']) ? D.viecKho(ds).slice(0, 100) : [], tre: tt.filter((t) => t.tre), cho_duyet: tt.filter((t) => t.trang_thai === 'cho_duyet'), canh_bao: tt.filter((t) => t.canh_bao && t.trang_thai !== 'huy'), hen_tuan: tt.filter((t) => t.trang_thai === 'san_xuat' && t.ngay_hen && t.ngay_hen >= hom_nay && t.ngay_hen <= D.ngayVN(new Date(Date.now() + 7 * 864e5).toISOString())) };
   }
   if (p === '/api/w/don' && lay) {
     const tt = u.searchParams.get('tt') || '', q = String(u.searchParams.get('q') || '').toLowerCase().trim();
@@ -142,6 +156,7 @@ async function apiWeb(req, res, u, p, nguoi) {
     else if (viec === 'mo-lai') D.moLai(d, nguoi);
     else if (viec === 'thong-tin') D.doiThongTin(d, b, nguoi);
     else if (viec === 'kinh') D.doiKinh(d, b.khoa, b.tt, nguoi);
+    else if (viec === 'pk') D.doiPk(d, b.khoa, b.tt, nguoi);
     else if (viec === 'canh-bao') D.xongCanhBao(d, Number(b.i), nguoi);
     else if (viec === 'cat') { chi(['chu', 'dieu_phoi', 'to_cat']); D.doiCat(d, String(b.tt || ''), nguoi.ten); }
     else throw new Loi(404, 'Không có việc này.');
@@ -160,6 +175,10 @@ async function apiWeb(req, res, u, p, nguoi) {
     const n = xt.luuNguoi({ id: b.id || undefined, ten: b.ten, sdt: b.sdt, vai: b.vai, pin: b.pin, khoa: b.khoa });
     if (b.id && (b.khoa || b.pin)) xt.huyPhienCua(b.id);
     return { nguoi: n };
+  }
+  if (p === '/api/w/doi-pin' && req.method === 'POST') {
+    const b = await docJson(req, 16 * 1024);
+    return { nguoi: xt.doiPin(nguoi.id, b.pin_cu, b.pin_moi) };
   }
   if (p === '/api/w/cai-dat' && req.method === 'POST') {
     chi('chu');
@@ -232,29 +251,46 @@ const may_chu = http.createServer(async (req, res) => {
     }
 
     // ---- trang máy cắt + tải file (khoá hoặc đăng nhập)
-    const vao_web = () => !!xt.nguoiTuToken(cookie(req, 'mn_phien'));
+    const nguoi_web = () => xt.nguoiTuToken(cookie(req, 'mn_phien'));
+    const vao_web = () => !!nguoi_web();
     if (p === '/may') {
       if (!k) return guiHtml(res, 200, trangVao(false));
       if (!dungKhoa(k, true)) return guiHtml(res, 401, trangVao(true));
       return guiHtml(res, 200, trangMay(k, u.searchParams.get('loc')));
     }
-    let m = p.match(/^\/tai\/(C\d{6}-\d+)(-kinh)?\.(xlsx|csv)$/);
+    let m = p.match(/^\/tai\/(C\d{6}-\d+)(-kinh|-pk)?\.(xlsx|csv)$/);
     if (m) {
       if (!dungKhoa(k, true) && !vao_web()) { res.writeHead(401); return res.end('Sai khoá'); }
       const d = docDon(m[1]); if (!d) { res.writeHead(404); return res.end('Không có đơn'); }
-      const kinh = !!m[2];
-      const noi = kinh ? Buffer.from(xlsxKinh(d)) : m[3] === 'xlsx' ? Buffer.from(M.xlsxCat(d.bo, ttCat(d))) : Buffer.from(csvCat(d), 'utf8');
-      if (!kinh && d.cat.tt === 'cho' && dungKhoa(k)) { D.doiCat(d, 'da_lay', 'Máy cắt (tải ' + m[3] + ')'); kho.ghiDon(d); }
-      res.writeHead(200, { 'Content-Type': m[3] === 'xlsx' ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' : 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="' + tenTep(d) + (kinh ? '-kinh' : '') + '.' + m[3] + '"', 'Content-Length': noi.length, 'Cache-Control': 'no-store' });
+      const phu = m[2] || '';
+      const noi = phu === '-kinh' ? Buffer.from(xlsxKinh(d)) : phu === '-pk' ? Buffer.from(xlsxPk(d)) : m[3] === 'xlsx' ? Buffer.from(M.xlsxCat(d.bo, ttCat(d))) : Buffer.from(csvCat(d), 'utf8');
+      if (!phu && d.cat.tt === 'cho' && dungKhoa(k)) { D.doiCat(d, 'da_lay', 'Máy cắt (tải ' + m[3] + ')'); kho.ghiDon(d); }
+      res.writeHead(200, { 'Content-Type': m[3] === 'xlsx' ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' : 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="' + tenTep(d) + phu + '.' + m[3] + '"', 'Content-Length': noi.length, 'Cache-Control': 'no-store' });
       return res.end(noi);
     }
-    m = p.match(/^\/ban-ve\/(C\d{6}-\d+)$/);
+    m = p.match(/^\/tai\/bao-cao-(\d{4}-\d{2})\.xlsx$/);
+    if (m) {
+      const ng = nguoi_web();
+      if (!ng || !D.co(ng, ['chu', 'dieu_phoi'])) { res.writeHead(403); return res.end('Không có quyền'); }
+      const noi = Buffer.from(xlsxBaoCao(D.baoCao(dsDon(), m[1], ng)));
+      res.writeHead(200, { 'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'Content-Disposition': 'attachment; filename="bao-cao-' + m[1] + '.xlsx"', 'Content-Length': noi.length, 'Cache-Control': 'no-store' });
+      return res.end(noi);
+    }
+    if (p === '/tai/sao-luu.json') {
+      const ng = nguoi_web();
+      if (!ng || !D.co(ng, 'chu')) { res.writeHead(403); return res.end('Chỉ Chủ tải sao lưu'); }
+      const noi = Buffer.from(JSON.stringify({ loai: 'sxnhom-sao-luu', ban: PHIEN_BAN, luc: new Date().toISOString(), cai_dat: caiDat(), don: dsDon() }, null, 2), 'utf8');
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Content-Disposition': 'attachment; filename="sxnhom-sao-luu-' + D.ngayVN() + '.json"', 'Content-Length': noi.length, 'Cache-Control': 'no-store' });
+      return res.end(noi);
+    }
+    m = p.match(/^\/(ban-ve|tem|phieu-giao)\/(C\d{6}-\d+)$/);
     if (m) {
       if (!dungKhoa(k, true) && !vao_web()) { res.writeHead(401); return res.end('Sai khoá'); }
-      const d = docDon(m[1]); if (!d) { res.writeHead(404); return res.end('Không có đơn'); }
+      const d = docDon(m[2]); if (!d) { res.writeHead(404); return res.end('Không có đơn'); }
       const chon = u.searchParams.get('bo');
       const bo = chon ? d.bo.filter((b) => b.id === chon) : d.bo;
-      const html = M.htmlBanVe(bo, ttCat(d)).replace(' onclick="print()"', '').replace('</body>', '<script src="/web/in.js"></script></body>');
+      const fn = m[1] === 'tem' ? M.htmlTem : m[1] === 'phieu-giao' ? M.htmlPhieuGiao : M.htmlBanVe;
+      const html = fn(bo, ttCat(d)).replace(/ onclick="print\(\)"/g, '').replace('</body>', '<script src="/web/in.js"></script></body>');
       return guiHtml(res, 200, html, { 'Content-Security-Policy': CSP_TRANG + "; script-src 'self'" });
     }
     m = p.match(/^\/doi\/(C\d{6}-\d+)\/xong$/);

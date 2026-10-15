@@ -123,11 +123,29 @@ T('Gửi lại cùng HĐ: phiên bản 2, bộ không đổi giữ tiến độ,
   ok(/-b2$/.test(tep), 'tên file máy cắt có số phiên bản', tep);
 });
 
-T('Kính, thông tin đơn, hoàn thành, báo cáo', async () => {
+T('Kính, phụ kiện kho, thông tin đơn, hoàn thành, báo cáo, tem & phiếu giao, đổi PIN', async () => {
   let d = (await chu.goi('/api/w/don/' + ma)).j;
   eq((await cat.goi('/api/w/don/' + ma + '/kinh', { khoa: [d.kinh[0].khoa], tt: 'da_dat' })).st, 400, 'tổ cắt không đổi kính');
+  eq((await cat.goi('/api/w/don/' + ma + '/pk', { khoa: [d.pk[0].khoa], tt: 'da_soan' })).st, 400, 'tổ cắt không đổi phụ kiện');
+  // Trước khi hoàn thành, bảng việc của Chủ có viec_kho (kính chưa đặt + phụ kiện chưa soạn)
+  let bv = (await chu.goi('/api/w/bang-viec')).j;
+  ok(Array.isArray(bv.viec_kho) && bv.viec_kho.some((x) => x.ma === ma && x.pk_chua > 0), 'bảng việc có việc kho (phụ kiện chưa soạn)');
   d = (await chu.goi('/api/w/don/' + ma + '/kinh', { khoa: d.kinh.map((k) => k.khoa), tt: 'da_dat' })).j;
   ok(d.kinh.every((k) => k.tt === 'da_dat'));
+  d = (await chu.goi('/api/w/don/' + ma + '/pk', { khoa: d.pk.map((p) => p.khoa), tt: 'da_soan' })).j;
+  ok(d.pk.every((p) => p.tt === 'da_soan'), 'phụ kiện chuyển sang Đã soạn');
+  // Tải phiếu phụ kiện Excel, tem nhãn, phiếu bàn giao
+  eq((await fetch(goc + '/tai/' + ma + '-pk.xlsx', { headers: { cookie: kd.ck } })).status, 200, 'tải phiếu phụ kiện Excel');
+  const rTem = await fetch(goc + '/tem/' + ma, { headers: { cookie: kd.ck } });
+  const txtTem = await rTem.text();
+  ok(rTem.status === 200 && txtTem.includes('Tem nhãn') && txtTem.includes('/web/in.js') && !txtTem.includes('onclick='), 'trang tem nhãn có CSP sạch + in.js');
+  const rPg = await fetch(goc + '/phieu-giao/' + ma, { headers: { cookie: kd.ck } });
+  const txtPg = await rPg.text();
+  ok(rPg.status === 200 && txtPg.includes('BIÊN BẢN BÀN GIAO') && txtPg.includes('/web/in.js') && !txtPg.includes('onclick='), 'trang phiếu bàn giao có CSP sạch + in.js');
+  // Nhân viên tự đổi mã PIN
+  eq((await kd.goi('/api/w/doi-pin', { pin_cu: '0000', pin_moi: '2468' })).st, 400, 'sai PIN hiện tại → không đổi được');
+  ok((await kd.goi('/api/w/doi-pin', { pin_cu: '1357', pin_moi: '2468' })).j.ok, 'đổi sang PIN mới');
+  ok((await kd.goi('/api/w/doi-pin', { pin_cu: '2468', pin_moi: '1357' })).j.ok, 'đổi lại PIN 1357');
   d = (await kd.goi('/api/w/don/' + ma + '/thong-tin', { ngay_hen: '2020-01-01', khach: 'Anh Hùng' })).j;
   eq([d.ngay_hen, d.khach, d.tre], ['2020-01-01', 'Anh Hùng', true], 'kinh doanh sửa hẹn → trễ');
   eq((await chu.goi('/api/w/bang-viec')).j.dem.tre, 1);
@@ -138,6 +156,12 @@ T('Kính, thông tin đơn, hoàn thành, báo cáo', async () => {
   eq([bc.so_don, bc.so_bo, bc.doanh_thu, bc.thieu_gia], [1, 3, 8100000, 1]);
   ok(bc.kg_cay >= bc.kg_tp && bc.kg_tp > 0 && bc.hao_hut >= 0, 'kg cây ≥ kg thành phẩm', bc);
   eq((await cat.goi('/api/w/bao-cao?thang=' + thang)).st, 403, 'tổ cắt không xem báo cáo');
+  eq((await fetch(goc + '/tai/bao-cao-' + thang + '.xlsx', { headers: { cookie: chu.ck } })).status, 200, 'chủ tải báo cáo tháng Excel');
+  eq((await fetch(goc + '/tai/bao-cao-' + thang + '.xlsx', { headers: { cookie: kd.ck } })).status, 403, 'kinh doanh không tải báo cáo tháng');
+  const sl = await fetch(goc + '/tai/sao-luu.json', { headers: { cookie: chu.ck } });
+  const jSl = await sl.json();
+  ok(sl.status === 200 && jSl.ban === '0.5.0' && Array.isArray(jSl.don) && jSl.don.length >= 1, 'chủ tải sao lưu JSON');
+  eq((await fetch(goc + '/tai/sao-luu.json', { headers: { cookie: kd.ck } })).status, 403, 'kinh doanh không tải sao lưu');
   eq((await chu.goi('/api/w/don/' + ma + '/huy', {})).j.loi, 'Ghi lý do huỷ.');
   eq((await chu.goi('/api/w/don/' + ma + '/huy', { ly_do: 'Khách đổi ý' })).j.trang_thai, 'huy');
   eq((await chu.goi('/api/w/don/' + ma + '/mo-lai', {})).j.trang_thai, 'xong');

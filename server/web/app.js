@@ -62,6 +62,24 @@
   });
   const lien = (duong, chu, lop) => h('a', { href: duong, 'data-di': '1', class: lop, text: chu });
 
+  function moDoiPin() {
+    const cu = h('input', { type: 'password', inputmode: 'numeric', placeholder: 'Mã PIN hiện tại' });
+    const moi = h('input', { type: 'password', inputmode: 'numeric', placeholder: co('chu') ? 'PIN mới (6–8 chữ số)' : 'PIN mới (4–8 chữ số)' });
+    const loi = h('div', { class: 'do nho', style: 'margin-top:6px' });
+    const p = h('div', { class: 'phu', onclick: (e) => { if (e.target === p) p.remove(); } }, [h('div', { class: 'hop' }, [
+      h('h3', { text: 'Đổi mã PIN cá nhân' }),
+      h('label', { class: 'mo nho', text: 'Mã PIN hiện tại' }), cu,
+      h('label', { class: 'mo nho', style: 'display:block;margin-top:8px', text: 'Mã PIN mới' }), moi, loi,
+      h('div', { class: 'nuts' }, [
+        h('button', { class: 'nut', text: 'Thôi', onclick: () => p.remove() }),
+        h('button', { class: 'nut chinh', text: 'Đổi PIN', onclick: async () => {
+          try { await goi('/api/w/doi-pin', { pin_cu: cu.value, pin_moi: moi.value }); p.remove(); bao('Đã đổi mã PIN'); } catch (e) { loi.textContent = e.message; }
+        } }),
+      ]),
+    ])]);
+    document.body.appendChild(p); cu.focus();
+  }
+
   function khung(trang, noi) {
     const muc = [['/', 'Việc', true], ['/don', 'Đơn hàng', true], ['/bao-cao', 'Báo cáo', co(['chu', 'dieu_phoi'])], ['/nguoi', 'Người dùng', co('chu')], ['/cai-dat', 'Cài đặt', co('chu')]].filter((x) => x[2]);
     const dang = (d) => (d === '/' ? location.pathname === '/' : location.pathname.indexOf(d) === 0);
@@ -69,7 +87,11 @@
     app.appendChild(h('header', { class: 'dau' }, [
       h('a', { class: 'logo', href: '/', 'data-di': '1' }, ['MỘT NHÀ ', h('span', { text: '· Xưởng nhôm' })]),
       h('nav', null, muc.map((m) => lien(m[0], m[1], dang(m[0]) ? 'chon' : ''))),
-      h('div', { class: 'toi' }, [h('span', { text: S.nguoi.ten }), h('button', { text: 'Thoát', onclick: async () => { await goi('/api/dang-xuat', {}).catch(() => {}); S.nguoi = null; veVao(); } })]),
+      h('div', { class: 'toi' }, [
+        h('span', { text: S.nguoi.ten }),
+        h('button', { text: 'Đổi PIN', onclick: () => moDoiPin() }),
+        h('button', { text: 'Thoát', onclick: async () => { await goi('/api/dang-xuat', {}).catch(() => {}); S.nguoi = null; veVao(); } }),
+      ]),
     ]));
     const m = h('main', null, [noi]);
     app.appendChild(m);
@@ -119,7 +141,7 @@
     ]);
     if (quan_ly) noi.appendChild(o_so);
     noi.appendChild(h('h2', { text: 'Việc của tôi' + (r.viec.length ? ' (' + r.viec.length + ' bộ)' : '') }));
-    if (!r.viec.length) noi.appendChild(h('div', { class: 'the mo', text: co(['chu', 'dieu_phoi', 'kinh_doanh']) ? 'Không có bộ nào chờ vai trò của anh/chị. Xem tiến độ ở Đơn hàng.' : 'Chưa có việc — khi bộ cửa tới bước của tổ mình sẽ hiện ở đây.' }));
+    if (!r.viec.length) noi.appendChild(h('div', { class: 'the mo', text: co(['chu', 'dieu_phoi', 'kinh_doanh', 'kho']) ? 'Không có bộ nào chờ vai trò của anh/chị. Xem tiến độ ở Đơn hàng.' : 'Chưa có việc — khi bộ cửa tới bước của tổ mình sẽ hiện ở đây.' }));
     r.viec.forEach((v) => {
       noi.appendChild(h('div', { class: 'viec' }, [
         h('div', { class: 'ky', text: v.ky_hieu || '—' }),
@@ -128,6 +150,24 @@
         h('div', { class: 'hang' }, v.nut.map((n) => h('button', { class: 'nut to ' + (n.ly_do ? 'nguy' : 'xanh'), text: n.ten, onclick: () => buocBo(v.ma, [v.bo_id], n).then((ok) => { if (ok) veViec(); }) }))),
       ]));
     });
+    if (co(['kho', 'dieu_phoi', 'chu']) && r.viec_kho && r.viec_kho.length) {
+      noi.appendChild(h('h2', { text: 'Việc kho · Kính & Phụ kiện (' + r.viec_kho.length + ' đơn)' }));
+      r.viec_kho.forEach((vk) => {
+        const chi_tiet = [
+          vk.kinh_chua_dat ? vk.kinh_chua_dat + ' tấm kính chưa đặt' : '',
+          vk.kinh_dang_ve ? vk.kinh_dang_ve + ' tấm kính đang chờ về' : '',
+          vk.pk_chua ? vk.pk_chua + ' mã phụ kiện chưa soạn' + (vk.pk_thieu ? ' (' + vk.pk_thieu + ' thiếu)' : '') : '',
+        ].filter(Boolean).join(' · ');
+        noi.appendChild(h('div', { class: 'viec' }, [
+          h('div', { class: 'ky', text: vk.ma }),
+          h('div', { class: 'noi' }, [h('div', null, [lien('/don/' + vk.ma, vk.ten), vk.ngay_hen ? h('span', { class: 'mo nho', text: ' · Hẹn ' + ngay(vk.ngay_hen) }) : null]), h('div', { class: 'mo nho', text: chi_tiet })]),
+          h('div', { class: 'hang' }, [
+            (vk.kinh_chua_dat || vk.kinh_dang_ve) ? lien('/don/' + vk.ma + '?tab=kinh', 'Kính', 'nut nho') : null,
+            vk.pk_chua ? lien('/don/' + vk.ma + '?tab=pk', 'Phụ kiện', 'nut nho') : null,
+          ]),
+        ]));
+      });
+    }
     const bangNho = (tieu_de, ds) => {
       if (!ds.length) return;
       noi.appendChild(h('h2', { text: tieu_de }));
@@ -190,7 +230,9 @@
     let d;
     try { d = await goi('/api/w/don/' + ma); } catch (e) { noi.textContent = e.message; return; }
     const ve_lai = (moi, t) => { d = moi; dung(t || tab_dang); };
-    let tab_dang = tab || 'bo';
+    const tab_url = new URLSearchParams(location.search).get('tab');
+    let tab_dang = tab || (['bo', 'cat', 'kinh', 'pk', 'ls'].indexOf(tab_url) >= 0 ? tab_url : 'bo');
+    let loc_buoc = '';
     const lam = async (viec, than, t) => { try { ve_lai(await goi('/api/w/don/' + ma + '/' + viec, than || {}), t); return true; } catch (e) { bao(e.message, true); return false; } };
     function dung(t) {
       tab_dang = t;
@@ -199,6 +241,8 @@
       if (d.quyen.duyet) nut.push(h('button', { class: 'nut chinh', text: 'Duyệt vào sản xuất', onclick: () => lam('duyet').then((ok) => ok && bao('Đã duyệt — máy cắt nhận được đơn')) }));
       if (d.ma_hd) nut.push(h('a', { class: 'nut', href: 'https://ln.windoorcraft.com/draw?contract_id=' + encodeURIComponent(d.ma_hd), target: '_blank', rel: 'noopener', text: 'Mở đơn gốc WindoorCraft' }));
       nut.push(h('a', { class: 'nut', href: '/ban-ve/' + d.ma, target: '_blank', text: 'Bản vẽ SX' }));
+      nut.push(h('a', { class: 'nut', href: '/tem/' + d.ma, target: '_blank', text: 'In tem nhãn' }));
+      nut.push(h('a', { class: 'nut', href: '/phieu-giao/' + d.ma, target: '_blank', text: 'Phiếu bàn giao' }));
       if (d.quyen.huy) nut.push(h('button', { class: 'nut nguy', text: 'Huỷ đơn', onclick: async () => { const l = await hoi('Huỷ đơn ' + d.ma + '?', 'Đơn huỷ không hiện ở máy cắt nữa. Mở lại được.', 'Huỷ đơn', 'Lý do huỷ'); if (l) lam('huy', { ly_do: l }); } }));
       if (d.quyen.mo_lai) nut.push(h('button', { class: 'nut', text: 'Mở lại đơn', onclick: () => lam('mo-lai') }));
       noi.appendChild(h('div', { class: 'the-dau' }, [
@@ -221,24 +265,33 @@
       // tiến độ
       noi.appendChild(h('div', { class: 'the' }, [h('div', { class: 'hang' }, [h('b', { text: 'Tiến độ' }), h('span', { class: 'mo nho', text: (d.tien_do.da_lap || 0) + '/' + d.so_bo + ' bộ đã lắp' })]), h('div', { style: 'margin:8px 0 2px' }, [thanhTD(d.tien_do, d.so_bo)]), h('div', { class: 'chu-td' }, S.buoc.map((b) => h('span', { style: '--m:' + MAU[b.ma], text: b.ten + ' ' + (d.tien_do[b.ma] || 0) })))]));
       // thẻ
-      const TAB = [['bo', 'Bộ cửa (' + d.bo.length + ')'], ['cat', 'Cắt nhôm'], ['kinh', 'Kính (' + d.kinh.length + ')'], ['pk', 'Phụ kiện'], ['ls', 'Lịch sử']];
+      const pk_ds = d.pk || [];
+      const TAB = [['bo', 'Bộ cửa (' + d.bo.length + ')'], ['cat', 'Cắt nhôm'], ['kinh', 'Kính (' + d.kinh.length + ')'], ['pk', 'Phụ kiện (' + pk_ds.length + ')'], ['ls', 'Lịch sử']];
       noi.appendChild(h('div', { class: 'the-tab' }, TAB.map((x) => h('button', { class: x[0] === t ? 'chon' : '', text: x[1], onclick: () => dung(x[0]) }))));
       noi.appendChild({ bo: tabBo, cat: tabCat, kinh: tabKinh, pk: tabPk, ls: tabLs }[t]());
     }
     function tabBo() {
       const vung = h('div');
       const chon = new Set();
+      if (d.bo.length > 3) {
+        const nut_loc = [['', 'Tất cả (' + d.bo.length + ')']].concat(S.buoc.map((b) => [b.ma, b.ten + ' (' + d.bo.filter((x) => x.tt === b.ma).length + ')']));
+        vung.appendChild(h('div', { class: 'loc' }, nut_loc.map((l) => h('button', { class: l[0] === loc_buoc ? 'chon' : '', text: l[1], onclick: () => { loc_buoc = l[0]; dung('bo'); } }))));
+      }
       if (d.quyen.quan_ly && d.trang_thai === 'san_xuat') {
         const sel = h('select', { style: 'width:auto' }, S.buoc.map((b) => h('option', { value: b.ma, text: b.ten })));
         vung.appendChild(h('div', { class: 'the hang' }, [h('span', { class: 'mo nho', text: 'Điều phối: chọn bộ rồi chuyển hàng loạt sang' }), sel, h('button', { class: 'nut', text: 'Chuyển', onclick: async () => { if (!chon.size) { bao('Chưa chọn bộ nào', true); return; } await lam('bo', { ids: Array.from(chon), toi: sel.value, ly_do: sel.value === 'lap_rap' ? 'Điều phối chuyển lại' : '' }); } }), h('button', { class: 'nut nho', text: 'Chọn tất cả', onclick: () => { vung.querySelectorAll('input[data-bo]').forEach((c) => { c.checked = true; chon.add(c.getAttribute('data-bo')); }); } })]));
       }
-      vung.appendChild(h('div', { class: 'ds-bo' }, d.bo.map((b) => h('div', { class: 'bo' + (b.doi ? ' doi' : '') }, [
+      const ds_hien = loc_buoc ? d.bo.filter((b) => b.tt === loc_buoc) : d.bo;
+      vung.appendChild(h('div', { class: 'ds-bo' }, ds_hien.map((b) => h('div', { class: 'bo' + (b.doi ? ' doi' : '') }, [
         h('div', { class: 'hang' }, [d.quyen.quan_ly && d.trang_thai === 'san_xuat' ? h('input', { type: 'checkbox', 'data-bo': b.id, style: 'width:auto;min-height:0', onchange: (e) => { if (e.target.checked) chon.add(b.id); else chon.delete(b.id); } }) : null, h('span', { class: 'ky', text: b.ky_hieu || '—' }), h('span', { class: 'mo', text: '× ' + b.so_luong }), h('span', { class: 'gian' }), h('span', { class: 'tt b-' + b.tt, text: b.ten_tt })]),
         h('div', { class: 'hinh' }, [/^<svg[\s>]/.test(b.svg || '') ? h('img', { alt: 'Hình bộ ' + (b.ky_hieu || ''), src: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(b.svg.indexOf('xmlns=') < 0 ? b.svg.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"') : b.svg) }) : h('span', { class: 'mo nho', text: 'chưa có hình' })]),
         h('div', null, [h('div', { class: 'dam', text: b.mo_ta }), h('div', { class: 'mo nho', text: soVN(b.rong, 1) + ' × ' + soVN(b.cao, 1) + ' mm · ' + b.he_nhom + (b.kinh ? ' · ' + b.kinh : '') }), b.vi_tri ? h('div', { class: 'nho', text: 'Vị trí: ' + b.vi_tri }) : null, b.ghi_chu ? h('div', { class: 'nho', text: 'Ghi chú: ' + b.ghi_chu }) : null, b.gia ? h('div', { class: 'nho', text: 'Giá ' + tien(b.gia.tong) + (b.gia.von !== null ? ' · lãi ' + tien(b.gia.tong - b.gia.von) : '') }) : null]),
         b.doi ? h('div', { class: 'nho', style: 'color:var(--cam)', text: 'Mới / đổi ở phiên bản ' + d.phien_ban }) : null,
         b.loi_kcs ? h('div', { class: 'loi-kcs', text: 'KCS: ' + b.loi_kcs }) : null,
-        h('div', { class: 'nuts' }, b.nut.map((n) => h('button', { class: 'nut ' + (n.ly_do ? 'nguy' : 'xanh'), text: n.ten, onclick: async () => { if (await buocBo(d.ma, [b.id], n)) ve_lai(await goi('/api/w/don/' + d.ma), 'bo'); } })).concat([h('a', { class: 'nut nho', href: '/ban-ve/' + d.ma + '?bo=' + encodeURIComponent(b.id), target: '_blank', text: 'Bản vẽ' })])),
+        h('div', { class: 'nuts' }, b.nut.map((n) => h('button', { class: 'nut ' + (n.ly_do ? 'nguy' : 'xanh'), text: n.ten, onclick: async () => { if (await buocBo(d.ma, [b.id], n)) ve_lai(await goi('/api/w/don/' + d.ma), 'bo'); } })).concat([
+          h('a', { class: 'nut nho', href: '/ban-ve/' + d.ma + '?bo=' + encodeURIComponent(b.id), target: '_blank', text: 'Bản vẽ' }),
+          h('a', { class: 'nut nho', href: '/tem/' + d.ma + '?bo=' + encodeURIComponent(b.id), target: '_blank', text: 'Tem' }),
+        ])),
       ]))));
       return vung;
     }
@@ -251,7 +304,17 @@
         quyen && d.trang_thai === 'san_xuat' && d.cat.tt !== 'xong' ? h('button', { class: 'nut xanh', text: 'Đánh dấu cắt xong', onclick: async () => { if (await hoi('Cắt xong cả đơn?', 'Mọi bộ đang "Chờ cắt" chuyển sang "Đã cắt".', 'Cắt xong')) lam('cat', { tt: 'xong' }, 'cat'); } }) : null,
         quyen && d.cat.tt !== 'cho' ? h('button', { class: 'nut nho', text: 'Gửi lại máy cắt', onclick: () => lam('cat', { tt: 'cho' }, 'cat') }) : null]));
       vung.appendChild(h('h3', { text: 'Tối ưu cây (' + d.cay.length + ' cây ' + d.may.cay + ' mm, hao đầu ' + d.may.hao_dau + ', mạch ' + d.may.mach + ')' }));
-      vung.appendChild(h('div', { class: 'bang-cuon' }, [h('table', null, [h('thead', null, [h('tr', null, ['Mã', 'Tên', 'Cây', 'Các đoạn (mm · ký hiệu)', 'Dư', 'Dùng %'].map((x, i) => h('th', { class: i >= 4 ? 's' : '', text: x })))]), h('tbody', null, d.cay.map((c) => h('tr', null, [h('td', { class: 'dam', text: c.ma }), h('td', { text: c.ten }), h('td', { text: c.so_cay }), h('td', { class: 'nho', text: c.doan.map((x) => x.dai + ' (' + x.ky_hieu + ')').join(' + ') + (c.qua_dai ? ' ⚠ dài hơn cây' : '') }), h('td', { class: 's', text: soVN(c.du, 1) }), h('td', { class: 's', text: soVN(c.dung_pt, 1) })])))])]));
+      vung.appendChild(h('div', { class: 'bang-cuon' }, [h('table', null, [h('thead', null, [h('tr', null, ['Mã', 'Tên', 'Cây', 'Sơ đồ & các đoạn cắt (mm · ký hiệu)', 'Dư', 'Dùng %'].map((x, i) => h('th', { class: i >= 4 ? 's' : '', text: x })))]), h('tbody', null, d.cay.map((c) => {
+        const thanh = h('div', { class: 'thanh-cay' }, c.doan.map((x) => h('span', { class: 'doan-cay', style: 'width:' + Math.max(4, Math.min(100, (x.dai / Math.max(1, c.cay)) * 100)) + '%', title: x.dai + ' mm (' + x.ky_hieu + ')', text: x.dai >= 400 ? String(Math.round(x.dai)) : '' })));
+        return h('tr', null, [
+          h('td', { class: 'dam', text: c.ma }),
+          h('td', { text: c.ten }),
+          h('td', { text: c.so_cay }),
+          h('td', { class: 'nho' }, [thanh, h('div', { text: c.doan.map((x) => x.dai + ' (' + x.ky_hieu + ')').join(' + ') + (c.qua_dai ? ' ⚠ dài hơn cây' : '') })]),
+          h('td', { class: 's', text: soVN(c.du, 1) }),
+          h('td', { class: 's', text: soVN(c.dung_pt, 1) }),
+        ]);
+      }))])]));
       vung.appendChild(h('h3', { text: 'Danh sách cắt (' + d.cat_ds.length + ' dòng)' }));
       vung.appendChild(h('div', { class: 'bang-cuon' }, [h('table', null, [h('thead', null, [h('tr', null, ['Mã', 'Tên thanh', 'Dài (mm)', 'SL', 'Góc', 'Ký hiệu', 'Vị trí', 'Loại'].map((x, i) => h('th', { class: i === 2 || i === 3 ? 's' : '', text: x })))]), h('tbody', null, d.cat_ds.map((c) => h('tr', null, [h('td', { class: 'dam', text: c.ma }), h('td', { text: c.ten }), h('td', { class: 's dam', text: soVN(c.dai, 1) }), h('td', { class: 's', text: c.sl }), h('td', { text: c.goc1 + '° / ' + c.goc2 + '°' }), h('td', { text: c.ky_hieu }), h('td', { text: c.vi_tri }), h('td', { class: 'mo', text: c.loai })])))])]));
       return vung;
@@ -269,10 +332,29 @@
       return vung;
     }
     function tabPk() {
-      const gom = {};
-      d.bo.forEach((b) => b.boc_tach.pk.forEach((p) => { const k = p.ma + '|' + p.ten; gom[k] = gom[k] || { ma: p.ma, ten: p.ten, sl: 0, bo: [] }; gom[k].sl += p.sl; gom[k].bo.push(b.ky_hieu); }));
-      const ds = Object.keys(gom).map((k) => gom[k]).sort((a, b) => a.ma.localeCompare(b.ma));
-      return h('div', { class: 'bang-cuon' }, [h('table', null, [h('thead', null, [h('tr', null, [h('th', { text: 'Mã' }), h('th', { text: 'Phụ kiện / vật tư' }), h('th', { class: 's', text: 'Tổng SL' }), h('th', { text: 'Bộ' })])]), h('tbody', null, ds.map((p) => h('tr', null, [h('td', { class: 'dam', text: p.ma }), h('td', { text: p.ten }), h('td', { class: 's', text: soVN(p.sl) }), h('td', { class: 'mo nho', text: Array.from(new Set(p.bo)).join(', ') })])))])]);
+      const vung = h('div');
+      const chon = new Set();
+      const ten_tt = { chua_soan: 'Chưa soạn', da_soan: 'Đã soạn', thieu: 'Thiếu vật tư' };
+      const ds = d.pk || [];
+      const dem = ds.reduce((a, p) => { a[p.tt] = (a[p.tt] || 0) + 1; return a; }, {});
+      vung.appendChild(h('div', { class: 'the hang' }, [
+        h('span', { text: ds.length + ' mã phụ kiện' }),
+        h('span', { class: 'mo nho', text: Object.keys(ten_tt).map((k) => ten_tt[k] + ' ' + (dem[k] || 0)).join(' · ') }),
+        h('span', { class: 'gian' }),
+        h('a', { class: 'nut', href: '/tai/' + d.ma + '-pk.xlsx', text: 'Phiếu phụ kiện (Excel)' }),
+      ].concat(d.quyen.pk ? Object.keys(ten_tt).map((k) => h('button', { class: 'nut nho', text: '→ ' + ten_tt[k], onclick: () => { if (!chon.size) { bao('Chọn phụ kiện trước', true); return; } lam('pk', { khoa: Array.from(chon), tt: k }, 'pk'); } })) : [])));
+      vung.appendChild(h('div', { class: 'bang-cuon' }, [h('table', null, [
+        h('thead', null, [h('tr', null, [d.quyen.pk ? h('th', null, [h('input', { type: 'checkbox', style: 'width:auto;min-height:0', onchange: (e) => vung.querySelectorAll('input[data-pk]').forEach((c) => { c.checked = e.target.checked; if (e.target.checked) chon.add(c.getAttribute('data-pk')); else chon.delete(c.getAttribute('data-pk')); }) })]) : null].concat([h('th', { text: 'Mã' }), h('th', { text: 'Phụ kiện / vật tư' }), h('th', { class: 's', text: 'Tổng SL' }), h('th', { text: 'Bộ' }), h('th', { text: 'Trạng thái' })]))]),
+        h('tbody', null, ds.map((p) => h('tr', null, [
+          d.quyen.pk ? h('td', null, [h('input', { type: 'checkbox', 'data-pk': p.khoa, style: 'width:auto;min-height:0', onchange: (e) => { if (e.target.checked) chon.add(p.khoa); else chon.delete(p.khoa); } })]) : null,
+          h('td', { class: 'dam', text: p.ma }),
+          h('td', { text: p.ten }),
+          h('td', { class: 's', text: soVN(p.sl) }),
+          h('td', { class: 'mo nho', text: Array.from(new Set(p.bo)).join(', ') }),
+          h('td', null, [h('span', { class: 'tt' + (p.tt === 'da_soan' ? ' xong' : p.tt === 'thieu' ? ' huy' : ''), text: ten_tt[p.tt] || p.tt })]),
+        ]))),
+      ])]));
+      return vung;
     }
     function tabLs() {
       return h('div', null, [
@@ -289,8 +371,9 @@
     const q = new URLSearchParams(location.search);
     const bay = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 7);
     const thang = h('input', { type: 'month', value: q.get('thang') || bay, style: 'width:auto' });
+    const nut_xuat = h('a', { class: 'nut', href: '/tai/bao-cao-' + thang.value + '.xlsx', text: 'Xuất Excel tháng' });
     const vung = h('div', null, [h('div', { class: 'tai', text: 'Đang tải…' })]);
-    khung('Báo cáo', h('div', null, [h('div', { class: 'hang' }, [h('h1', { class: 'gian', text: 'Báo cáo tháng' }), thang]), vung]));
+    khung('Báo cáo', h('div', null, [h('div', { class: 'hang' }, [h('h1', { class: 'gian', text: 'Báo cáo tháng' }), thang, nut_xuat]), vung]));
     thang.addEventListener('change', () => di('/bao-cao?thang=' + thang.value, true));
     let r;
     try { r = await goi('/api/w/bao-cao?thang=' + encodeURIComponent(thang.value)); } catch (e) { vung.textContent = e.message; return; }
@@ -341,8 +424,12 @@
     const cty = h('input', { type: 'text', value: c.cong_ty || '' });
     khung('Cài đặt', h('div', null, [h('h1', { text: 'Cài đặt' }),
       h('div', { class: 'the' }, [h('label', { class: 'hang' }, [duyet, h('span', null, [h('b', { text: 'Đơn mới phải chờ Chủ duyệt' }), h('div', { class: 'mo nho', text: 'Bật: đơn gửi từ tiện ích nằm ở "Chờ duyệt", máy cắt chưa thấy. Tắt: máy cắt nhận ngay.' })])]),
-        h('div', { style: 'margin-top:14px' }, [h('label', { class: 'mo nho', text: 'Tên công ty (in trên bản vẽ sản xuất)' }), cty]),
+        h('div', { style: 'margin-top:14px' }, [h('label', { class: 'mo nho', text: 'Tên công ty (in trên bản vẽ sản xuất, tem nhãn, phiếu bàn giao)' }), cty]),
         h('div', { class: 'hang', style: 'margin-top:14px' }, [h('span', { class: 'gian' }), h('button', { class: 'nut chinh', text: 'Lưu', onclick: async () => { try { const r = await goi('/api/w/cai-dat', { can_duyet: duyet.checked, cong_ty: cty.value }); S.cai_dat = r.cai_dat; bao('Đã lưu'); } catch (e) { bao(e.message, true); } } })])]),
+      h('div', { class: 'the hang' }, [
+        h('div', { class: 'gian' }, [h('b', { text: 'Sao lưu dữ liệu xưởng' }), h('div', { class: 'mo nho', text: 'Tải toàn bộ đơn hàng và cài đặt về máy (.json) để lưu trữ an toàn.' })]),
+        h('a', { class: 'nut', href: '/tai/sao-luu.json', text: 'Tải bản sao lưu (.json)' }),
+      ]),
       h('div', { class: 'the nho' }, [h('b', { text: 'Kết nối' }),
         h('div', { text: '• Tiện ích Vẽ cửa (WindoorCraft): Cài đặt → Sản xuất · máy cắt → Máy chủ = ' + location.origin + ', Khoá gửi = KHOA của máy chủ.' }),
         h('div', { text: '• Máy cắt: mở ' + location.origin + '/may (nhập khoá) hoặc chạy chương trình tự lấy file.' }),

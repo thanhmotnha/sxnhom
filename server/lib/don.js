@@ -23,6 +23,7 @@ const CHUYEN = [
 const TT_DON = { cho_duyet: 'Chờ duyệt', san_xuat: 'Đang sản xuất', xong: 'Hoàn thành', huy: 'Huỷ' };
 const TT_CAT = { cho: 'Chờ máy lấy', da_lay: 'Máy đã lấy', xong: 'Cắt xong' };
 const TT_KINH = { chua_dat: 'Chưa đặt', da_dat: 'Đã đặt', da_ve: 'Đã về' };
+const TT_PK = { chua_soan: 'Chưa soạn', da_soan: 'Đã soạn', thieu: 'Thiếu vật tư' };
 const QUAN_LY = ['chu', 'dieu_phoi'];
 
 const co = (nguoi, vai) => !!nguoi && nguoi.vai.some((v) => (Array.isArray(vai) ? vai : [vai]).indexOf(v) >= 0);
@@ -78,6 +79,7 @@ function chuanDon(d) {
   d.cat = d.cat || { tt: 'cho', luc: d.luc };
   d.phien_ban = d.phien_ban || 1;
   d.kinh_tt = d.kinh_tt || {};
+  d.pk_tt = d.pk_tt || {};
   d.canh_bao = d.canh_bao || [];
   d.nhat_ky = d.nhat_ky || (d.lich_su || []).map((x) => ({ luc: x.luc, ai: 'Hệ thống', viec: x.viec }));
   d.lich_ban = d.lich_ban || [];
@@ -97,7 +99,7 @@ function nhanDon(kho, than, cai_dat, ai) {
   const ten_ai = ai || 'Tiện ích';
   if (!cu) {
     const d = { ma: kho.maMoi(), ma_hd: x.ma_hd, ten: x.ten, cong_trinh: x.cong_trinh, khach: x.khach, nguon: x.nguon, luc: bayGio(), ngay_hen: '', phu_trach: '', ghi_chu: '',
-      trang_thai: cai_dat.can_duyet ? 'cho_duyet' : 'san_xuat', may: x.may, cat: { tt: 'cho', luc: bayGio() }, phien_ban: 1, lich_ban: [], kinh_tt: {}, canh_bao: [], nhat_ky: [],
+      trang_thai: cai_dat.can_duyet ? 'cho_duyet' : 'san_xuat', may: x.may, cat: { tt: 'cho', luc: bayGio() }, phien_ban: 1, lich_ban: [], kinh_tt: {}, pk_tt: {}, canh_bao: [], nhat_ky: [],
       bo: x.bo.map((b, i) => Object.assign({ id: 'b' + (i + 1), tt: 'cho_cat', doi: false }, b)) };
     tinhCat(d);
     ghiNK(d, ten_ai, 'Nhận đơn ' + d.bo.length + ' bộ' + (d.ma_hd ? ' (HĐ WindoorCraft ' + d.ma_hd + ')' : '') + (d.trang_thai === 'cho_duyet' ? ' — chờ duyệt' : ''));
@@ -201,6 +203,14 @@ function doiKinh(d, khoa, tt, nguoi) {
   ds.forEach((k) => { const m = String(k).match(/^(.+):(\d+)$/); const b = m && d.bo.filter((x) => x.id === m[1])[0]; if (!b || !b.boc_tach.kinh[Number(m[2])]) throw new Error('Không có tấm kính ' + k); d.kinh_tt[k] = tt; });
   ghiNK(d, nguoi.ten, ds.length + ' tấm kính → ' + TT_KINH[tt]);
 }
+function doiPk(d, khoa, tt, nguoi) {
+  if (!co(nguoi, ['chu', 'dieu_phoi', 'kho'])) throw new Error('Không có quyền cập nhật phụ kiện.');
+  if (!TT_PK[tt]) throw new Error('Trạng thái phụ kiện sai.');
+  const ds = [].concat(khoa).map((k) => chu(k, 260)).filter(Boolean);
+  if (!ds.length) throw new Error('Chưa chọn phụ kiện.');
+  ds.forEach((k) => { d.pk_tt[k] = tt; });
+  ghiNK(d, nguoi.ten, ds.length + ' mã phụ kiện → ' + TT_PK[tt]);
+}
 function xongCanhBao(d, i, nguoi) {
   if (!laQuanLy(nguoi)) throw new Error('Chỉ điều phối / chủ xử lý cảnh báo.');
   const c = d.canh_bao[i]; if (!c) throw new Error('Không có cảnh báo này.');
@@ -222,6 +232,16 @@ function giaDon(d) {
   const von_ds = ds.filter((b) => b.gia.von !== null);
   const von = von_ds.length === ds.length ? von_ds.reduce((a, b) => a + b.gia.von, 0) : null;
   return { tong: Math.round(tong), von: von === null ? null : Math.round(von), lai: von === null ? null : Math.round(tong - von), du: ds.length === d.bo.length };
+}
+function gomPk(d) {
+  const gom = {};
+  d.bo.forEach((b) => (b.boc_tach.pk || []).forEach((p) => {
+    const k = p.ma + '|' + p.ten;
+    if (!gom[k]) gom[k] = { khoa: k, ma: p.ma, ten: p.ten, sl: 0, bo: [], tt: (d.pk_tt && d.pk_tt[k]) || 'chua_soan' };
+    gom[k].sl += p.sl;
+    if (gom[k].bo.indexOf(b.ky_hieu) < 0) gom[k].bo.push(b.ky_hieu);
+  }));
+  return Object.keys(gom).map((k) => gom[k]).sort((a, b) => a.ma.localeCompare(b.ma));
 }
 function tomTat(d, nguoi) {
   const hom_nay = ngayVN();
@@ -247,10 +267,11 @@ function chiTiet(d, nguoi) {
   });
   o.kinh = [];
   d.bo.forEach((b) => b.boc_tach.kinh.forEach((k, i) => o.kinh.push(Object.assign({ khoa: b.id + ':' + i, ky_hieu: b.ky_hieu, tt: d.kinh_tt[b.id + ':' + i] || 'chua_dat' }, k))));
+  o.pk = gomPk(d);
   const cat = M.dsCat(d.bo);
   o.cat_ds = cat;
   o.cay = M.toiUuCay(cat, d.may);
-  o.quyen = { sua: co(nguoi, ['chu', 'dieu_phoi', 'kinh_doanh']), duyet: co(nguoi, 'chu') && d.trang_thai === 'cho_duyet', huy: co(nguoi, 'chu') && d.trang_thai !== 'huy', mo_lai: co(nguoi, 'chu') && d.trang_thai === 'huy', kinh: co(nguoi, ['chu', 'dieu_phoi', 'kho']), quan_ly: laQuanLy(nguoi), xem_gia: xemGia(nguoi) };
+  o.quyen = { sua: co(nguoi, ['chu', 'dieu_phoi', 'kinh_doanh']), duyet: co(nguoi, 'chu') && d.trang_thai === 'cho_duyet', huy: co(nguoi, 'chu') && d.trang_thai !== 'huy', mo_lai: co(nguoi, 'chu') && d.trang_thai === 'huy', kinh: co(nguoi, ['chu', 'dieu_phoi', 'kho']), pk: co(nguoi, ['chu', 'dieu_phoi', 'kho']), quan_ly: laQuanLy(nguoi), xem_gia: xemGia(nguoi) };
   return o;
 }
 
@@ -294,5 +315,25 @@ function viecCua(ds, nguoi) {
   });
   return out.sort((a, b) => (a.ngay_hen || '9999').localeCompare(b.ngay_hen || '9999'));
 }
+/** Việc kho: các đơn đang sản xuất còn kính chưa về hoặc phụ kiện chưa soạn */
+function viecKho(ds) {
+  const out = [];
+  ds.forEach((d) => {
+    if (d.trang_thai !== 'san_xuat') return;
+    let kinh_chua_dat = 0, kinh_dang_ve = 0;
+    d.bo.forEach((b) => b.boc_tach.kinh.forEach((k, i) => {
+      const tt = d.kinh_tt[b.id + ':' + i] || 'chua_dat';
+      if (tt === 'chua_dat') kinh_chua_dat += k.sl;
+      else if (tt === 'da_dat') kinh_dang_ve += k.sl;
+    }));
+    const pk = gomPk(d);
+    const pk_chua = pk.filter((p) => p.tt !== 'da_soan').length;
+    const pk_thieu = pk.filter((p) => p.tt === 'thieu').length;
+    if (kinh_chua_dat || kinh_dang_ve || pk_chua) {
+      out.push({ ma: d.ma, ten: d.ten, khach: d.khach, cong_trinh: d.cong_trinh, ngay_hen: d.ngay_hen, kinh_chua_dat: kinh_chua_dat, kinh_dang_ve: kinh_dang_ve, pk_chua: pk_chua, pk_thieu: pk_thieu });
+    }
+  });
+  return out.sort((a, b) => (a.ngay_hen || '9999').localeCompare(b.ngay_hen || '9999'));
+}
 
-module.exports = { BUOC, TEN_BUOC, CHUYEN, TT_DON, TT_CAT, TT_KINH, lamSach, chuanDon, nhanDon, nutBo, doiBo, doiCat, duyet, huy, moLai, doiThongTin, doiKinh, xongCanhBao, tomTat, chiTiet, baoCao, viecCua, giaDon, kgNhom, ngayVN, co };
+module.exports = { BUOC, TEN_BUOC, CHUYEN, TT_DON, TT_CAT, TT_KINH, TT_PK, lamSach, chuanDon, nhanDon, nutBo, doiBo, doiCat, duyet, huy, moLai, doiThongTin, doiKinh, doiPk, gomPk, xongCanhBao, tomTat, chiTiet, baoCao, viecCua, viecKho, giaDon, kgNhom, ngayVN, co };

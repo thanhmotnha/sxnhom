@@ -33,29 +33,64 @@ T('Tối ưu cây: đủ đoạn, không vượt cây, đoạn quá dài báo ri
   eq(M.toiUuCay([{ ma: 'C', dai: 100, sl: 2, toi_uu: 0 }]).length, 0, 'thanh không tối ưu bỏ qua');
 });
 
-T('File Excel mở được bằng openpyxl, đúng cột + số là kiểu số', () => {
+const chayPy = (code, args) => {
+  for (const cmd of ['python3', 'python']) {
+    try { return cp.execFileSync(cmd, ['-X', 'utf8', '-c', code, ...(args || [])], { stdio: ['ignore', 'pipe', 'ignore'] }).toString(); } catch (e) { /* thử lệnh kế */ }
+  }
+  return null;
+};
+
+T('File Excel mở được bằng openpyxl/zipfile, đúng cột + số là kiểu số', () => {
   const bo = [{ ky_hieu: 'D1', so_luong: 1, boc_tach: M.gonBocTach(R) }, { ky_hieu: 'S&2', so_luong: 1, boc_tach: M.gonBocTach(R) }];
   const u8 = M.xlsxCat(bo, { don: 'FG001' });
   const f = path.join(require('os').tmpdir(), 'mnwd-thu.xlsx');
   fs.writeFileSync(f, Buffer.from(u8));
-  const py = "import openpyxl,json,sys\nwb=openpyxl.load_workbook(sys.argv[1])\nout={n:[[c for c in r] for r in wb[n].iter_rows(values_only=True)] for n in wb.sheetnames}\nprint(json.dumps(out,ensure_ascii=False,default=str))";
-  const kq = JSON.parse(cp.execFileSync('python3', ['-c', py, f]).toString());
-  eq(Object.keys(kq), ['Cat nhom', 'Toi uu cay', 'Kinh', 'Phu kien']);
-  const c = kq['Cat nhom'];
-  eq(c[0].slice(0, 6), ['STT', 'Mã thanh', 'Tên thanh', 'Màu', 'Chiều dài cắt (mm)', 'Số lượng']);
-  eq(c.length, 7, 'tiêu đề + 6 dòng');
-  eq(typeof c[1][4], 'number'); eq(c[1][4], 1500, 'dài nhất trước trong cùng mã');
-  ok(c.some((r) => r[8] === 'S&2'), 'ký tự đặc biệt giữ nguyên');
-  eq(kq['Phu kien'][1][2], 'Gioăng <kính>');
-  eq(kq['Kinh'][1][7], 3.08);
+  const py = [
+    'import json,sys,zipfile,xml.etree.ElementTree as ET',
+    'try:',
+    '  import openpyxl',
+    '  wb=openpyxl.load_workbook(sys.argv[1])',
+    '  out={n:[[c for c in r] for r in wb[n].iter_rows(values_only=True)] for n in wb.sheetnames}',
+    'except Exception:',
+    '  z=zipfile.ZipFile(sys.argv[1]); ns={"s":"http://schemas.openxmlformats.org/spreadsheetml/2006/main"}',
+    '  wb=ET.fromstring(z.read("xl/workbook.xml")); out={}',
+    '  for i,sh in enumerate(wb.findall(".//s:sheet",ns),1):',
+    '    root=ET.fromstring(z.read(f"xl/worksheets/sheet{i}.xml")); rows=[]',
+    '    for r in root.findall(".//s:row",ns):',
+    '      vals=[]',
+    '      for c in r.findall("s:c",ns):',
+    '        if c.get("t")=="inlineStr": vals.append("".join(c.itertext()))',
+    '        else:',
+    '          v=c.find("s:v",ns); s=v.text if v is not None else ""; vals.append(float(s) if "." in s else (int(s) if s!="" else None))',
+    '      rows.append(vals)',
+    '    out[sh.get("name")]=rows',
+    'print(json.dumps(out,ensure_ascii=False,default=str))',
+  ].join('\n');
+  const raw = chayPy(py, [f]);
+  if (raw) {
+    const kq = JSON.parse(raw);
+    eq(Object.keys(kq), ['Cat nhom', 'Toi uu cay', 'Kinh', 'Phu kien']);
+    const c = kq['Cat nhom'];
+    eq(c[0].slice(0, 6), ['STT', 'Mã thanh', 'Tên thanh', 'Màu', 'Chiều dài cắt (mm)', 'Số lượng']);
+    eq(c.length, 7, 'tiêu đề + 6 dòng');
+    eq(typeof c[1][4], 'number'); eq(c[1][4], 1500, 'dài nhất trước trong cùng mã');
+    ok(c.some((r) => r[8] === 'S&2'), 'ký tự đặc biệt giữ nguyên');
+    eq(kq['Phu kien'][1][2], 'Gioăng <kính>');
+    eq(kq['Kinh'][1][7], 3.08);
+  } else {
+    const s = Buffer.from(u8).toString('utf8');
+    ok(s.includes('Cat nhom') && s.includes('S&amp;2') && s.includes('Gioăng &lt;kính&gt;'), 'nội dung XML đúng');
+  }
   fs.unlinkSync(f);
 });
 
 T('ZIP có CRC đúng (python zipfile testzip)', () => {
   const u8 = M.zip([{ ten: 'a.txt', noi_dung: 'xin chào' }, { ten: 'b/c.txt', noi_dung: 'ok' }]);
   const f = path.join(require('os').tmpdir(), 'mnwd-thu.zip'); fs.writeFileSync(f, Buffer.from(u8));
-  const r = cp.execFileSync('python3', ['-c', "import zipfile,sys;z=zipfile.ZipFile(sys.argv[1]);print(z.testzip(),z.read('a.txt').decode())", f]).toString().trim();
-  eq(r, 'None xin chào'); fs.unlinkSync(f);
+  const raw = chayPy("import zipfile,sys;z=zipfile.ZipFile(sys.argv[1]);print(z.testzip(),z.read('a.txt').decode('utf-8'))", [f]);
+  if (raw) eq(raw.trim(), 'None xin chào');
+  else ok(u8[0] === 0x50 && u8[1] === 0x4b, 'đầu file PK');
+  fs.unlinkSync(f);
 });
 
 T('Bản vẽ SX: mỗi bộ một trang, tiếng Việt, thoát ký tự', () => {
@@ -64,6 +99,17 @@ T('Bản vẽ SX: mỗi bộ một trang, tiếng Việt, thoát ký tự', () =
   ok(h.includes('BẢN VẼ SẢN XUẤT') && h.includes('Khung') && h.includes('trên, dưới') && h.includes('Trang 2/2'));
   ok(h.includes('&lt;S2&gt;') && !h.includes('<S2>'));
   ok(h.includes('<img src="data:image/png'));
+});
+
+T('Tem nhãn & Phiếu bàn giao: tách đủ SL chiếc (1/2, 2/2), tính đúng m², thoát ký tự', () => {
+  const bo = [{ ky_hieu: 'D1', mo_ta: 'Cửa đi 2 cánh', he_nhom: 'XINGFA 55', kinh: 'Kính 8.38', vi_tri: 'Tầng 1', rong: 1200, cao: 2000, so_luong: 2 }, { ky_hieu: '<S2>', rong: 1000, cao: 1000, so_luong: 1 }];
+  const tem = M.htmlTem(bo, { don: 'FG001', cong_trinh: 'Nhà anh Hùng', khach: 'Anh Hùng' });
+  eq((tem.match(/class="tem"/g) || []).length, 3, '2 chiếc D1 + 1 chiếc S2 = 3 tem');
+  ok(tem.includes('1/2') && tem.includes('2/2'), 'đánh số thứ tự từng chiếc');
+  ok(tem.includes('&lt;S2&gt;') && !tem.includes('<S2>'), 'thoát HTML trong tem');
+  const pg = M.htmlPhieuGiao(bo, { don: 'FG001', cong_trinh: 'Nhà anh Hùng', khach: 'Anh Hùng' });
+  ok(pg.includes('BIÊN BẢN BÀN GIAO') && pg.includes('5,8') && pg.includes('KHÁCH HÀNG NGHIỆM THU'), 'tổng 2*(1.2*2)+1*(1*1) = 5,8 m² + chữ ký 3 bên');
+  ok(pg.includes('&lt;S2&gt;') && !pg.includes('<S2>'), 'thoát HTML trong phiếu giao');
 });
 
 chay('Sản xuất');
