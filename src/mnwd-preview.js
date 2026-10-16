@@ -33,19 +33,27 @@
     // nền kính toàn khung
     p.push('<rect x="' + X(0) + '" y="' + Y(0) + '" width="' + f(w) + '" height="' + f(h) + '" fill="' + mau_.kinh + '"/>');
 
-    // ô + ký hiệu mở
+    // ô + ký hiệu mở (nét đứt = mở ra ngoài, nét liền = mở vào trong chuẩn WindoorCraft)
     const dut = kh.mo === 'trong' ? '' : ' stroke-dasharray="' + (co_kt ? '4 3' : '2 2') + '"';
+    const mau_mo = co_kt ? (kh.mo === 'trong' ? '#0f4c81' : '#b83227') : mau_.net;
     const line = (x1, y1, x2, y2, them) => '<line x1="' + X(x1) + '" y1="' + Y(y1) + '" x2="' + X(x2) + '" y2="' + Y(y2) + '" stroke="' + mau_.net + '" stroke-width="' + net + '"' + (them || '') + '/>';
-    const la = (x0, y0, x1, y1) => { // một lá cánh: viền cánh
+    const lineMo = (x1, y1, x2, y2) => '<line x1="' + X(x1) + '" y1="' + Y(y1) + '" x2="' + X(x2) + '" y2="' + Y(y2) + '" stroke="' + mau_mo + '" stroke-width="' + (co_kt ? 1.05 : 0.75) + '"' + dut + '/>';
+    const tayNam = (xh, yh, ngang) => {
+      if (!co_kt) return '';
+      return ngang
+        ? '<rect x="' + f(ox + xh * s - 5) + '" y="' + f(oy + yh * s - 1.6) + '" width="10" height="3.2" rx="1" fill="#1c2b3a"/>'
+        : '<rect x="' + f(ox + xh * s - 1.6) + '" y="' + f(oy + yh * s - 5) + '" width="3.2" height="10" rx="1" fill="#1c2b3a"/>';
+    };
+    const la = (x0, y0, x1, y1) => { // một lá cánh: viền cánh kép chuẩn CAD
       const c = Math.min(55, (x1 - x0) * 0.16, (y1 - y0) * 0.16);
-      return '<rect x="' + X(x0) + '" y="' + Y(y0) + '" width="' + f((x1 - x0) * s) + '" height="' + f((y1 - y0) * s) + '" fill="' + mau_.canh + '" fill-opacity="0.35" stroke="' + mau_.net + '" stroke-width="' + net + '"/>' +
-        '<rect x="' + X(x0 + c) + '" y="' + Y(y0 + c) + '" width="' + f((x1 - x0 - 2 * c) * s) + '" height="' + f((y1 - y0 - 2 * c) * s) + '" fill="' + mau_.kinh + '" stroke="' + mau_.net + '" stroke-width="' + net * 0.6 + '"/>';
+      return '<rect x="' + X(x0) + '" y="' + Y(y0) + '" width="' + f((x1 - x0) * s) + '" height="' + f((y1 - y0) * s) + '" fill="' + mau_.canh + '" fill-opacity="0.38" stroke="' + mau_.net + '" stroke-width="' + net + '"/>' +
+        '<rect x="' + X(x0 + c) + '" y="' + Y(y0 + c) + '" width="' + f((x1 - x0 - 2 * c) * s) + '" height="' + f((y1 - y0 - 2 * c) * s) + '" fill="' + mau_.kinh + '" stroke="' + mau_.net + '" stroke-width="' + net * 0.65 + '"/>';
     };
     const quay = (x0, y0, x1, y1, huong) => {
-      const ym = (y0 + y1) / 2, xm = (x0 + x1) / 2;
-      if (huong === 'trai') return line(x1, y0, x0, ym, dut) + line(x1, y1, x0, ym, dut);
-      if (huong === 'phai') return line(x0, y0, x1, ym, dut) + line(x0, y1, x1, ym, dut);
-      return line(x0, y1, xm, y0, dut) + line(x1, y1, xm, y0, dut); // 'tren' = hất
+      const ym = (y0 + y1) / 2, xm = (x0 + x1) / 2, c = Math.min(55, (x1 - x0) * 0.16, (y1 - y0) * 0.16);
+      if (huong === 'trai') return lineMo(x1, y0, x0, ym) + lineMo(x1, y1, x0, ym) + tayNam(x1 - c * 0.5, ym, false);
+      if (huong === 'phai') return lineMo(x0, y0, x1, ym) + lineMo(x0, y1, x1, ym) + tayNam(x0 + c * 0.5, ym, false);
+      return lineMo(x0, y1, xm, y0) + lineMo(x1, y1, xm, y0) + tayNam(xm, y1 - c * 0.5, true); // 'tren' = hất
     };
     const mui = (x0, y0, x1, y1, chieu) => { // mũi tên lùa
       const ym = (y0 + y1) / 2, a = x0 + (x1 - x0) * 0.28, b = x1 - (x1 - x0) * 0.28, d = Math.min((x1 - x0) * 0.12, (y1 - y0) * 0.08);
@@ -85,16 +93,16 @@
     // đố
     for (let i = 0; i < kh.do.length; i++) {
       const d = kh.do[i];
-      if (d.huong === 'ngang') p.push('<rect x="' + X(d.a0) + '" y="' + Y(d.tim - dv / 2) + '" width="' + f((d.a1 - d.a0) * s) + '" height="' + f(Math.max(dv * s, 1.2)) + '" fill="' + mau_.do_ + '"/>');
-      else p.push('<rect x="' + X(d.tim - dv / 2) + '" y="' + Y(d.a0) + '" width="' + f(Math.max(dv * s, 1.2)) + '" height="' + f((d.a1 - d.a0) * s) + '" fill="' + mau_.do_ + '"/>');
+      if (d.huong === 'ngang') p.push('<rect x="' + X(d.a0) + '" y="' + Y(d.tim - dv / 2) + '" width="' + f((d.a1 - d.a0) * s) + '" height="' + f(Math.max(dv * s, 1.2)) + '" fill="' + mau_.do_ + '" stroke="' + mau_.net + '" stroke-width="' + (net * 0.5) + '"/>');
+      else p.push('<rect x="' + X(d.tim - dv / 2) + '" y="' + Y(d.a0) + '" width="' + f(Math.max(dv * s, 1.2)) + '" height="' + f((d.a1 - d.a0) * s) + '" fill="' + mau_.do_ + '" stroke="' + mau_.net + '" stroke-width="' + (net * 0.5) + '"/>');
     }
     // khung
     const k = Math.max(kv, 1.6 / s);
     if (kh.khung === '3_canh') {
-      p.push('<path d="M' + X(0) + ' ' + Y(0) + ' L' + X(W) + ' ' + Y(0) + ' L' + X(W) + ' ' + Y(H) + ' L' + X(W - k) + ' ' + Y(H) + ' L' + X(W - k) + ' ' + Y(k) + ' L' + X(k) + ' ' + Y(k) + ' L' + X(k) + ' ' + Y(H) + ' L' + X(0) + ' ' + Y(H) + ' Z" fill="' + mau_.khung + '"/>');
+      p.push('<path d="M' + X(0) + ' ' + Y(0) + ' L' + X(W) + ' ' + Y(0) + ' L' + X(W) + ' ' + Y(H) + ' L' + X(W - k) + ' ' + Y(H) + ' L' + X(W - k) + ' ' + Y(k) + ' L' + X(k) + ' ' + Y(k) + ' L' + X(k) + ' ' + Y(H) + ' L' + X(0) + ' ' + Y(H) + ' Z" fill="' + mau_.khung + '" stroke="' + mau_.net + '" stroke-width="' + (net * 0.6) + '"/>');
       p.push('<line x1="' + X(0) + '" y1="' + Y(H) + '" x2="' + X(W) + '" y2="' + Y(H) + '" stroke="' + mau_.net + '" stroke-width="' + net * 0.8 + '" stroke-dasharray="1.5 2.5"/>');
     } else {
-      p.push('<path fill-rule="evenodd" d="M' + X(0) + ' ' + Y(0) + ' H' + X(W) + ' V' + Y(H) + ' H' + X(0) + ' Z M' + X(k) + ' ' + Y(k) + ' V' + Y(H - k) + ' H' + X(W - k) + ' V' + Y(k) + ' Z" fill="' + mau_.khung + '"/>');
+      p.push('<path fill-rule="evenodd" d="M' + X(0) + ' ' + Y(0) + ' H' + X(W) + ' V' + Y(H) + ' H' + X(0) + ' Z M' + X(k) + ' ' + Y(k) + ' V' + Y(H - k) + ' H' + X(W - k) + ' V' + Y(k) + ' Z" fill="' + mau_.khung + '" stroke="' + mau_.net + '" stroke-width="' + (net * 0.6) + '"/>');
     }
     // ô bấm được (chế độ tự chia ô) + ô đang chọn
     if (tuy.bam) {

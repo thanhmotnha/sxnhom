@@ -7,7 +7,7 @@
 (function (G) {
   'use strict';
   const M = G.MNWD = G.MNWD || {};
-  M.PHIEN_BAN = '0.4.2';
+  M.PHIEN_BAN = '0.4.3';
 
   // ------------------------------------------------------------------ số
   /** Đọc số gõ kiểu Việt: "1600", "1.600", "1600,5", " 2 700 " */
@@ -1200,9 +1200,22 @@
     const out = kq.join(' ').replace(/\s+/g, ' ').trim();
     return out.charAt(0).toUpperCase() + out.slice(1) + ' đồng chẵn.';
   };
+  /** Mô tả rõ Chiều mở (Mở ra ngoài / Mở vào trong / Mở trượt / Mở hất / Cố định) cho báo giá & bản vẽ */
+  M.tenChieuMo = function (c) {
+    const m = M.chuanHoa(c || {});
+    const k = (m.chinh && m.chinh.kieu) || 'fix';
+    if (k === 'lua') return { ten: 'Mở trượt (lùa) ' + (m.chinh.canh || 2) + ' cánh trên ray', ngan: '⇄ Mở trượt (lùa)', kieu_mo: 'lua' };
+    if (k === 'xep') return { ten: 'Mở xếp trượt (' + (m.mo === 'trong' ? 'Xếp vào trong nhà' : 'Xếp ra ngoài') + ')', ngan: m.mo === 'trong' ? '↙ Xếp trượt vào trong' : '↗ Xếp trượt ra ngoài', kieu_mo: m.mo === 'trong' ? 'trong' : 'ngoai' };
+    if (k === 'hat') return { ten: 'Mở hất ra ngoài (góc chữ A chống mưa)', ngan: '↗ Mở hất ra ngoài', kieu_mo: 'hat' };
+    if (k === 'fix' && (!m.trai || m.trai.kieu === 'fix' || !m.trai.rong) && (!m.phai || m.phai.kieu === 'fix' || !m.phai.rong) && (!m.tren || m.tren.kieu === 'fix' || !m.tren.cao)) {
+      return { ten: 'Vách kính cố định (Fix)', ngan: '▣ Vách cố định', kieu_mo: 'fix' };
+    }
+    if (m.mo === 'trong') return { ten: 'Mở quay vào trong (nhìn từ ngoài — nét liền)', ngan: '↙ Mở quay vào trong', kieu_mo: 'trong' };
+    return { ten: 'Mở quay ra ngoài (nhìn từ ngoài — nét đứt)', ngan: '↗ Mở quay ra ngoài', kieu_mo: 'ngoai' };
+  };
   /**
    * Bảng số liệu báo giá từ danh sách (chỉ các dòng đã có giá).
-   * Trả {dong:[{stt, ky_hieu, mo_ta, he_nhom, kinh, phu_kien, rong, cao, sl, dien_tich, don_gia_m2, thanh_tien, cau_hinh}], tong, vat, tong_vat, thieu:[ky_hieu…]}
+   * Trả {dong:[{stt, ky_hieu, mo_ta, chieu_mo, chieu_mo_ngan, kieu_mo, he_nhom, kinh, phu_kien, rong, cao, sl, dien_tich, don_gia_m2, thanh_tien, cau_hinh}], tong, vat, tong_vat, thieu:[ky_hieu…]}
    */
   M.bangBaoGia = function (ds, bg, cd) {
     bg = bg || M.CAI_DAT.bao_gia;
@@ -1212,7 +1225,8 @@
       if (!d.gia || !(d.gia.tong > 0)) { out.thieu.push(c.ky_hieu || '?'); return; }
       const dt = Number(d.gia.dien_tich) || 0;
       const pk = M.tinhPhuKienBo(c, cd);
-      out.dong.push({ stt: out.dong.length + 1, ky_hieu: c.ky_hieu || '', mo_ta: M.moTa(M.chuanHoa(c)), he_nhom: d.gia.he_nhom || c.he_nhom_ten || '', kinh: d.gia.kinh || c.kinh || '', phu_kien: pk.tom_tat, pk_chi_tiet: pk, vi_tri: c.vi_tri || '', ghi_chu: c.ghi_chu || '', anh: d.anh || '', rong: c.rong, cao: c.cao, sl: d.gia.so_luong || c.so_luong || 1, dien_tich: dt, don_gia_m2: dt > 0 ? Math.round(d.gia.tong / dt) : 0, thanh_tien: Math.round(d.gia.tong), cau_hinh: c });
+      const cm = M.tenChieuMo(c);
+      out.dong.push({ stt: out.dong.length + 1, ky_hieu: c.ky_hieu || '', mo_ta: M.moTa(M.chuanHoa(c)), chieu_mo: cm.ten, chieu_mo_ngan: cm.ngan, kieu_mo: cm.kieu_mo, he_nhom: d.gia.he_nhom || c.he_nhom_ten || '', kinh: d.gia.kinh || c.kinh || '', phu_kien: pk.tom_tat, pk_chi_tiet: pk, vi_tri: c.vi_tri || '', ghi_chu: c.ghi_chu || '', anh: d.anh || '', rong: c.rong, cao: c.cao, sl: d.gia.so_luong || c.so_luong || 1, dien_tich: dt, don_gia_m2: dt > 0 ? Math.round(d.gia.tong / dt) : 0, thanh_tien: Math.round(d.gia.tong), cau_hinh: c });
       out.tong += Math.round(d.gia.tong);
     });
     const vat = Math.max(0, Number(bg.vat) || 0);
@@ -1222,7 +1236,7 @@
     out.dien_tich = Math.round(out.dong.reduce((a, x) => a + x.dien_tich, 0) * 100) / 100;
     return out;
   };
-  /** Trang HTML báo giá in được (A4 dọc), có hình từng bộ cửa rõ nét + liệt kê Phụ kiện Khoá & Bản lề đồng bộ + xuất PDF/HTML/Word/Zalo gửi khách. `tt` = {khach, cong_trinh, ngay, website, cai_dat, anh} */
+  /** Trang HTML báo giá in được (Khổ Ngang A4 Landscape rộng thoáng), có hình vẽ cửa chuẩn phần mềm + chiều mở ra/vào + phụ kiện khoá đồng bộ. `tt` = {khach, cong_trinh, ngay, website, cai_dat, anh} */
   M.htmlBaoGia = function (ds, bg, tt) {
     bg = Object.assign({}, M.CAI_DAT.bao_gia, bg || {});
     tt = tt || {};
@@ -1236,17 +1250,20 @@
     const so2 = (v) => String(Math.round(v * 100) / 100).replace('.', ',');
     const logo_svg_raw = '<svg viewBox="0 0 56 56" width="46" height="46" fill="none" xmlns="http://www.w3.org/2000/svg"><rect width="56" height="56" rx="10" fill="#0a2540"/><rect x="9" y="8" width="38" height="28" rx="3" stroke="#38bdf8" stroke-width="2.2"/><line x1="28" y1="8" x2="28" y2="36" stroke="#38bdf8" stroke-width="2"/><line x1="9" y1="19" x2="47" y2="19" stroke="#38bdf8" stroke-width="1.8"/><text x="28" y="50" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-weight="900" font-size="13" fill="#fff" letter-spacing="1">CTG</text></svg>';
     const logo_src = (kt.logo && /^data:image\/(png|jpeg|webp|svg\+xml);base64,[A-Za-z0-9+/=]+$/.test(String(kt.logo))) ? kt.logo : ('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(logo_svg_raw));
-    const hinh = (c) => { try { const m = M.chuanHoa(c); return M.veSvg ? M.veSvg(M.tinh(m, { khung: 45, do: 38 }, { chia_deu: 'tim' }), { rong: 155, cao_max: 135, co_kt: true }) : ''; } catch (x) { return ''; } };
+    const hinh = (c) => { try { const m = M.chuanHoa(c); return M.veSvg ? M.veSvg(M.tinh(m, { khung: 45, do: 38 }, { chia_deu: 'tim' }), { rong: 195, cao_max: 155, co_kt: true }) : ''; } catch (x) { return ''; } };
     const tong_so_bo = b.dong.reduce((a, x) => a + x.sl, 0);
+    let co_bat_ky_anh_wc = false;
     const hang = b.dong.map((x) => {
       const dt_1bo = x.sl > 0 ? (x.dien_tich / x.sl) : x.dien_tich;
       const anh_wc = x.anh || (tt.anh && x.cau_hinh && tt.anh[x.cau_hinh.id]);
       const co_anh_wc = /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(String(anh_wc || ''));
+      if (co_anh_wc) co_bat_ky_anh_wc = true;
       return '<tr class="dong-cua" data-dt1="' + (Math.round(dt_1bo * 10000) / 10000) + '">' +
         '<td class="c stt">' + x.stt + '</td>' +
         '<td class="c cot-kh"><span class="badge-kh" contenteditable="true">' + e(x.ky_hieu || ('C' + x.stt)) + '</span>' + (x.vi_tri ? '<div class="nho vi-tri" contenteditable="true">' + e(x.vi_tri) + '</div>' : '<div class="nho vi-tri" contenteditable="true">Theo thiết kế</div>') + '</td>' +
-        '<td class="h"><div class="khung-hinh">' + hinh(x.cau_hinh) + (co_anh_wc ? '<img class="anh-wc-bg" src="' + anh_wc + '" alt="' + e(x.ky_hieu) + '">' : '') + '</div><div class="chu-hinh">' + M.ghi(x.rong) + ' × ' + M.ghi(x.cao) + ' mm</div></td>' +
+        '<td class="h"><div class="khung-hinh' + (co_anh_wc ? ' co-anh-wc' : '') + '">' + hinh(x.cau_hinh) + (co_anh_wc ? '<img class="anh-wc-bg" src="' + anh_wc + '" alt="' + e(x.ky_hieu) + '">' : '') + '</div><div class="chu-hinh"><span class="badge-mo ' + e(x.kieu_mo) + '" onclick="doiChieuMoDong(this)" title="Bấm để đổi nhanh Mở ra ngoài / Mở vào trong">' + e(x.chieu_mo_ngan) + '</span> · ' + M.ghi(x.rong) + ' × ' + M.ghi(x.cao) + ' mm</div></td>' +
         '<td class="cot-mota"><b class="ten-mota" contenteditable="true">' + e(x.mo_ta) + '</b>' +
+          '<div class="nho dong-ts">• Chiều mở: <b class="txt-chieu-mo" contenteditable="true">' + e(x.chieu_mo) + '</b></div>' +
           '<div class="nho dong-ts" contenteditable="true">• Hệ nhôm: <b>' + e(x.he_nhom || 'Xingfa hệ 55 chính hãng') + '</b> · Màu: <span data-sync="mau">' + e(mau_nhom_md) + '</span></div>' +
           '<div class="nho dong-ts" contenteditable="true">• Kính: <b>' + e(x.kinh || 'Kính an toàn / Cường lực tiêu chuẩn') + '</b></div>' +
           '<div class="nho pk-dong" contenteditable="true">🔑 Phụ kiện: ' + e(x.phu_kien) + '</div>' +
@@ -1264,60 +1281,68 @@
     const ma_bg = 'BG-' + new Date().toISOString().slice(2, 10).replace(/-/g, '');
     const tong_cuoi = b.vat_pt > 0 ? b.tong_vat : b.tong;
     return '<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>Báo giá ' + e(tt.cong_trinh || tt.khach || bg.cong_ty || '') + '</title><style>' +
-      '@page{size:A4 portrait;margin:10mm}' +
-      '*{box-sizing:border-box}body{font:12.5px/1.45 "Segoe UI",Arial,sans-serif;color:#1c2733;margin:0;padding:56px 16px 28px;background:#eef2f7}' +
-      '.to-bg{max-width:210mm;margin:0 auto;background:#fff;padding:12mm 12mm 10mm;box-shadow:0 4px 18px rgba(10,37,64,.12);border-radius:4px}' +
-      '.in{position:fixed;left:0;right:0;top:0;z-index:99;background:#0a2540;color:#fff;padding:7px 16px;display:flex;align-items:center;gap:7px;flex-wrap:wrap;box-shadow:0 2px 10px rgba(0,0,0,.22)}' +
+      '@page{size:A4 landscape;margin:9mm}' +
+      '*{box-sizing:border-box}body{font:12.5px/1.45 "Segoe UI",Arial,sans-serif;color:#1c2733;margin:0;padding:54px 14px 28px;background:#eef2f7}' +
+      '.to-bg{max-width:285mm;margin:0 auto;background:#fff;padding:10mm 12mm;box-shadow:0 4px 18px rgba(10,37,64,.12);border-radius:4px}' +
+      'body.kho-doc .to-bg{max-width:210mm}' +
+      '.in{position:fixed;left:0;right:0;top:0;z-index:99;background:#0a2540;color:#fff;padding:7px 14px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;box-shadow:0 2px 10px rgba(0,0,0,.22)}' +
       '.in b.tieu-bar{font-size:13px;margin-right:4px;color:#38bdf8}.in .gian{flex:1}' +
-      '.in button{height:28px;padding:0 10px;border:1px solid rgba(255,255,255,.3);border-radius:5px;background:rgba(255,255,255,.12);color:#fff;font:600 11.5px "Segoe UI",sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:4px}' +
+      '.in button{height:28px;padding:0 9px;border:1px solid rgba(255,255,255,.3);border-radius:5px;background:rgba(255,255,255,.12);color:#fff;font:600 11.5px "Segoe UI",sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:4px}' +
       '.in button:hover{background:rgba(255,255,255,.24)}.in button.nut-chinh{background:#27ae60;border-color:#27ae60;color:#fff;padding:0 13px}' +
       '.in button.nut-zalo{background:#0068ff;border-color:#0068ff;color:#fff}' +
       '[contenteditable="true"]:hover{outline:1px dashed #0052cc;background:rgba(224,242,254,.35);cursor:text}[contenteditable="true"]:focus{outline:2px solid #0a2540;background:#fffef0}' +
-      '.dau{display:flex;justify-content:space-between;align-items:center;gap:14px;border-bottom:2.5px solid #0a2540;padding-bottom:10px}' +
-      '.dau-trai{display:flex;align-items:center;gap:12px}.logo-box{width:52px;height:52px;border-radius:10px;overflow:hidden;cursor:pointer;flex:none;display:flex;align-items:center;justify-content:center;border:1px solid #dbe4f0}' +
+      '.dau{display:flex;justify-content:space-between;align-items:center;gap:14px;border-bottom:2.5px solid #0a2540;padding-bottom:8px}' +
+      '.dau-trai{display:flex;align-items:center;gap:12px}.logo-box{width:50px;height:50px;border-radius:10px;overflow:hidden;cursor:pointer;flex:none;display:flex;align-items:center;justify-content:center;border:1px solid #dbe4f0}' +
       '.logo-box img{max-width:100%;max-height:100%;object-fit:contain}' +
       '.dau b.ten-cty{font-size:16.5px;color:#0a2540;letter-spacing:.3px;display:block}.phu-de-cty{font-size:10.5px;font-weight:700;color:#0052cc;letter-spacing:.3px;margin:1px 0 2px}' +
-      '.nho{font-size:11px;color:#5b6a80}.pk-dong{color:#0f4c81;font-weight:600;margin-top:3px;background:#f0f7ff;padding:2px 6px;border-radius:4px;border-left:2.5px solid #0052cc}' +
-      '.dong-ts{margin-top:2px;color:#334155}' +
-      'h1{font-size:21px;margin:12px 0 2px;color:#0a2540;text-align:center;letter-spacing:.6px;font-weight:800}' +
-      '.loi-chao{text-align:center;font-size:11.5px;color:#475569;margin-bottom:10px;font-style:italic}' +
-      'h2{font-size:13.5px;margin:16px 0 6px;color:#0a2540;text-transform:uppercase;border-left:3.5px solid #0a2540;padding-left:8px}' +
-      '.tt{margin:8px 0 12px;padding:8px 12px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:6px;display:grid;grid-template-columns:1.2fr 1.2fr .8fr .8fr;gap:5px 14px;font-size:12px}' +
+      '.nho{font-size:11.5px;color:#5b6a80}.pk-dong{color:#0f4c81;font-weight:600;margin-top:4px;background:#f0f7ff;padding:3px 7px;border-radius:4px;border-left:2.5px solid #0052cc}' +
+      '.dong-ts{margin-top:2.5px;color:#334155}' +
+      'h1{font-size:20px;margin:10px 0 2px;color:#0a2540;text-align:center;letter-spacing:.6px;font-weight:800}' +
+      '.loi-chao{text-align:center;font-size:11.5px;color:#475569;margin-bottom:8px;font-style:italic}' +
+      'h2{font-size:13.5px;margin:14px 0 6px;color:#0a2540;text-transform:uppercase;border-left:3.5px solid #0a2540;padding-left:8px}' +
+      '.tt{margin:6px 0 10px;padding:7px 12px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:6px;display:grid;grid-template-columns:1.3fr 1.3fr .7fr .9fr;gap:4px 16px;font-size:12px}' +
       'table.bang-chinh,table.bang-pk{border-collapse:collapse;width:100%}' +
-      'table.bang-chinh th,table.bang-pk th{background:#0a2540;color:#fff;font-weight:600;padding:7px 5px;font-size:11.5px;border:1px solid #0a2540}' +
-      'table.bang-chinh td,table.bang-pk td{border:1px solid #cbd5e1;padding:6px 6px;vertical-align:middle}' +
+      'table.bang-chinh th,table.bang-pk th{background:#0a2540;color:#fff;font-weight:600;padding:7px 6px;font-size:11.5px;border:1px solid #0a2540}' +
+      'table.bang-chinh td,table.bang-pk td{border:1px solid #cbd5e1;padding:6px 8px;vertical-align:middle}' +
       'td.c{text-align:center}td.r{text-align:right;white-space:nowrap}' +
       '.badge-kh{display:inline-block;background:#0a2540;color:#fff;font-weight:700;font-size:12.5px;padding:2px 9px;border-radius:4px;margin-bottom:3px}' +
       '.vi-tri{font-size:10.5px;color:#475569}' +
-      'td.h{width:165px;text-align:center;background:#fcfdff;padding:6px 4px}' +
-      '.khung-hinh{display:flex;align-items:center;justify-content:center;min-height:92px}' +
-      'td.h svg{display:block;margin:auto;max-width:155px;max-height:135px;height:auto}' +
-      '.anh-wc-bg{display:none;max-width:155px;max-height:135px;object-fit:contain;margin:auto}' +
-      'body.dung-anh-wc .khung-hinh svg{display:none}body.dung-anh-wc .khung-hinh .anh-wc-bg{display:block}' +
-      'body.hinh-lon td.h{width:225px}body.hinh-lon td.h svg,body.hinh-lon .anh-wc-bg{max-width:215px;max-height:185px}' +
-      '.chu-hinh{font-size:10px;color:#64748b;margin-top:3px;font-weight:600}' +
-      '.ten-mota{font-size:13px;color:#0a2540;display:block;margin-bottom:2px}' +
+      'td.h{width:215px;text-align:center;background:#fcfdff;padding:6px 5px}' +
+      '.khung-hinh{display:flex;align-items:center;justify-content:center;min-height:115px}' +
+      'td.h svg{display:block;margin:auto;max-width:195px;max-height:155px;height:auto}' +
+      '.anh-wc-bg{display:none;max-width:195px;max-height:155px;object-fit:contain;margin:auto}' +
+      '.khung-hinh.co-anh-wc svg{display:none}.khung-hinh.co-anh-wc .anh-wc-bg{display:block}' +
+      'body.ep-svg .khung-hinh.co-anh-wc svg{display:block}body.ep-svg .khung-hinh.co-anh-wc .anh-wc-bg{display:none}' +
+      'body.hinh-lon td.h{width:270px}body.hinh-lon td.h svg,body.hinh-lon .anh-wc-bg{max-width:255px;max-height:205px}' +
+      '.chu-hinh{font-size:10.5px;color:#475569;margin-top:4px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:4px;flex-wrap:wrap}' +
+      '.badge-mo{display:inline-block;padding:1px 6px;border-radius:4px;font-size:10px;font-weight:700;cursor:pointer;user-select:none;background:#fef2f2;color:#b83227;border:1px solid #fecaca}' +
+      '.badge-mo.trong{background:#eff6ff;color:#0f4c81;border-color:#bfdbfe}' +
+      '.badge-mo.lua,.badge-mo.hat,.badge-mo.fix{background:#f1f5f9;color:#334155;border-color:#cbd5e1}' +
+      'td.cot-mota{min-width:290px}' +
+      '.ten-mota{font-size:13.5px;color:#0a2540;display:block;margin-bottom:2px}' +
       'tr{page-break-inside:avoid}' +
       '.khung-tong{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-top:8px;padding-top:6px}' +
       '.bang-chu-box{flex:1;background:#f0f7ff;border:1px dashed #93c5fd;border-radius:6px;padding:8px 12px;font-size:12px;color:#0a2540}' +
       '.tong{border-collapse:collapse;width:320px;flex:none}.tong td{border-bottom:1px dashed #cbd5e1;padding:4px 6px}.tong tr:last-child td{border-bottom:2px solid #0a2540;background:#f8fafc}.tong .r{font-size:13px}' +
-      '.cam-ket{margin-top:12px;padding:8px 12px;background:#f8fafc;border-left:3.5px solid #0052cc;border-radius:4px;font-size:11.5px;color:#33435a;line-height:1.5}' +
+      '.cam-ket{margin-top:10px;padding:8px 12px;background:#f8fafc;border-left:3.5px solid #0052cc;border-radius:4px;font-size:11.5px;color:#33435a;line-height:1.5}' +
       '.ghi{margin-top:8px;font-size:11.5px;color:#33435a;white-space:pre-line}' +
-      '.ky{display:flex;justify-content:space-around;margin-top:26px;padding-bottom:36px;text-align:center;page-break-inside:avoid}' +
+      '.ky{display:flex;justify-content:space-around;margin-top:22px;padding-bottom:32px;text-align:center;page-break-inside:avoid}' +
       'body.an-bang-pk .khung-pk{display:none}' +
       '@media print{.in{display:none!important}body{padding:0;background:#fff}.to-bg{box-shadow:none;padding:0;max-width:none}[contenteditable="true"]:hover,[contenteditable="true"]:focus{outline:none;background:transparent}}' +
       '</style></head><body>' +
       '<div class="in">' +
-        '<b class="tieu-bar">📄 BÁO GIÁ CTG (CÓ HÌNH CỬA)</b>' +
-        '<span style="font-size:11.5px;opacity:.88">💡 Bấm vào chữ hoặc đơn giá bất kỳ để sửa trực tiếp — Tổng tiền tự cộng lại!</span>' +
+        '<b class="tieu-bar">📄 BÁO GIÁ CTG (KHỔ NGANG · CÓ HÌNH CỬA &amp; CHIỀU MỞ)</b>' +
+        '<span style="font-size:11.5px;opacity:.88">💡 Bấm vào chữ, đơn giá hoặc nhãn <b>Mở ra ngoài / Mở vào trong</b> dưới hình cửa để sửa nhanh!</span>' +
         '<span class="gian"></span>' +
+        (co_bat_ky_anh_wc ? '<button onclick="document.body.classList.toggle(\'ep-svg\')" title="Đổi giữa ảnh chụp trực tiếp từ phần mềm WindoorCraft và bản vẽ kỹ thuật SVG">🖼 Hình: Phần mềm / Kỹ thuật</button>' : '') +
         '<button onclick="document.body.classList.toggle(\'hinh-lon\')" title="Phóng to hoặc thu vừa cột hình vẽ cửa">🔍 Cỡ hình: Vừa / Lớn</button>' +
-        '<button onclick="document.body.classList.toggle(\'an-bang-pk\')" title="Ẩn hoặc hiện bảng kê chi tiết phụ kiện khoá ở cuối trang">🔑 Ẩn/Hiện bảng phụ kiện</button>' +
+        '<button onclick="document.body.classList.toggle(\'kho-doc\')" title="Chuyển đổi khung nhìn Ngang (A4 Landscape) hoặc Dọc">📐 Khổ: Ngang / Dọc</button>' +
+        '<button onclick="document.body.classList.toggle(\'an-bang-pk\')" title="Ẩn hoặc hiện bảng kê chi tiết phụ kiện khoá ở cuối trang">🔑 Ẩn/Hiện bảng PK</button>' +
         '<button onclick="chonLogo()" title="Đổi logo công ty trên đầu báo giá">🏷 Đổi Logo</button>' +
         '<button class="nut-zalo" onclick="copyZalo()" title="Copy nội dung tóm tắt báo giá để dán thẳng vào khung chat Zalo gửi khách">📋 Copy gửi Zalo</button>' +
         '<button onclick="taiWord()" title="Xuất báo giá ra file Word (.doc) để mở bằng Microsoft Word">📘 Xuất Word (.doc)</button>' +
         '<button onclick="taiHtml()" title="Tải file Báo giá (.html) gửi qua Zalo/Email — khách bấm mở trên điện thoại hay máy tính đều xem nét căng">💾 Tải file gửi khách (.html)</button>' +
-        '<button class="nut-chinh" onclick="window.print()" title="In ra giấy A4 hoặc chọn Save as PDF (Lưu dưới dạng PDF) để gửi file PDF qua Zalo cho khách">🖨 In A4 / Lưu PDF</button>' +
+        '<button class="nut-chinh" onclick="window.print()" title="In ra giấy A4 Ngang hoặc chọn Save as PDF (Lưu dưới dạng PDF) để gửi file PDF qua Zalo cho khách">🖨 In A4 Ngang / Lưu PDF</button>' +
       '</div>' +
       '<input type="file" id="inp-logo" accept="image/*" style="display:none">' +
       '<div class="to-bg">' +
@@ -1344,7 +1369,7 @@
           '<div>Số bộ: <b id="tong-sl-bg">' + tong_so_bo + '</b> bộ</div>' +
           '<div>Tổng diện tích: <b id="tong-dt-bg">' + so2(b.dien_tich) + ' m²</b></div>' +
         '</div>' +
-        '<table class="bang-chinh"><thead><tr><th style="width:32px">STT</th><th style="width:74px">Ký hiệu</th><th>Hình vẽ thiết kế<br><span style="font-weight:400;font-size:10px;opacity:.85">(Nhìn từ ngoài)</span></th><th>Mô tả · Hệ nhôm · Kính · Phụ kiện khoá</th><th style="width:92px">Rộng × Cao<br>(mm)</th><th style="width:36px">SL</th><th style="width:52px">m²</th><th style="width:86px">Đơn giá/m²</th><th style="width:98px">Thành tiền (đ)</th></tr></thead><tbody id="tbody-cua">' + hang + '</tbody></table>' +
+        '<table class="bang-chinh"><thead><tr><th style="width:34px">STT</th><th style="width:76px">Ký hiệu</th><th style="width:215px">Hình vẽ thiết kế<br><span style="font-weight:400;font-size:10px;opacity:.88">(Nhìn từ ngoài · Nét đứt=Mở ngoài)</span></th><th>Mô tả quy cách · Chiều mở · Hệ nhôm · Kính · Phụ kiện khoá</th><th style="width:94px">Rộng × Cao<br>(mm)</th><th style="width:42px">SL</th><th style="width:58px">m²</th><th style="width:92px">Đơn giá/m²</th><th style="width:106px">Thành tiền (đ)</th></tr></thead><tbody id="tbody-cua">' + hang + '</tbody></table>' +
         '<div class="khung-tong">' +
           '<div class="bang-chu-box">' +
             '<div><b>Số tiền viết bằng chữ:</b> <i id="bg-bang-chu" contenteditable="true">' + e(M.docSoTien(tong_cuoi)) + '</i></div>' +
@@ -1368,6 +1393,20 @@
       'function docSo(s){return Number(String(s||"").replace(/[^0-9-]/g,""))||0;}' +
       'function ghiTien(n){n=Math.round(Number(n)||0);return (n<0?"-":"")+String(Math.abs(n)).replace(/\\B(?=(\\d{3})+(?!\\d))/g,".");}' +
       'function docBangChu(so){var n=Math.round(Math.abs(Number(so)||0));if(!n)return "Không đồng";var c=["không","một","hai","ba","bốn","năm","sáu","bảy","tám","chín"],dv=["","nghìn","triệu","tỷ"];function d3(b,dd){var tr=Math.floor(b/100),ch=Math.floor((b%100)/10),d=b%10,s="";if(dd||tr>0){s+=c[tr]+" trăm ";if(ch===0&&d>0)s+="lẻ ";}if(ch>1){s+=c[ch]+" mươi ";if(d===1)s+="mốt ";else if(d===5)s+="lăm ";else if(d>0)s+=c[d]+" ";}else if(ch===1){s+="mười ";if(d===5)s+="lăm ";else if(d>0)s+=c[d]+" ";}else if(d>0)s+=c[d]+" ";return s.trim();}var nh=[],i,kq=[];while(n>0){nh.push(n%1000);n=Math.floor(n/1000);}for(i=nh.length-1;i>=0;i--)if(nh[i]>0)kq.push(d3(nh[i],i<nh.length-1)+(dv[i]?" "+dv[i]:""));var o=kq.join(" ").replace(/\\s+/g," ").trim();return o.charAt(0).toUpperCase()+o.slice(1)+" đồng chẵn.";}' +
+      'function doiChieuMoDong(el){' +
+        'var tr=el&&el.closest?el.closest("tr.dong-cua"):null;if(!tr)return;' +
+        'var txt=tr.querySelector(".txt-chieu-mo");' +
+        'var lines=tr.querySelectorAll("svg line[stroke=\\"#b83227\\"],svg line[stroke=\\"#0f4c81\\"]");' +
+        'if(el.classList.contains("ngoai")){' +
+          'el.classList.remove("ngoai");el.classList.add("trong");el.textContent="↙ Mở quay vào trong";' +
+          'if(txt)txt.textContent="Mở quay vào trong (nhìn từ ngoài — nét liền)";' +
+          'for(var i=0;i<lines.length;i++){lines[i].removeAttribute("stroke-dasharray");lines[i].setAttribute("stroke","#0f4c81");}' +
+        '}else if(el.classList.contains("trong")){' +
+          'el.classList.remove("trong");el.classList.add("ngoai");el.textContent="↗ Mở quay ra ngoài";' +
+          'if(txt)txt.textContent="Mở quay ra ngoài (nhìn từ ngoài — nét đứt)";' +
+          'for(var j=0;j<lines.length;j++){lines[j].setAttribute("stroke-dasharray","4 3");lines[j].setAttribute("stroke","#b83227");}' +
+        '}' +
+      '}' +
       'function tinhLai(el){' +
         'var tr=el&&el.closest?el.closest("tr.dong-cua"):null;' +
         'if(tr&&!el.hasAttribute("data-tt")){' +
@@ -1413,12 +1452,13 @@
           'var r=dsTr[i];' +
           'var ky=(r.querySelector(".badge-kh")||{}).textContent||"";' +
           'var ten=(r.querySelector(".ten-mota")||{}).textContent||"";' +
+          'var cm=(r.querySelector(".txt-chieu-mo")||{}).textContent||"";' +
           'var kt=(r.querySelector(".kt-rc")||{}).textContent||"";' +
           'var sl=(r.querySelector("[data-sl]")||{}).textContent||"1";' +
           'var dt=(r.querySelector("[data-dt]")||{}).textContent||"";' +
           'var pk=(r.querySelector(".pk-dong")||{}).textContent||"";' +
           'var tt=(r.querySelector("[data-tt]")||{}).textContent||"";' +
-          'dong.push((i+1)+". ["+ky+"] "+ten+" ("+kt+"mm × "+sl+" bộ = "+dt+"m²)\\n   "+pk+"\\n   👉 Thành tiền: "+tt+" đ");' +
+          'dong.push((i+1)+". ["+ky+"] "+ten+" ("+kt+"mm × "+sl+" bộ = "+dt+"m²)"+(cm?"\\n   • Chiều mở: "+cm:"")+"\\n   "+pk+"\\n   👉 Thành tiền: "+tt+" đ");' +
         '}' +
         'var cuoi=(document.getElementById("bg-tong-cuoi")||{}).textContent||"0";' +
         'var chu=(document.getElementById("bg-bang-chu")||{}).textContent||"";' +

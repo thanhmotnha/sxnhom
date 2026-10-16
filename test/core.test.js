@@ -264,6 +264,9 @@ T('Phụ kiện Khoá · Bản lề · Chốt · Bánh xe và Giá vốn Nhôm c
   // 7. Đọc số tiền bằng chữ & Công cụ xuất báo giá gửi khách (v0.4.2)
   eq(M.docSoTien(16372100), 'Mười sáu triệu ba trăm bảy mươi hai nghìn một trăm đồng chẵn.', 'đọc số tiền bằng chữ chuẩn tiếng Việt');
   ok(/copyZalo\(\)/.test(htmlBg) && /taiWord\(\)/.test(htmlBg) && /taiHtml\(\)/.test(htmlBg) && /Số tiền viết bằng chữ/.test(htmlBg), 'trang báo giá có đủ nút Copy gửi Zalo, Xuất Word, Tải file HTML, In PDF và Số tiền bằng chữ');
+  // 8. Báo giá Khổ Ngang (A4 Landscape), hình phần mềm & Chiều mở ra ngoài / vào trong (v0.4.3)
+  eq([M.tenChieuMo(cD2).kieu_mo, M.tenChieuMo(Object.assign({}, cD2, { mo: 'trong' })).kieu_mo, M.tenChieuMo(M.apMau({}, M.timMau('S2L'))).kieu_mo], ['ngoai', 'trong', 'lua'], 'nhận diện đúng chiều mở ra ngoài, mở vào trong, mở trượt');
+  ok(/@page\{size:A4 landscape/.test(htmlBg) && /Mở quay ra ngoài/.test(htmlBg) && /Mở trượt \(lùa\)/.test(htmlBg) && /doiChieuMoDong/.test(htmlBg), 'báo giá mặc định Khổ Ngang A4 Landscape và ghi rõ Chiều mở');
 });
 
 chay('lõi');
