@@ -524,7 +524,8 @@
     const ngay_lap = tt.ngay || new Date().toLocaleDateString('vi-VN');
     const tong_bo = (bo || []).reduce((a, b) => a + (Number(b.so_luong) || 1), 0);
     const tong_m2 = Math.round((bo || []).reduce((a, b) => a + ((Number(b.rong) || 0) * (Number(b.cao) || 0) * (Number(b.so_luong) || 1)) / 1e6, 0) * 100) / 100;
-    const logo_mac_dinh = '<svg viewBox="0 0 56 56" width="48" height="48" fill="none" xmlns="http://www.w3.org/2000/svg"><rect width="56" height="56" rx="10" fill="#0a2540"/><rect x="9" y="8" width="38" height="28" rx="3" stroke="#38bdf8" stroke-width="2.2"/><line x1="28" y1="8" x2="28" y2="36" stroke="#38bdf8" stroke-width="2"/><line x1="9" y1="19" x2="47" y2="19" stroke="#38bdf8" stroke-width="1.8"/><text x="28" y="50" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-weight="900" font-size="13" fill="#fff" letter-spacing="1">CTG</text></svg>';
+    const logo_svg_raw = '<svg viewBox="0 0 56 56" width="48" height="48" fill="none" xmlns="http://www.w3.org/2000/svg"><rect width="56" height="56" rx="10" fill="#0a2540"/><rect x="9" y="8" width="38" height="28" rx="3" stroke="#38bdf8" stroke-width="2.2"/><line x1="28" y1="8" x2="28" y2="36" stroke="#38bdf8" stroke-width="2"/><line x1="9" y1="19" x2="47" y2="19" stroke="#38bdf8" stroke-width="1.8"/><text x="28" y="50" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-weight="900" font-size="13" fill="#fff" letter-spacing="1">CTG</text></svg>';
+    const logo_mac_dinh = '<img class="logo-img" src="' + M.anhSvg(logo_svg_raw) + '" alt="CTG">';
     const logo_html = kt.logo && /^data:image\/(png|jpeg|webp|svg\+xml);base64,[A-Za-z0-9+/=]+$/.test(String(kt.logo)) ? '<img class="logo-img" src="' + kt.logo + '">' : logo_mac_dinh;
     const luu_y_html = e(kt.luu_y).replace(/\r?\n/g, '<br>');
     const trang = (bo || []).map((b, i) => {

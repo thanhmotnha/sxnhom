@@ -7,7 +7,7 @@
 (function (G) {
   'use strict';
   const M = G.MNWD = G.MNWD || {};
-  M.PHIEN_BAN = '0.4.0';
+  M.PHIEN_BAN = '0.4.1';
 
   // ------------------------------------------------------------------ số
   /** Đọc số gõ kiểu Việt: "1600", "1.600", "1600,5", " 2 700 " */
@@ -65,6 +65,15 @@
     ['tay_nam_so', 'Tay nắm đa điểm cửa sổ'],
     ['chot_sap', 'Chốt sập tự động cửa lùa'],
     ['khong', 'Không tính phụ kiện khoá'],
+  ];
+
+  /** Danh mục Hãng Phụ kiện thông dụng tại Việt Nam (Kinlong, 3H, Draho, Bogo/Sigico, Cmech) kèm hệ số giá chuẩn */
+  M.HANG_PK = [
+    { ma: 'KINLONG', ten: 'Kinlong chính hãng (Loại 1)', ngan: 'Kinlong', phan_khuc: 'Phổ thông chuẩn', hs_von: 1.0, hs_ban: 1.0, ghi_chu: 'Quốc dân, dễ thay thế, thợ quen lắp; lưu ý tránh hàng nhái loại 2/3' },
+    { ma: '3H', ten: '3H (Hehexin) chính hãng', ngan: '3H', phan_khuc: 'Tầm trung bền bỉ (Khuyên dùng)', hs_von: 1.08, hs_ban: 1.12, ghi_chu: 'Cơ khí đầm chắc, nước sơn tĩnh điện bền, rất ít hàng giả, tỷ lệ bảo hành thấp' },
+    { ma: 'DRAHO', ten: 'Draho chính hãng', ngan: 'Draho', phan_khuc: 'Tầm trung lành tính', hs_von: 1.05, hs_ban: 1.08, ghi_chu: 'Đồng bộ chuẩn Xingfa 55/93, ốc vít Inox 304, lành tính cho công trình' },
+    { ma: 'BOGO', ten: 'Bogo / Sigico Anode cao cấp', ngan: 'Bogo', phan_khuc: 'Cận cao cấp (Màu Champagne)', hs_von: 1.55, hs_ban: 1.65, ghi_chu: 'Bề mặt Anode kháng muối biển đẹp như Cmech nhưng giá mềm hơn 40%' },
+    { ma: 'CMECH', ten: 'Cmech (Mỹ — Hạng sang)', ngan: 'Cmech', phan_khuc: 'Cao cấp / Biệt thự', hs_von: 2.40, hs_ban: 2.60, ghi_chu: 'Công nghệ M-Treatment chống oxy hoá 10 năm, siêu êm, biên lợi nhuận cao' },
   ];
 
   /** Danh mục Phụ kiện Khoá · Bản lề · Chốt · Bánh xe chuẩn ngành nhôm kính (xưởng chỉnh giá ở Cài đặt → Giá vốn) */
@@ -127,8 +136,8 @@
   M.CAI_DAT = {
     khe: { cua_so: { rong: 10, cao: 10 }, cua_di: { rong: 10, cao: 5 }, vach: { rong: 10, cao: 10 } },
     chia_deu: 'theo_pm', // 'theo_pm' | 'lot_long' | 'tim'
-    // giá vốn của xưởng: nhom_kg > 0 → áp cho mọi thanh nhôm; theo_he[mã hệ] → giá vốn theo hệ nhôm; phu_kien[mã] → giá phụ kiện khoá; theo_ma[mã] ghi đè
-    gia_von: { nhom_kg: 0, theo_ma: {}, da_gap: {}, theo_he: {}, theo_kinh: {}, phu_kien: {} },
+    // giá vốn của xưởng: nhom_kg > 0 → áp cho mọi thanh nhôm; theo_he[mã hệ] → giá vốn theo hệ nhôm; phu_kien[mã] → giá phụ kiện khoá; hang_pk → hãng mặc định
+    gia_von: { nhom_kg: 0, theo_ma: {}, da_gap: {}, theo_he: {}, theo_kinh: {}, phu_kien: {}, hang_pk: 'KINLONG' },
     // chế độ nhân viên báo giá: khoá = ẩn giá vốn, lãi; ma = mã băm của PIN (khoá giao diện, không phải bảo mật thật)
     nhan_vien: { khoa: false, ma: '' },
     // sản xuất: cây nhôm, hao hụt; máy chủ nhận file cắt (máy cắt tự lấy về)
@@ -258,6 +267,7 @@
       he_nhom_ten: String(v.he_nhom_ten || ''),
       kinh: String(v.kinh === undefined || v.kinh === null ? '' : v.kinh).replace(/\s+/g, ' ').trim(), // tên loại kính trong WindoorCraft; rỗng = loại mặc định của hệ nhôm
       kieu_khoa: trong(v.kieu_khoa, ['tu_dong', 'da_diem', 'don_diem', 'chu_d', 'tay_nam_so', 'chot_sap', 'khong'], 'tu_dong'),
+      hang_pk: trong(String(v.hang_pk || '').toUpperCase(), ['THEO_DON', 'KINLONG', '3H', 'DRAHO', 'BOGO', 'CMECH'], 'THEO_DON'),
       tu_do: v.tu_do ? M.chuanCay(v.tu_do) : null, // hình thái tự chia ô (cây); có thì dùng thay cho các vùng trên/dưới/trái/phải/chính
     };
     m.tren.kieu = trong(m.tren.kieu, M.KIEU_TREN, 'fix');
@@ -386,6 +396,7 @@
     const v = {
       ky_hieu: h.ky_hieu, so_luong: h.so_luong, vi_tri: h.vi_tri, ghi_chu: h.ghi_chu,
       kieu_so: h.kieu_so, he_nhom: h.he_nhom, he_nhom_ten: h.he_nhom_ten, kinh: h.kinh,
+      kieu_khoa: h.kieu_khoa, hang_pk: h.hang_pk,
       ma_mau: mau_.ma, ten: mau_.ten, loai: mau_.nhom,
       rong: giu_kt && h.rong ? h.rong : mau_.rong,
       cao: giu_kt && h.cao ? h.cao : mau_.cao,
@@ -847,26 +858,41 @@
   M.TEN_LOAI_VON = { profile: 'Nhôm', glass: 'Kính', addon: 'Phụ kiện / khác', hardware: 'Phụ kiện khoá', poly: 'Kính đa hình' };
   M.DVT_LOAI_VON = { profile: 'đ/kg', glass: 'đ/m²' };
 
-  /** Lấy thông tin & đơn giá (vốn, bán) của một mã phụ kiện khoá theo cài đặt xưởng */
-  M.layDonGiaPk = function (ma, cd) {
+  /** Dò hãng phụ kiện đang áp dụng cho bộ cửa `c` và cài đặt `cd` (mặc định Kinlong chính hãng) */
+  M.timHangPk = function (c, cd) {
+    const gv = (cd && cd.gia_von) || {};
+    const ma = (c && c.hang_pk && c.hang_pk !== 'THEO_DON' ? String(c.hang_pk) : String(gv.hang_pk || 'KINLONG')).toUpperCase();
+    return M.HANG_PK.find((x) => x.ma === ma) || M.HANG_PK[0];
+  };
+
+  /** Lấy thông tin & đơn giá (vốn, bán) của một mã phụ kiện khoá theo cài đặt xưởng + hãng phụ kiện */
+  M.layDonGiaPk = function (ma, cd, ma_hang) {
     const goc = M.DANH_MUC_PK.find((x) => x.ma === ma) || { ma: ma, ten: ma, dvt: 'bộ', nhom: 'khoa', gia_von: 0, gia_ban: 0 };
     const gv = (cd && cd.gia_von) || {};
     const rieng = (gv.phu_kien && gv.phu_kien[ma]) || {};
     const tm = gv.theo_ma || {};
-    const von = rieng.gia_von !== undefined && rieng.gia_von !== '' ? Number(rieng.gia_von) : (tm[ma] !== undefined && tm[ma] !== '' ? Number(tm[ma]) : goc.gia_von);
-    const ban = rieng.gia_ban !== undefined && rieng.gia_ban !== '' ? Number(rieng.gia_ban) : goc.gia_ban;
-    return { ma: goc.ma, ten: goc.ten, dvt: goc.dvt, nhom: goc.nhom, gia_von: Math.max(0, von || 0), gia_ban: Math.max(0, ban || 0) };
+    const da_dat_von = (rieng.gia_von !== undefined && rieng.gia_von !== '') || (tm[ma] !== undefined && tm[ma] !== '');
+    const da_dat_ban = rieng.gia_ban !== undefined && rieng.gia_ban !== '';
+    let von = rieng.gia_von !== undefined && rieng.gia_von !== '' ? Number(rieng.gia_von) : (tm[ma] !== undefined && tm[ma] !== '' ? Number(tm[ma]) : goc.gia_von);
+    let ban = da_dat_ban ? Number(rieng.gia_ban) : goc.gia_ban;
+    const hang = M.timHangPk(ma_hang ? { hang_pk: ma_hang } : null, cd);
+    if (ma !== 'VT-PHU' && hang.ma !== 'KINLONG') {
+      if (!da_dat_von) von = Math.round((von * hang.hs_von) / 1000) * 1000;
+      if (!da_dat_ban) ban = Math.round((ban * hang.hs_ban) / 1000) * 1000;
+    }
+    return { ma: goc.ma, ten: goc.ten, dvt: goc.dvt, nhom: goc.nhom, hang_pk: hang.ma, ngan_hang: hang.ngan, gia_von: Math.max(0, von || 0), gia_ban: Math.max(0, ban || 0) };
   };
 
   /**
    * Tự động bóc tách danh sách Phụ kiện · Khoá · Bản lề · Chốt · Bánh xe cho một bộ cửa `c`.
-   * Trả {items:[{ma, ten, dvt, nhom, sl_1bo, sl, gia_von, gia_ban, tien_von, tien_ban}], khoa_va_phu_kien:[…], tom_tat, tom_tat_ngan, ten_khoa, ten_ban_le, tong_von, tong_ban}
+   * Trả {items:[{ma, ten, dvt, nhom, sl_1bo, sl, gia_von, gia_ban, tien_von, tien_ban}], khoa_va_phu_kien:[…], hang_pk, ten_hang_pk, tom_tat, tom_tat_ngan, ten_khoa, ten_ban_le, tong_von, tong_ban}
    */
   M.tinhPhuKienBo = function (c, cd) {
     const m = M.chuanHoa(c, cd);
     const sl_bo = Math.max(1, Number(m.so_luong) || 1);
+    const hang = M.timHangPk(m, cd);
     if (m.kieu_khoa === 'khong') {
-      return { items: [], khoa_va_phu_kien: [], tom_tat: 'Không tính phụ kiện', tom_tat_ngan: 'Không PK', ten_khoa: 'Không dùng khoá', ten_ban_le: '—', tong_von: 0, tong_ban: 0 };
+      return { items: [], khoa_va_phu_kien: [], hang_pk: hang.ma, ten_hang_pk: hang.ten, ngan_hang_pk: hang.ngan, tom_tat: 'Không tính phụ kiện', tom_tat_ngan: 'Không PK', ten_khoa: 'Không dùng khoá', ten_ban_le: '—', tong_von: 0, tong_ban: 0 };
     }
     let quay_di_1 = 0, quay_di_2 = 0, quay_di_4 = 0, lua_di = 0, xep_di = 0, quay_so = 0, quay_so_cap = 0, hat_so = 0, lua_so = 0;
     const demO = (kieu, so_o, canh_lua, xep_t, xep_p, la_di) => {
@@ -934,27 +960,31 @@
     const items = [];
     let tong_von = 0, tong_ban = 0;
     Object.keys(ds_sl).forEach((ma) => {
-      const dg = M.layDonGiaPk(ma, cd);
+      const dg = M.layDonGiaPk(ma, cd, hang.ma);
       const sl1 = Math.round(ds_sl[ma] * 100) / 100;
       const sl = Math.round(sl1 * sl_bo * 100) / 100;
       const tv = Math.round(sl * dg.gia_von);
       const tb = Math.round(sl * dg.gia_ban);
       tong_von += tv; tong_ban += tb;
-      items.push({ ma: dg.ma, ten: dg.ten, dvt: dg.dvt, nhom: dg.nhom, sl_1bo: sl1, sl: sl, gia_von: dg.gia_von, gia_ban: dg.gia_ban, tien_von: tv, tien_ban: tb });
+      items.push({ ma: dg.ma, ten: dg.ten, dvt: dg.dvt, nhom: dg.nhom, hang_pk: hang.ma, ngan_hang: hang.ngan, sl_1bo: sl1, sl: sl, gia_von: dg.gia_von, gia_ban: dg.gia_ban, tien_von: tv, tien_ban: tb });
     });
     const pk_chinh = items.filter((x) => x.ma !== 'VT-PHU');
     const tenRutGon = (s) => String(s || '').replace(/\s*\([^)]*\)/g, '').replace(/^Bộ\s+/i, '');
-    const tom_tat = pk_chinh.length ? pk_chinh.map((x) => tenRutGon(x.ten) + ' (' + x.sl_1bo + ' ' + x.dvt + ')').join(', ') : 'Vách cố định (Gioăng, keo, ke vĩnh cửu)';
-    const tom_tat_ngan = pk_chinh.length ? pk_chinh.map((x) => x.sl_1bo + ' ' + tenRutGon(x.ten)).join(' · ') : 'Gioăng keo tiêu chuẩn';
+    const nhan_hang = pk_chinh.length ? '[' + hang.ngan + '] ' : '';
+    const tom_tat = pk_chinh.length ? nhan_hang + pk_chinh.map((x) => tenRutGon(x.ten) + ' (' + x.sl_1bo + ' ' + x.dvt + ')').join(', ') : 'Vách cố định (Gioăng, keo, ke vĩnh cửu)';
+    const tom_tat_ngan = pk_chinh.length ? nhan_hang + pk_chinh.map((x) => x.sl_1bo + ' ' + tenRutGon(x.ten)).join(' · ') : 'Gioăng keo tiêu chuẩn';
     const ds_khoa = pk_chinh.filter((x) => x.nhom === 'khoa' || x.nhom === 'chot');
     const ds_bl = pk_chinh.filter((x) => x.nhom === 'ban_le' || x.nhom === 'banh_xe');
     return {
       items: items,
       khoa_va_phu_kien: pk_chinh,
+      hang_pk: hang.ma,
+      ten_hang_pk: hang.ten,
+      ngan_hang_pk: hang.ngan,
       tom_tat: tom_tat,
       tom_tat_ngan: tom_tat_ngan,
-      ten_khoa: ds_khoa.length ? ds_khoa.map((x) => tenRutGon(x.ten) + ' (' + x.sl_1bo + ' ' + x.dvt + ')').join(' + ') : 'Không khoá (Vách fix)',
-      ten_ban_le: ds_bl.length ? ds_bl.map((x) => tenRutGon(x.ten) + ' (' + x.sl_1bo + ' ' + x.dvt + ')').join(' + ') : 'Cố định',
+      ten_khoa: ds_khoa.length ? '[' + hang.ngan + '] ' + ds_khoa.map((x) => tenRutGon(x.ten) + ' (' + x.sl_1bo + ' ' + x.dvt + ')').join(' + ') : 'Không khoá (Vách fix)',
+      ten_ban_le: ds_bl.length ? '[' + hang.ngan + '] ' + ds_bl.map((x) => tenRutGon(x.ten) + ' (' + x.sl_1bo + ' ' + x.dvt + ')').join(' + ') : 'Cố định',
       tong_von: tong_von,
       tong_ban: tong_ban,
     };

@@ -256,6 +256,11 @@ T('Phụ kiện Khoá · Bản lề · Chốt · Bánh xe và Giá vốn Nhôm c
   eq([th.tong_bo, th.he_nhom.length >= 2, th.phu_kien.some((x) => x.ma === 'PK-KDD' && x.sl === 2), th.phu_kien.some((x) => x.ma === 'PK-BL4D' && x.sl === 12)], [5, true, true, true], 'tổng hợp đúng 5 bộ cửa, tách theo hệ nhôm và cộng dồn phụ kiện khoá');
   const htmlBg = M.htmlBaoGia(ds.map((d) => ({ cau_hinh: d.cau_hinh, gia: M.uocTinhBo(d.cau_hinh, {}) })), {}, { khach: 'Anh Bảo' });
   ok(/Phụ kiện khoá/.test(htmlBg) && /Bảng kê Phụ kiện Khoá/.test(htmlBg) && /Bộ khoá tay gạt đa điểm/.test(htmlBg), 'báo giá in đủ cột Phụ kiện khoá và bảng tổng hợp phụ kiện');
+  // 6. Hãng phụ kiện Kinlong / 3H / Cmech (v0.4.1)
+  const pk3H = M.tinhPhuKienBo(Object.assign({}, cD2, { hang_pk: '3H' }), {});
+  const pkCmech = M.tinhPhuKienBo(Object.assign({}, cD2, { hang_pk: 'CMECH' }), {});
+  ok(/\[3H\]/.test(pk3H.tom_tat) && pk3H.tong_ban > pkD2.tong_ban, 'Phụ kiện 3H có nhãn [3H] và đơn giá nhỉnh hơn Kinlong');
+  ok(/\[Cmech\]/.test(pkCmech.tom_tat) && pkCmech.tong_ban > pk3H.tong_ban * 2, 'Phụ kiện Cmech cao cấp có nhãn [Cmech] và giá cao hơn hẳn 3H/Kinlong');
 });
 
 chay('lõi');

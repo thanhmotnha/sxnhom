@@ -532,7 +532,12 @@ tr.dang td{background:#eef3f9}
     ]));
     e.ds_kinh = h('datalist', { id: 'mnwd-ds-kinh' });
     s.appendChild(h('div', { class: 'hang' }, [h('label', { text: 'Kính' }), h('span', { class: 'o' }, [o('kinh', { placeholder: 'để trống = loại mặc định của hệ nhôm', list: 'mnwd-ds-kinh', title: 'Tên loại kính đúng như ô Kính của WindoorCraft (gõ vài chữ để chọn trong danh mục của hệ đang mở)' })]), e.ds_kinh]));
-    s.appendChild(h('div', { class: 'hang' }, [h('label', { text: 'Khoá / PK' }), h('span', { class: 'o' }, [chon('kieu_khoa', Object.keys(M.KIEU_KHOA || { tu_dong: 'Tự động theo loại cửa' }).map((k) => [k, M.KIEU_KHOA[k]]))])]));
+    s.appendChild(h('div', { class: 'hang' }, [
+      h('label', { text: 'Khoá / PK' }),
+      h('span', { class: 'o' }, [chon('kieu_khoa', Array.isArray(M.KIEU_KHOA) ? M.KIEU_KHOA : Object.keys(M.KIEU_KHOA || { tu_dong: 'Tự động theo loại cửa' }).map((k) => [k, M.KIEU_KHOA[k]]))]),
+      h('span', { class: 'nhan', text: 'Hãng' }),
+      h('span', { class: 'o', style: 'max-width:138px' }, [chon('hang_pk', [['THEO_DON', 'Theo đơn (mặc định)']].concat((M.HANG_PK || []).map((x) => [x.ma, x.ngan + ' — ' + x.phan_khuc])))]),
+    ]));
     s.appendChild(h('div', { class: 'hang' }, [h('label', { text: 'Ghi chú' }), h('span', { class: 'o' }, [o('ghi_chu')])]));
 
     // xem trước + thông báo + nút
@@ -601,6 +606,7 @@ tr.dang td{background:#eef3f9}
     this._datKhoa('hinh_thai', f.tu_do ? 'tu_do' : 'mau');
     e.ky_hieu.value = f.ky_hieu; e.so_luong.value = f.so_luong; e.vi_tri.value = f.vi_tri; e.ghi_chu.value = f.ghi_chu; e.kinh.value = f.kinh || '';
     if (e.kieu_khoa) e.kieu_khoa.value = f.kieu_khoa || 'tu_dong';
+    if (e.hang_pk) e.hang_pk.value = f.hang_pk || 'THEO_DON';
     this.napHeNhom(); this.napKieuLua(); this.napKinh();
     e.he_nhom.value = f.he_nhom ? String(f.he_nhom) : '';
     if (f.he_nhom && e.he_nhom.value !== String(f.he_nhom)) e.he_nhom.value = '';
@@ -614,6 +620,7 @@ tr.dang td{background:#eef3f9}
     const v = {
       ky_hieu: e.ky_hieu.value, so_luong: e.so_luong.value, vi_tri: e.vi_tri.value, ghi_chu: e.ghi_chu.value, kinh: e.kinh.value,
       kieu_khoa: e.kieu_khoa ? e.kieu_khoa.value : (cu.kieu_khoa || 'tu_dong'),
+      hang_pk: e.hang_pk ? e.hang_pk.value : (cu.hang_pk || 'THEO_DON'),
       ma_mau: cu.ma_mau, ten: cu.ten, loai: this._layKhoa('loai'),
       rong: e.rong.value, cao: e.cao.value, kieu_so: this._layKhoa('kieu_so'),
       khung: this._layKhoa('khung'), mo: this._layKhoa('mo'), do_suot: this._layKhoa('do_suot'),
@@ -1140,6 +1147,22 @@ tr.dang td{background:#eef3f9}
         return '<br>Giá vốn ' + M.tien(von) + ' đ (' + String(Math.round(kg * 10) / 10).replace('.', ',') + ' kg nhôm) · lãi <b style="color:' + (lai < 0 ? '#b03a2e' : '#1d5c37') + '">' + M.tien(lai) + ' đ (' + String(Math.round((lai / ban) * 1000) / 10).replace('.', ',') + '%)</b>' + (du ? '' : ' · có dòng chưa đủ số bóc tách');
       })() + (chua_gia.length ? ' · <b>' + chua_gia.length + '</b> dòng chưa có giá' : '') : 'Chưa có giá. Bấm <b>⚡ Tính nhanh 1 giây</b> hoặc <b>Tính giá</b> — tiện ích hỏi giá WindoorCraft, <b>không lưu</b> gì.' }),
       h('span', { style: 'flex:1' }),
+      (() => {
+        const chon_h = h('select', { class: 'chon-hang-pk', title: 'Đổi hãng phụ kiện mặc định cho toàn bộ đơn (Kinlong / 3H / Draho / Bogo / Cmech) để so sánh giá vốn & báo giá ngay', style: 'height:26px;font-size:11.5px;border:1px solid #b6c8e0;border-radius:4px;padding:0 5px;background:#fff;color:#0a2540;font-weight:700' }, (M.HANG_PK || []).map((x) => h('option', { value: x.ma, selected: ((self.cd.gia_von && self.cd.gia_von.hang_pk) || 'KINLONG') === x.ma, text: '🔑 ' + x.ngan + ' (' + x.phan_khuc.split(' ')[0] + ')' })));
+        chon_h.addEventListener('change', () => {
+          self.cd.gia_von = self.cd.gia_von || {};
+          self.cd.gia_von.hang_pk = chon_h.value;
+          ghi(KHO.cd, self.cd);
+          self.ds.forEach((d) => {
+            if (d.gia && d.gia.uoc_tinh) {
+              const ten_he = self.tenHe(self.heCuaDong(d)) || (self.tt && self.tt.he_nhom && self.tt.he_nhom.ten) || '';
+              d.gia = M.uocTinhBo(d.cau_hinh, self.cd, ten_he);
+            }
+          });
+          self.luuDs(); self.veDs(); self.capNhatXem();
+        });
+        return chon_h;
+      })(),
       h('button', { class: 'nut nho', disabled: ban || !ds_ve.length, title: 'Tính nhanh 1 giây theo định mức Hệ nhôm · Kính · Phụ kiện khoá của xưởng (không cần chờ vẽ trong WindoorCraft)', text: '⚡ Tính nhanh 1 giây', onclick: () => self.tinhNhanhDs() }),
       h('button', { class: 'nut nho', disabled: ban || !chua_gia.length, title: 'Vẽ lần lượt từng dòng chưa có giá và hỏi giá WindoorCraft. Không lưu đơn hàng.', text: 'Tính giá' + (chua_gia.length ? ' ' + chua_gia.length + ' dòng' : ''), onclick: () => self.hoiTinhGia() }),
       h('button', { class: 'nut nho chinh', disabled: ban || !bgia.dong.length, title: 'Mở trang báo giá in được (có hình từng bộ) — in hoặc lưu PDF gửi khách', text: 'Báo giá', onclick: () => self.moBaoGia() }),
