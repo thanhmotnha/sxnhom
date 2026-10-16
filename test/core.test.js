@@ -261,6 +261,9 @@ T('Phụ kiện Khoá · Bản lề · Chốt · Bánh xe và Giá vốn Nhôm c
   const pkCmech = M.tinhPhuKienBo(Object.assign({}, cD2, { hang_pk: 'CMECH' }), {});
   ok(/\[3H\]/.test(pk3H.tom_tat) && pk3H.tong_ban > pkD2.tong_ban, 'Phụ kiện 3H có nhãn [3H] và đơn giá nhỉnh hơn Kinlong');
   ok(/\[Cmech\]/.test(pkCmech.tom_tat) && pkCmech.tong_ban > pk3H.tong_ban * 2, 'Phụ kiện Cmech cao cấp có nhãn [Cmech] và giá cao hơn hẳn 3H/Kinlong');
+  // 7. Đọc số tiền bằng chữ & Công cụ xuất báo giá gửi khách (v0.4.2)
+  eq(M.docSoTien(16372100), 'Mười sáu triệu ba trăm bảy mươi hai nghìn một trăm đồng chẵn.', 'đọc số tiền bằng chữ chuẩn tiếng Việt');
+  ok(/copyZalo\(\)/.test(htmlBg) && /taiWord\(\)/.test(htmlBg) && /taiHtml\(\)/.test(htmlBg) && /Số tiền viết bằng chữ/.test(htmlBg), 'trang báo giá có đủ nút Copy gửi Zalo, Xuất Word, Tải file HTML, In PDF và Số tiền bằng chữ');
 });
 
 chay('lõi');
