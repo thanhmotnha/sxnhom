@@ -96,6 +96,9 @@ const CSP_TRANG = "default-src 'none'; img-src data:; style-src 'unsafe-inline';
 function guiHtml(res, ma, html, them) { res.writeHead(ma, Object.assign({ 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Security-Policy': CSP_TRANG }, BAO_MAT_WEB, them || {})); res.end(html); }
 function cors(req) {
   const o = req.headers.origin;
+  if (/^\/api\/bao-gia\b/.test(req.url || '')) {
+    return { 'Access-Control-Allow-Origin': o || '*', 'Vary': 'Origin', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, X-Khoa', 'Access-Control-Max-Age': '600' };
+  }
   if (!o || NGUON.indexOf(o) < 0) return {};
   return { 'Access-Control-Allow-Origin': o, 'Vary': 'Origin', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, X-Khoa', 'Access-Control-Max-Age': '600' };
 }
@@ -262,6 +265,24 @@ const may_chu = http.createServer(async (req, res) => {
       if (req.method !== 'GET' && req.headers['x-mn'] !== '1') throw new Loi(403, 'Yêu cầu không hợp lệ.');
       const kq = await apiWeb(req, res, u, p, nguoi);
       return guiJson(res, 200, Object.assign({ ok: true }, kq));
+    }
+
+    // ---- tạo & xem Link Báo giá Online gửi khách (không cần mật khẩu để khách mở trực tiếp trên Zalo)
+    if (p === '/api/bao-gia' && req.method === 'POST') {
+      const b = await docJson(req, 4 * 1024 * 1024);
+      const html_bg = String((b && b.html) || '');
+      if (!html_bg || html_bg.length < 50 || html_bg.indexOf('BÁO GIÁ') < 0) throw new Loi(400, 'Nội dung báo giá không hợp lệ.');
+      const id = 'BG' + D.ngayVN().slice(2).replace(/-/g, '') + '-' + crypto.randomBytes(3).toString('hex');
+      kho.ghi('bao-gia/' + id + '.json', { id: id, html: html_bg, khach: String(b.khach || '').slice(0, 120), cong_trinh: String(b.cong_trinh || '').slice(0, 120), tong: String(b.tong || '').slice(0, 40), luc: new Date().toISOString() });
+      const proto = quaHttps(req) ? 'https' : 'http';
+      const host = req.headers.host || ('localhost:' + CONG);
+      return guiJson(res, 200, { ok: true, id: id, duong_dan: '/bg/' + id, url: proto + '://' + host + '/bg/' + id }, ch);
+    }
+    const m_bg = p.match(/^\/bg\/(BG\d{6}-[0-9a-f]{6})$/);
+    if (m_bg && req.method === 'GET') {
+      const bg_doc = kho.doc('bao-gia/' + m_bg[1] + '.json', null);
+      if (!bg_doc || !bg_doc.html) return guiHtml(res, 404, KHUNG('Không tìm thấy báo giá', '<p>Link báo giá không tồn tại hoặc đã hết hạn.</p>'));
+      return guiHtml(res, 200, bg_doc.html, { 'Content-Security-Policy': "default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'" });
     }
 
     // ---- API cho tiện ích + chương trình lấy file của máy cắt (khoá)

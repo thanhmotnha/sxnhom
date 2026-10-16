@@ -1201,6 +1201,7 @@ tr.dang td{background:#eef3f9}
       })(),
       h('button', { class: 'nut nho', disabled: ban || !ds_ve.length, title: 'Tính nhanh 1 giây theo định mức Hệ nhôm · Kính · Phụ kiện khoá của xưởng (không cần chờ vẽ trong WindoorCraft)', text: '⚡ Tính nhanh 1 giây', onclick: () => self.tinhNhanhDs() }),
       h('button', { class: 'nut nho', disabled: ban || !chua_gia.length, title: 'Vẽ lần lượt từng dòng chưa có giá và hỏi giá WindoorCraft. Không lưu đơn hàng.', text: 'Tính giá' + (chua_gia.length ? ' ' + chua_gia.length + ' dòng' : ''), onclick: () => self.hoiTinhGia() }),
+      h('button', { class: 'nut nho', disabled: ban || !ds_ve.length, style: 'background:#0068ff;border-color:#0068ff;color:#fff', title: 'Copy ngay nội dung Báo giá kèm Link xem Online (có hình vẽ cửa) để dán thẳng vào Zalo gửi khách', text: '📋 Copy Zalo + Link Online', onclick: () => self.copyZaloNhanh() }),
       h('button', { class: 'nut nho chinh', disabled: ban || !ds_ve.length, title: 'Mở trang Báo giá gửi khách (có hình từng bộ cửa) — in A4, lưu PDF, tải file hoặc copy gửi Zalo', text: 'Báo giá', onclick: () => self.moBaoGia() }),
     ]));
 
@@ -1267,6 +1268,7 @@ tr.dang td{background:#eef3f9}
     s.appendChild(h('div', { class: 'tong-gia sx' }, [
       h('span', { html: '<b>Báo giá · Sản xuất · Bản vẽ</b>' }),
       h('span', { style: 'flex:1' }),
+      h('button', { class: 'nut nho', disabled: ban || !co_sx, style: 'background:#0068ff;border-color:#0068ff;color:#fff', title: 'Copy ngay nội dung Báo giá kèm Link xem Online (có hình vẽ cửa) để dán thẳng vào Zalo gửi khách', text: '🌐 Link Báo giá Online / Copy Zalo', onclick: () => self.copyZaloNhanh() }),
       h('button', { class: 'nut nho chinh', disabled: ban || !co_sx, title: 'Mở trang Báo giá có hình vẽ từng bộ cửa (in A4, lưu PDF, xuất file Word/HTML hoặc copy gửi Zalo cho khách)', text: '📄 Báo giá gửi khách (có hình)', onclick: () => self.moBaoGia() }),
       h('button', { class: 'nut nho chinh', disabled: ban || !co_sx, title: 'Mở ngay Bản vẽ kỹ thuật theo Khung tên riêng của xưởng (A4 Ngang, 100% tiếng Việt, sửa trực tiếp chữ & logo trên trang)', text: '📐 Bản vẽ Khung tên', onclick: () => self.sanXuat('khung_ten') }),
       h('button', { class: 'nut nho', disabled: ban || !co_sx, title: 'Bản vẽ sản xuất tiếng Việt: mỗi bộ một trang A4 — hình, thanh nhôm (dài cắt, góc, vị trí), kính, phụ kiện', text: 'Bản vẽ SX', onclick: () => self.sanXuat('ban_ve') }),
@@ -1627,6 +1629,100 @@ tr.dang td{background:#eef3f9}
     if (w) return true;
     this.taiVe('bao-gia-' + new Date().toISOString().slice(0, 10) + '.html', html, 'text/html;charset=utf-8'); // trình duyệt chặn cửa sổ mới → tải file về
     return false;
+  };
+  /** Chép chữ vào bộ nhớ tạm (chạy đồng bộ bằng textarea + execCommand trước, kèm navigator.clipboard dự phòng) */
+  U.chepChu = function (txt) {
+    let ok = false;
+    try {
+      const doc = (this.host && this.host.ownerDocument) || G.document;
+      if (doc && doc.body) {
+        const ta = doc.createElement('textarea');
+        ta.value = String(txt || '');
+        ta.setAttribute('readonly', '');
+        ta.style.cssText = 'position:fixed;top:0;left:0;width:2px;height:2px;opacity:0;pointer-events:none;z-index:2147483647';
+        doc.body.appendChild(ta);
+        ta.focus(); ta.select(); ta.setSelectionRange(0, ta.value.length);
+        ok = doc.execCommand('copy');
+        doc.body.removeChild(ta);
+      }
+    } catch (e) { ok = false; }
+    try {
+      if (G.navigator && G.navigator.clipboard && G.navigator.clipboard.writeText) {
+        G.navigator.clipboard.writeText(String(txt || '')).catch(() => {});
+        ok = true;
+      }
+    } catch (e) { /* bỏ qua */ }
+    return ok;
+  };
+  /** Đẩy trang Báo giá bản Khách hàng lên Cloud + Máy chủ xưởng để lấy đường Link Online gửi Zalo */
+  U.taoLinkBaoGiaOnline = async function (html_khach, tt) {
+    const sx = (this.cd && this.cd.san_xuat) || {};
+    const may_chu = String(sx.may_chu || 'http://localhost:8080').replace(/\/+$/, '');
+    const p_cloud = (async () => {
+      try {
+        const r = await G.fetch('https://bytebin.lucko.me/post', { method: 'POST', headers: { 'Content-Type': 'text/html; charset=utf-8' }, body: html_khach });
+        if (!r.ok) return '';
+        const j = await r.json();
+        return j && j.key ? ('https://bytebin.lucko.me/' + j.key) : '';
+      } catch (e) { return ''; }
+    })();
+    const p_local = (async () => {
+      if (!may_chu) return '';
+      try {
+        const r = await G.fetch(may_chu + '/api/bao-gia', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ html: html_khach, khach: tt && tt.khach, cong_trinh: tt && tt.cong_trinh }) });
+        if (!r.ok) return '';
+        const j = await r.json();
+        return j && j.ok && j.url ? j.url : '';
+      } catch (e) { return ''; }
+    })();
+    const [cloud, loc] = await Promise.all([p_cloud, p_local]);
+    const la_local = /localhost|127\.0\.0\.1|192\.168\./i.test(loc);
+    const chinh = (!la_local && loc) ? loc : (cloud || loc);
+    const phu = (chinh === cloud && loc) ? loc : ((chinh === loc && cloud) ? cloud : '');
+    return { link: chinh, link_phu: phu };
+  };
+  /** Copy nội dung Báo giá + Tạo Link Online gửi khách ngay tại bảng Danh sách (1-click) */
+  U.copyZaloNhanh = async function () {
+    const self = this;
+    (this.ds || []).forEach((d) => {
+      if (d.can_chon_mau) return;
+      if (!d.gia || !(d.gia.tong > 0)) {
+        const f = self.cauHinhDong(d);
+        const ten_he = self.tenHe(f.he_nhom) || (self.tt && self.tt.he_nhom && self.tt.he_nhom.ten) || '';
+        d.gia = M.uocTinhBo(f, self.cd, ten_he);
+      }
+      if (self.anh && self.anh[d.id]) d.anh = self.anh[d.id];
+    });
+    this.luuDs();
+    const tt = { khach: (this.cd.bao_gia_khach || ''), cong_trinh: (this.cd.bao_gia_cong_trinh || ''), cai_dat: this.cd, anh: this.anh };
+    const txt0 = M.taoTinZalo(this.ds, this.cd.bao_gia, tt);
+    this.chepChu(txt0);
+    this.kq_lo = { loai: 'hoi', html: '✅ Đã copy nội dung Báo giá! ⏳ Đang tạo <b>Link Báo giá Online (có hình vẽ cửa)</b> để gửi khách…' };
+    this.veDs();
+    const html_khach = M.htmlBaoGia(this.ds, this.cd.bao_gia, Object.assign({}, tt, { che_do_khach: true }));
+    const kq = await this.taoLinkBaoGiaOnline(html_khach, tt);
+    const link = kq.link || '';
+    const txt_full = M.taoTinZalo(this.ds, this.cd.bao_gia, Object.assign({}, tt, { link_online: link }));
+    this.chepChu(txt_full);
+    this.kq_lo = {
+      loai: 'tot',
+      html: (link
+        ? '✅ <b>Đã tạo Link Báo giá Online &amp; tự động Copy vào bộ nhớ tạm!</b> Anh mở Zalo bấm <b>Ctrl+V (Dán)</b> là gửi được cả nội dung + Link xem hình cửa Online:<br>' +
+          '<div style="margin:6px 0;padding:6px 8px;background:#fff;border:1px solid #86efac;border-radius:5px;font-size:12px">' +
+          '🌐 Link gửi khách: <a href="' + esc(link) + '" target="_blank" style="color:#0052cc;font-weight:700;word-break:break-all">' + esc(link) + '</a>' +
+          (kq.link_phu ? '<div class="nho2" style="margin-top:2px">🏠 Link mạng nội bộ xưởng: <a href="' + esc(kq.link_phu) + '" target="_blank">' + esc(kq.link_phu) + '</a></div>' : '') +
+          '</div>'
+        : '✅ <b>Đã copy nội dung Báo giá vào bộ nhớ tạm!</b> Anh mở Zalo bấm <b>Ctrl+V (Dán)</b> để gửi khách ngay.') +
+        '<textarea readonly rows="5" style="width:100%;margin-top:4px;font:11.5px/1.4 Consolas,monospace;padding:6px;border:1px solid #cbd5e1;border-radius:4px;background:#f8fafc" onclick="this.select()">' + esc(txt_full) + '</textarea>',
+      nut: [
+        h('button', { class: 'nut nho chinh', text: '📋 Copy lại (Tin nhắn + Link)', onclick: (ev) => { self.chepChu(txt_full); if (ev && ev.target) ev.target.textContent = '✅ Đã Copy! Qua Zalo bấm Ctrl+V'; } }),
+        link ? h('button', { class: 'nut nho', text: '🔗 Copy riêng Link', onclick: (ev) => { self.chepChu(link); if (ev && ev.target) ev.target.textContent = '✅ Đã Copy Link!'; } }) : null,
+        link ? h('button', { class: 'nut nho', text: '↗ Mở xem thử Link Online', onclick: () => { try { G.open(link, '_blank'); } catch (e) {} } }) : null,
+        h('button', { class: 'nut nho', text: '📄 Mở trang Báo giá A4', onclick: () => self.moBaoGia() }),
+      ].filter(Boolean),
+    };
+    this.veDs();
+    return { txt: txt_full, link: link };
   };
 
   // ------------------------------------------------------------------ chế độ nhân viên (ẩn giá vốn, lãi)

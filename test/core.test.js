@@ -267,6 +267,12 @@ T('Phụ kiện Khoá · Bản lề · Chốt · Bánh xe và Giá vốn Nhôm c
   // 8. Báo giá Khổ Ngang (A4 Landscape), hình phần mềm & Chiều mở ra ngoài / vào trong (v0.4.3)
   eq([M.tenChieuMo(cD2).kieu_mo, M.tenChieuMo(Object.assign({}, cD2, { mo: 'trong' })).kieu_mo, M.tenChieuMo(M.apMau({}, M.timMau('S2L'))).kieu_mo], ['ngoai', 'trong', 'lua'], 'nhận diện đúng chiều mở ra ngoài, mở vào trong, mở trượt');
   ok(/@page\{size:A4 landscape/.test(htmlBg) && /Mở quay ra ngoài/.test(htmlBg) && /Mở trượt \(lùa\)/.test(htmlBg) && /doiChieuMoDong/.test(htmlBg), 'báo giá mặc định Khổ Ngang A4 Landscape và ghi rõ Chiều mở');
+  // 9. Tin nhắn Zalo kèm Link Online & Chế độ Báo giá Online gửi khách (v0.4.4)
+  const dsGia = ds.map((d) => ({ cau_hinh: d.cau_hinh, gia: M.uocTinhBo(d.cau_hinh, {}) }));
+  const tinZalo = M.taoTinZalo(dsGia, {}, { khach: 'Anh Bảo', cong_trinh: 'Biệt thự Sơn La', link_online: 'https://bytebin.lucko.me/test123' });
+  ok(/Anh Bảo/.test(tinZalo) && /Biệt thự Sơn La/.test(tinZalo) && /https:\/\/bytebin\.lucko\.me\/test123/.test(tinZalo) && /Chiều mở:/.test(tinZalo), 'M.taoTinZalo tạo đúng nội dung tóm tắt kèm chiều mở và Link Online');
+  const htmlKhach = M.htmlBaoGia(dsGia, {}, { khach: 'Anh Bảo', che_do_khach: true });
+  ok(/BÁO GIÁ ONLINE/.test(htmlKhach) && !/id="khach-bg" contenteditable="true"/.test(htmlKhach) && /hop-zalo-bg/.test(htmlBg) && /chepVaoClipboard/.test(htmlBg), 'chế độ khách khoá sửa chữ và trang báo giá có hộp thoại Copy Zalo + tạo Link Online');
 });
 
 chay('lõi');

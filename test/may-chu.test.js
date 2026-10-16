@@ -61,6 +61,11 @@ T('Trang máy cắt + bản vẽ', async () => {
   ok(/BẢN VẼ SẢN XUẤT/.test(await bv.text()) && /default-src 'none'/.test(bv.headers.get('content-security-policy')));
   const r = await goi('/doi/' + ma + '/xong?k=khoa-thu-123', { method: 'POST' });
   eq(r.status, 303);
+  const rBg = await goi('/api/bao-gia', { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: 'null' }, body: JSON.stringify({ html: '<!doctype html><html><body><h1>BÁO GIÁ CỬA NHÔM KÍNH</h1><p>Khách: Anh Tuấn</p></body></html>', khach: 'Anh Tuấn' }) });
+  const jBg = await rBg.json();
+  ok(rBg.status === 200 && jBg.ok && /^\/bg\/BG\d{6}-[0-9a-f]{6}$/.test(jBg.duong_dan), 'tạo link báo giá online', jBg);
+  const xemBg = await goi(jBg.duong_dan);
+  ok(xemBg.status === 200 && /BÁO GIÁ CỬA NHÔM KÍNH/.test(await xemBg.text()), 'khách mở trực tiếp link báo giá online không cần mật khẩu');
   eq((await goi('/../../etc/passwd')).status, 404);
   may_chu.close(); fs.rmSync(tm, { recursive: true, force: true });
 });
