@@ -7,7 +7,7 @@
 (function (G) {
   'use strict';
   const M = G.MNWD = G.MNWD || {};
-  M.PHIEN_BAN = '0.3.4';
+  M.PHIEN_BAN = '0.4.0';
 
   // ------------------------------------------------------------------ số
   /** Đọc số gõ kiểu Việt: "1600", "1.600", "1600,5", " 2 700 " */
@@ -57,6 +57,57 @@
   M.KIEU_CHINH = ['fix', 'quay', 'quay2', 'quay4', 'hat', 'lua', 'xep'];
   M.KIEU_PHU = ['fix', 'quay', 'hat'];
   M.KIEU_TREN = ['fix', 'hat'];
+  M.KIEU_KHOA = [
+    ['tu_dong', 'Tự động theo loại cửa'],
+    ['da_diem', 'Khoá tay gạt đa điểm'],
+    ['don_diem', 'Khoá tay gạt đơn điểm (WC / Phòng)'],
+    ['chu_d', 'Khoá chữ D / bán nguyệt cửa lùa'],
+    ['tay_nam_so', 'Tay nắm đa điểm cửa sổ'],
+    ['chot_sap', 'Chốt sập tự động cửa lùa'],
+    ['khong', 'Không tính phụ kiện khoá'],
+  ];
+
+  /** Danh mục Phụ kiện Khoá · Bản lề · Chốt · Bánh xe chuẩn ngành nhôm kính (xưởng chỉnh giá ở Cài đặt → Giá vốn) */
+  M.DANH_MUC_PK = [
+    { ma: 'PK-KDD', ten: 'Bộ khoá tay gạt đa điểm (Cửa đi mở quay)', dvt: 'bộ', nhom: 'khoa', gia_von: 420000, gia_ban: 650000 },
+    { ma: 'PK-KD1', ten: 'Bộ khoá tay gạt đơn điểm (Cửa đi 1 cánh / WC)', dvt: 'bộ', nhom: 'khoa', gia_von: 280000, gia_ban: 450000 },
+    { ma: 'PK-KLD', ten: 'Bộ khoá chữ D / đa điểm (Cửa đi mở lùa)', dvt: 'bộ', nhom: 'khoa', gia_von: 320000, gia_ban: 500000 },
+    { ma: 'PK-KXT', ten: 'Bộ khoá đa điểm + tay nắm (Cửa xếp trượt)', dvt: 'bộ', nhom: 'khoa', gia_von: 550000, gia_ban: 850000 },
+    { ma: 'PK-TNS', ten: 'Tay nắm đa điểm + thanh chuyển động (Cửa sổ)', dvt: 'bộ', nhom: 'khoa', gia_von: 145000, gia_ban: 240000 },
+    { ma: 'PK-CSL', ten: 'Chốt sập tự động / khoá bán nguyệt (Cửa sổ lùa)', dvt: 'cái', nhom: 'khoa', gia_von: 65000, gia_ban: 110000 },
+    { ma: 'PK-BL4D', ten: 'Bản lề 4D/3D chịu lực (Cửa đi mở quay)', dvt: 'cái', nhom: 'ban_le', gia_von: 95000, gia_ban: 150000 },
+    { ma: 'PK-BLA', ten: 'Bản lề chữ A Inox 304 (Cửa sổ quay / hất)', dvt: 'đôi', nhom: 'ban_le', gia_von: 90000, gia_ban: 150000 },
+    { ma: 'PK-CG', ten: 'Thanh chống gió / hạn vị (Cửa sổ mở hất)', dvt: 'đôi', nhom: 'ban_le', gia_von: 75000, gia_ban: 120000 },
+    { ma: 'PK-CA', ten: 'Chốt âm cánh phụ (trên + dưới)', dvt: 'cái', nhom: 'chot', gia_von: 85000, gia_ban: 140000 },
+    { ma: 'PK-BXD', ten: 'Bánh xe đôi chịu lực + dẫn hướng (Cửa đi lùa)', dvt: 'cái', nhom: 'banh_xe', gia_von: 95000, gia_ban: 150000 },
+    { ma: 'PK-BXS', ten: 'Bánh xe đôi (Cửa sổ lùa)', dvt: 'cái', nhom: 'banh_xe', gia_von: 45000, gia_ban: 75000 },
+    { ma: 'PK-BXX', ten: 'Bộ bánh xe treo + bản lề trục (Cửa xếp trượt)', dvt: 'bộ', nhom: 'banh_xe', gia_von: 480000, gia_ban: 750000 },
+    { ma: 'VT-PHU', ten: 'Vật tư phụ (Gioăng EPDM, keo Silicone, vít Inox, ke góc)', dvt: 'm²', nhom: 'vat_tu', gia_von: 55000, gia_ban: 80000 },
+  ];
+
+  /** Danh mục Hệ nhôm & Giá vốn nhôm các hệ chuẩn (đ/kg nhôm, tỷ trọng kg/m², đơn giá bán thân cửa đ/m²) */
+  M.HE_NHOM_CHUAN = [
+    { ma: 'XF55-DI', ten: 'Xingfa Hệ 55 — Cửa đi mở quay (dày 2.0mm)', loai: 'cua_di', kieu: 'quay', gia_von_kg: 115000, kg_m2: 10.5, gia_ban_m2: 1850000 },
+    { ma: 'XF55-SO', ten: 'Xingfa Hệ 55 — Cửa sổ mở quay / hất (dày 1.4mm)', loai: 'cua_so', kieu: 'quay', gia_von_kg: 115000, kg_m2: 8.2, gia_ban_m2: 1650000 },
+    { ma: 'XF55-VACH', ten: 'Xingfa Hệ 55 — Vách kính cố định (dày 1.4mm)', loai: 'vach', kieu: 'fix', gia_von_kg: 112000, kg_m2: 5.2, gia_ban_m2: 1250000 },
+    { ma: 'XF93-LUA', ten: 'Xingfa Hệ 93 — Cửa đi & Cửa sổ mở lùa (dày 2.0mm)', loai: 'cua_di', kieu: 'lua', gia_von_kg: 116000, kg_m2: 9.5, gia_ban_m2: 1750000 },
+    { ma: 'XF55-LUA', ten: 'Xingfa Hệ 55 — Cửa sổ lùa 55 (dày 1.4mm)', loai: 'cua_so', kieu: 'lua', gia_von_kg: 114000, kg_m2: 7.6, gia_ban_m2: 1550000 },
+    { ma: 'XF63-XEP', ten: 'Xingfa Hệ 63 — Cửa đi xếp trượt (dày 1.8–2.0mm)', loai: 'cua_di', kieu: 'xep', gia_von_kg: 120000, kg_m2: 11.5, gia_ban_m2: 2150000 },
+    { ma: 'HE55-VAT', ten: 'Hệ 55 Vát cạnh (PMA / JMA / Yangli dày 1.2–1.4mm)', loai: 'cua_so', kieu: 'quay', gia_von_kg: 105000, kg_m2: 6.8, gia_ban_m2: 1450000 },
+    { ma: 'THUYLUC', ten: 'Hệ Nhôm Thuỷ Lực bản lớn (120 / 180mm)', loai: 'cua_di', kieu: 'quay2', gia_von_kg: 125000, kg_m2: 13.0, gia_ban_m2: 2600000 },
+    { ma: 'MATDUNG65', ten: 'Hệ Mặt dựng lộ đố / giấu đố (Hệ 65)', loai: 'vach', kieu: 'fix', gia_von_kg: 118000, kg_m2: 11.0, gia_ban_m2: 2100000 },
+  ];
+
+  /** Danh mục Kính chuẩn (đ/m²) */
+  M.KINH_CHUAN = [
+    { ma: 'K638', ten: 'Kính dán an toàn 6.38mm', gia_von_m2: 210000, gia_ban_m2: 280000 },
+    { ma: 'K838', ten: 'Kính dán an toàn 8.38mm', gia_von_m2: 260000, gia_ban_m2: 340000 },
+    { ma: 'K1038', ten: 'Kính dán an toàn 10.38mm', gia_von_m2: 320000, gia_ban_m2: 420000 },
+    { ma: 'CL8', ten: 'Kính cường lực 8mm', gia_von_m2: 240000, gia_ban_m2: 320000 },
+    { ma: 'CL10', ten: 'Kính cường lực 10mm', gia_von_m2: 290000, gia_ban_m2: 380000 },
+    { ma: 'CL12', ten: 'Kính cường lực 12mm', gia_von_m2: 360000, gia_ban_m2: 460000 },
+    { ma: 'KHOP19', ten: 'Kính hộp cách âm 5-9-5mm (19mm)', gia_von_m2: 520000, gia_ban_m2: 680000 },
+  ];
 
   /** Giới hạn cảnh báo — SỐ THAM KHẢO NGÀNH, xưởng chốt lại trong thẻ Cài đặt. */
   M.GIOI_HAN = {
@@ -76,13 +127,23 @@
   M.CAI_DAT = {
     khe: { cua_so: { rong: 10, cao: 10 }, cua_di: { rong: 10, cao: 5 }, vach: { rong: 10, cao: 10 } },
     chia_deu: 'theo_pm', // 'theo_pm' | 'lot_long' | 'tim'
-    // giá vốn của xưởng: nhom_kg > 0 → áp cho mọi thanh nhôm; theo_ma[mã] ghi đè; còn lại lấy giá vốn trong WindoorCraft
-    gia_von: { nhom_kg: 0, theo_ma: {}, da_gap: {} },
+    // giá vốn của xưởng: nhom_kg > 0 → áp cho mọi thanh nhôm; theo_he[mã hệ] → giá vốn theo hệ nhôm; phu_kien[mã] → giá phụ kiện khoá; theo_ma[mã] ghi đè
+    gia_von: { nhom_kg: 0, theo_ma: {}, da_gap: {}, theo_he: {}, theo_kinh: {}, phu_kien: {} },
     // chế độ nhân viên báo giá: khoá = ẩn giá vốn, lãi; ma = mã băm của PIN (khoá giao diện, không phải bảo mật thật)
     nhan_vien: { khoa: false, ma: '' },
     // sản xuất: cây nhôm, hao hụt; máy chủ nhận file cắt (máy cắt tự lấy về)
     san_xuat: { cay: 5800, hao_dau: 10, mach: 12, may_chu: 'https://sxnhom.motnha.vn', khoa_may: '' },
-    bao_gia: { cong_ty: 'MỘT NHÀ DESIGN & BUILD', dia_chi: '105C Tô Hiệu, TP Sơn La', dien_thoai: '[điền số điện thoại]', vat: 0, ghi_chu: 'Đơn giá theo bảng giá hệ nhôm trong WindoorCraft, đã gồm nhôm, kính, phụ kiện, sản xuất và lắp đặt. Báo giá có hiệu lực 15 ngày.' },
+    bao_gia: { cong_ty: 'CTG WINDOWS & DOOR', dia_chi: '105C Tô Hiệu, TP Sơn La', dien_thoai: '0944.886.989', vat: 0, ghi_chu: 'Đơn giá theo bảng giá hệ nhôm trong WindoorCraft, đã gồm nhôm, kính, phụ kiện, sản xuất và lắp đặt. Báo giá có hiệu lực 15 ngày.' },
+    khung_ten: {
+      phu_de: 'CỬA NHÔM KÍNH · VÁCH MẶT DỰNG CAO CẤP',
+      website: 'Ctgdoors.vn',
+      nguoi_ve: 'Phòng Kỹ thuật',
+      nguoi_kiem: 'Quản lý Kỹ thuật',
+      mau_nhom: 'Xám đá (Ghi sần)',
+      phu_kien: 'Đồng bộ chính hãng',
+      luu_y: '1. Quý khách vui lòng kiểm tra kỹ kích thước, số lượng, hệ nhôm, màu sắc, loại kính và quy cách mở.\n2. Mọi thay đổi xin báo trước khi xưởng tiến hành cắt nhôm sản xuất.',
+      logo: '',
+    },
     lam_tron: 1, // mm; 0 = không làm tròn
     gioi_han: M.GIOI_HAN,
     he_nhom_theo_mau: {}, // mã mẫu → id hệ nhôm đã dùng lần trước
@@ -196,6 +257,7 @@
       he_nhom: (v.he_nhom === null || v.he_nhom === undefined || v.he_nhom === '' || v.he_nhom === 0 || v.he_nhom === '0') ? null : (isFinite(Number(v.he_nhom)) ? Number(v.he_nhom) : null),
       he_nhom_ten: String(v.he_nhom_ten || ''),
       kinh: String(v.kinh === undefined || v.kinh === null ? '' : v.kinh).replace(/\s+/g, ' ').trim(), // tên loại kính trong WindoorCraft; rỗng = loại mặc định của hệ nhôm
+      kieu_khoa: trong(v.kieu_khoa, ['tu_dong', 'da_diem', 'don_diem', 'chu_d', 'tay_nam_so', 'chot_sap', 'khong'], 'tu_dong'),
       tu_do: v.tu_do ? M.chuanCay(v.tu_do) : null, // hình thái tự chia ô (cây); có thì dùng thay cho các vùng trên/dưới/trái/phải/chính
     };
     m.tren.kieu = trong(m.tren.kieu, M.KIEU_TREN, 'fix');
@@ -755,9 +817,9 @@
   /** Cài đặt + danh sách bỏ hết số giá vốn — dùng khi xuất sao lưu ở chế độ nhân viên */
   M.boGiaVon = function (cd, ds) {
     const c = JSON.parse(JSON.stringify(cd || {}));
-    if (c.gia_von) { c.gia_von.nhom_kg = 0; c.gia_von.theo_ma = {}; Object.keys(c.gia_von.da_gap || {}).forEach((k) => { c.gia_von.da_gap[k].gia_wc = 0; }); }
+    if (c.gia_von) { c.gia_von.nhom_kg = 0; c.gia_von.theo_ma = {}; c.gia_von.theo_he = {}; c.gia_von.phu_kien = {}; c.gia_von.theo_kinh = {}; Object.keys(c.gia_von.da_gap || {}).forEach((k) => { c.gia_von.da_gap[k].gia_wc = 0; }); }
     const d = JSON.parse(JSON.stringify(ds || []));
-    d.forEach((x) => { if (x.gia) x.gia.von = []; });
+    d.forEach((x) => { if (x.gia) { x.gia.von = []; delete x.gia.tong_von; delete x.gia.von_nhom; delete x.gia.von_kinh; delete x.gia.von_pk; delete x.gia.lai; delete x.gia.gia_von_kg; } });
     return { cai_dat: c, danh_sach: d };
   };
   M.TEN_TRANG_THAI = { cho: 'Chưa vẽ', da_ve: 'Đã vẽ', da_luu: 'Đã lưu', loi: 'Lỗi' };
@@ -773,18 +835,291 @@
       }
       return a;
     };
-    return gop(md, luu);
+    const kq = gop(md, luu);
+    if (kq.bao_gia && kq.bao_gia.cong_ty === 'MỘT NHÀ DESIGN & BUILD') kq.bao_gia.cong_ty = 'CTG WINDOWS & DOOR';
+    if (kq.bao_gia && kq.bao_gia.dien_thoai === '09xx.xxx.xxx') kq.bao_gia.dien_thoai = '0944.886.989';
+    if (kq.khung_ten && /^motnha\.vn$/i.test(kq.khung_ten.website || '')) kq.khung_ten.website = 'Ctgdoors.vn';
+    if (kq.khung_ten && kq.khung_ten.phu_de === 'KIẾN TRÚC · NỘI THẤT · NHÔM KÍNH CAO CẤP') kq.khung_ten.phu_de = 'CỬA NHÔM KÍNH · VÁCH MẶT DỰNG CAO CẤP';
+    return kq;
   };
 
-  // ------------------------------------------------------------------ BÁO GIÁ
+  // ------------------------------------------------------------------ PHỤ KIỆN KHOÁ · GIÁ VỐN NHÔM CÁC HỆ · BÁO GIÁ
   M.TEN_LOAI_VON = { profile: 'Nhôm', glass: 'Kính', addon: 'Phụ kiện / khác', hardware: 'Phụ kiện khoá', poly: 'Kính đa hình' };
   M.DVT_LOAI_VON = { profile: 'đ/kg', glass: 'đ/m²' };
+
+  /** Lấy thông tin & đơn giá (vốn, bán) của một mã phụ kiện khoá theo cài đặt xưởng */
+  M.layDonGiaPk = function (ma, cd) {
+    const goc = M.DANH_MUC_PK.find((x) => x.ma === ma) || { ma: ma, ten: ma, dvt: 'bộ', nhom: 'khoa', gia_von: 0, gia_ban: 0 };
+    const gv = (cd && cd.gia_von) || {};
+    const rieng = (gv.phu_kien && gv.phu_kien[ma]) || {};
+    const tm = gv.theo_ma || {};
+    const von = rieng.gia_von !== undefined && rieng.gia_von !== '' ? Number(rieng.gia_von) : (tm[ma] !== undefined && tm[ma] !== '' ? Number(tm[ma]) : goc.gia_von);
+    const ban = rieng.gia_ban !== undefined && rieng.gia_ban !== '' ? Number(rieng.gia_ban) : goc.gia_ban;
+    return { ma: goc.ma, ten: goc.ten, dvt: goc.dvt, nhom: goc.nhom, gia_von: Math.max(0, von || 0), gia_ban: Math.max(0, ban || 0) };
+  };
+
+  /**
+   * Tự động bóc tách danh sách Phụ kiện · Khoá · Bản lề · Chốt · Bánh xe cho một bộ cửa `c`.
+   * Trả {items:[{ma, ten, dvt, nhom, sl_1bo, sl, gia_von, gia_ban, tien_von, tien_ban}], khoa_va_phu_kien:[…], tom_tat, tom_tat_ngan, ten_khoa, ten_ban_le, tong_von, tong_ban}
+   */
+  M.tinhPhuKienBo = function (c, cd) {
+    const m = M.chuanHoa(c, cd);
+    const sl_bo = Math.max(1, Number(m.so_luong) || 1);
+    if (m.kieu_khoa === 'khong') {
+      return { items: [], khoa_va_phu_kien: [], tom_tat: 'Không tính phụ kiện', tom_tat_ngan: 'Không PK', ten_khoa: 'Không dùng khoá', ten_ban_le: '—', tong_von: 0, tong_ban: 0 };
+    }
+    let quay_di_1 = 0, quay_di_2 = 0, quay_di_4 = 0, lua_di = 0, xep_di = 0, quay_so = 0, quay_so_cap = 0, hat_so = 0, lua_so = 0;
+    const demO = (kieu, so_o, canh_lua, xep_t, xep_p, la_di) => {
+      so_o = Math.max(1, Number(so_o) || 1);
+      if (kieu === 'fix') return;
+      if (kieu === 'quay') { if (la_di) quay_di_1 += so_o; else quay_so += so_o; }
+      else if (kieu === 'quay2') { if (la_di) quay_di_2 += so_o; else { quay_so += so_o * 2; quay_so_cap += so_o; } }
+      else if (kieu === 'quay4') { if (la_di) quay_di_4 += so_o; else { quay_so += so_o * 4; quay_so_cap += so_o * 2; } }
+      else if (kieu === 'hat') { hat_so += so_o; }
+      else if (kieu === 'lua') { const sc = Math.max(2, Number(canh_lua) || 2); if (la_di) lua_di += sc; else lua_so += sc; }
+      else if (kieu === 'xep') { xep_di += Math.max(2, (Number(xep_t) || 0) + (Number(xep_p) || 0)); }
+    };
+    if (m.tu_do) {
+      const duyet = (n) => {
+        if (!n) return;
+        if (n.chia && Array.isArray(n.phan)) { n.phan.forEach((p) => duyet(p && p.n)); return; }
+        demO(n.kieu, 1, n.canh || 2, n.xep_trai || 3, n.xep_phai || 0, m.loai === 'cua_di');
+      };
+      duyet(m.tu_do);
+    } else {
+      demO(m.chinh.kieu, m.chinh.so, m.chinh.canh, m.chinh.xep_trai, m.chinh.xep_phai, m.loai === 'cua_di');
+      if (m.tren.cao > 0 && m.tren.kieu !== 'fix') demO(m.tren.kieu, m.tren.so || 1, 2, 0, 0, false);
+      if (m.trai.rong > 0 && m.trai.kieu !== 'fix') demO(m.trai.kieu, m.trai.so || 1, 2, 0, 0, false);
+      if (m.phai.rong > 0 && m.phai.kieu !== 'fix') demO(m.phai.kieu, m.phai.so || 1, 2, 0, 0, false);
+    }
+
+    const ds_sl = {};
+    const cong = (ma, sl1) => { if (sl1 > 0) ds_sl[ma] = (ds_sl[ma] || 0) + sl1; };
+    const kk = m.kieu_khoa || 'tu_dong';
+    const la_wc = /wc|ve sinh|nha tam|toilet/i.test(bo_dau(m.vi_tri + ' ' + m.ghi_chu));
+
+    // 1. Khoá & tay nắm
+    if (kk !== 'tu_dong') {
+      const map_kk = { da_diem: 'PK-KDD', don_diem: 'PK-KD1', chu_d: 'PK-KLD', tay_nam_so: 'PK-TNS', chot_sap: 'PK-CSL' };
+      if (map_kk[kk]) cong(map_kk[kk], Math.max(1, quay_di_1 + quay_di_2 + quay_di_4 + (lua_di ? 1 : 0) + (xep_di ? 1 : 0) + quay_so + hat_so + (lua_so ? 2 : 0)));
+    } else {
+      if (quay_di_1 > 0) cong(la_wc || m.rong <= 850 ? 'PK-KD1' : 'PK-KDD', quay_di_1);
+      if (quay_di_2 > 0) cong('PK-KDD', quay_di_2);
+      if (quay_di_4 > 0) cong('PK-KDD', quay_di_4);
+      if (lua_di > 0) cong('PK-KLD', lua_di >= 4 ? 2 : 1);
+      if (xep_di > 0) cong('PK-KXT', 1);
+      if (quay_so + hat_so > 0) cong('PK-TNS', quay_so + hat_so);
+      if (lua_so > 0) cong('PK-CSL', lua_so >= 4 ? 2 : 2);
+    }
+
+    // 2. Chốt âm cánh phụ
+    if (quay_di_2 > 0) cong('PK-CA', quay_di_2 * 2);
+    if (quay_di_4 > 0) cong('PK-CA', quay_di_4 * 6);
+    if (xep_di > 0) cong('PK-CA', Math.max(2, (xep_di - 1) * 2));
+    if (quay_so_cap > 0) cong('PK-CA', quay_so_cap * 2);
+
+    // 3. Bản lề & Bánh xe
+    const tong_canh_di = quay_di_1 + quay_di_2 * 2 + quay_di_4 * 4;
+    if (tong_canh_di > 0) cong('PK-BL4D', tong_canh_di * 3);
+    if (quay_so + hat_so > 0) cong('PK-BLA', quay_so + hat_so);
+    if (hat_so > 0) cong('PK-CG', hat_so);
+    if (lua_di > 0) cong('PK-BXD', lua_di * 2);
+    if (lua_so > 0) cong('PK-BXS', lua_so * 2);
+    if (xep_di > 0) cong('PK-BXX', Math.max(1, Math.floor(xep_di / 2)));
+
+    // 4. Vật tư phụ (gioăng, keo, vít, ke) theo m²
+    const dt_1bo = Math.max(0.2, Math.round(((m.rong || 0) * (m.cao || 0)) / 1e4) / 100);
+    if (m.rong > 0 && m.cao > 0) cong('VT-PHU', dt_1bo);
+
+    const items = [];
+    let tong_von = 0, tong_ban = 0;
+    Object.keys(ds_sl).forEach((ma) => {
+      const dg = M.layDonGiaPk(ma, cd);
+      const sl1 = Math.round(ds_sl[ma] * 100) / 100;
+      const sl = Math.round(sl1 * sl_bo * 100) / 100;
+      const tv = Math.round(sl * dg.gia_von);
+      const tb = Math.round(sl * dg.gia_ban);
+      tong_von += tv; tong_ban += tb;
+      items.push({ ma: dg.ma, ten: dg.ten, dvt: dg.dvt, nhom: dg.nhom, sl_1bo: sl1, sl: sl, gia_von: dg.gia_von, gia_ban: dg.gia_ban, tien_von: tv, tien_ban: tb });
+    });
+    const pk_chinh = items.filter((x) => x.ma !== 'VT-PHU');
+    const tenRutGon = (s) => String(s || '').replace(/\s*\([^)]*\)/g, '').replace(/^Bộ\s+/i, '');
+    const tom_tat = pk_chinh.length ? pk_chinh.map((x) => tenRutGon(x.ten) + ' (' + x.sl_1bo + ' ' + x.dvt + ')').join(', ') : 'Vách cố định (Gioăng, keo, ke vĩnh cửu)';
+    const tom_tat_ngan = pk_chinh.length ? pk_chinh.map((x) => x.sl_1bo + ' ' + tenRutGon(x.ten)).join(' · ') : 'Gioăng keo tiêu chuẩn';
+    const ds_khoa = pk_chinh.filter((x) => x.nhom === 'khoa' || x.nhom === 'chot');
+    const ds_bl = pk_chinh.filter((x) => x.nhom === 'ban_le' || x.nhom === 'banh_xe');
+    return {
+      items: items,
+      khoa_va_phu_kien: pk_chinh,
+      tom_tat: tom_tat,
+      tom_tat_ngan: tom_tat_ngan,
+      ten_khoa: ds_khoa.length ? ds_khoa.map((x) => tenRutGon(x.ten) + ' (' + x.sl_1bo + ' ' + x.dvt + ')').join(' + ') : 'Không khoá (Vách fix)',
+      ten_ban_le: ds_bl.length ? ds_bl.map((x) => tenRutGon(x.ten) + ' (' + x.sl_1bo + ' ' + x.dvt + ')').join(' + ') : 'Cố định',
+      tong_von: tong_von,
+      tong_ban: tong_ban,
+    };
+  };
+
+  /** Dò hệ nhôm chuẩn tương ứng với cấu hình cửa `c` và tên hệ nhôm `ten_he` (để lấy giá vốn đ/kg, tỷ trọng kg/m², đơn giá bán đ/m²) */
+  M.timHeChuan = function (c, ten_he, cd) {
+    const m = M.chuanHoa(c, cd);
+    const t = bo_dau((ten_he || m.he_nhom_ten || '') + '');
+    let ma = 'XF55-SO';
+    if (/thuy luc|180|120/.test(t)) ma = 'THUYLUC';
+    else if (/mat dung|he 65/.test(t)) ma = 'MATDUNG65';
+    else if (/63|xep truot/.test(t) || m.chinh.kieu === 'xep') ma = 'XF63-XEP';
+    else if (/93/.test(t) || (m.loai === 'cua_di' && m.chinh.kieu === 'lua')) ma = 'XF93-LUA';
+    else if (/vat canh|pma|jma|yangli/.test(t)) ma = 'HE55-VAT';
+    else if (m.chinh.kieu === 'lua') ma = 'XF55-LUA';
+    else if (m.loai === 'cua_di') ma = 'XF55-DI';
+    else if (m.loai === 'vach') ma = 'XF55-VACH';
+    const goc = M.HE_NHOM_CHUAN.find((x) => x.ma === ma) || M.HE_NHOM_CHUAN[0];
+    const gv = (cd && cd.gia_von) || {};
+    const rieng = (gv.theo_he && gv.theo_he[ma]) || {};
+    const rieng_id = (m.he_nhom && gv.theo_he && gv.theo_he[String(m.he_nhom)]) || {};
+    const gia_von_kg = Number(rieng_id.gia_von_kg) > 0 ? Number(rieng_id.gia_von_kg) : (Number(rieng.gia_von_kg) > 0 ? Number(rieng.gia_von_kg) : (Number(gv.nhom_kg) > 0 ? Number(gv.nhom_kg) : goc.gia_von_kg));
+    const kg_m2 = Number(rieng_id.kg_m2) > 0 ? Number(rieng_id.kg_m2) : (Number(rieng.kg_m2) > 0 ? Number(rieng.kg_m2) : goc.kg_m2);
+    const gia_ban_m2 = Number(rieng_id.gia_ban_m2) > 0 ? Number(rieng_id.gia_ban_m2) : (Number(rieng.gia_ban_m2) > 0 ? Number(rieng.gia_ban_m2) : goc.gia_ban_m2);
+    return { ma: goc.ma, ten: ten_he || m.he_nhom_ten || goc.ten, ten_chuan: goc.ten, gia_von_kg: gia_von_kg, kg_m2: kg_m2, gia_ban_m2: gia_ban_m2 };
+  };
+
+  /** Dò đơn giá vốn & giá bán Kính (đ/m²) theo tên kính */
+  M.timKinhChuan = function (ten_kinh, cd) {
+    const t = bo_dau(ten_kinh || '');
+    let goc = M.KINH_CHUAN[0];
+    if (/hop|19/.test(t)) goc = M.KINH_CHUAN[6];
+    else if (/12/.test(t)) goc = M.KINH_CHUAN[5];
+    else if (/10\.38|1038/.test(t)) goc = M.KINH_CHUAN[2];
+    else if (/10/.test(t)) goc = M.KINH_CHUAN[4];
+    else if (/8\.38|838/.test(t)) goc = M.KINH_CHUAN[1];
+    else if (/8/.test(t)) goc = M.KINH_CHUAN[3];
+    const gv = (cd && cd.gia_von) || {};
+    const rieng = (gv.theo_kinh && gv.theo_kinh[goc.ma]) || {};
+    const tm = gv.theo_ma || {};
+    const von = Number(rieng.gia_von_m2) > 0 ? Number(rieng.gia_von_m2) : (tm[ten_kinh] !== undefined && tm[ten_kinh] !== '' ? Number(tm[ten_kinh]) : goc.gia_von_m2);
+    return { ma: goc.ma, ten: ten_kinh || goc.ten, gia_von_m2: von, gia_ban_m2: Number(rieng.gia_ban_m2) > 0 ? Number(rieng.gia_ban_m2) : goc.gia_ban_m2 };
+  };
+
+  /**
+   * Ước tính nhanh Giá bán + Giá vốn (Nhôm theo hệ + Kính + Phụ kiện khoá) cho 1 dòng cửa `c` trong 1ms
+   * (dùng được ngay cả khi chưa chạy WindoorCraft, hoặc bổ sung chi tiết phụ kiện khoá cho bộ cửa).
+   */
+  M.uocTinhBo = function (c, cd, ten_he) {
+    const m = M.chuanHoa(c, cd);
+    const sl = Math.max(1, Number(m.so_luong) || 1);
+    const rong = Math.max(0, m.kieu_so === 'o_cho' ? m.rong - m.khe_rong : m.rong);
+    const cao = Math.max(0, m.kieu_so === 'o_cho' ? m.cao - m.khe_cao : m.cao);
+    const dt = Math.round(((rong * cao * sl) / 1e6) * 100) / 100;
+    const he = M.timHeChuan(m, ten_he, cd);
+    const kinh = M.timKinhChuan(m.kinh, cd);
+    const pk = M.tinhPhuKienBo(m, cd);
+    const kg_nhom = Math.round(dt * he.kg_m2 * 100) / 100;
+    const von_nhom = Math.round(kg_nhom * he.gia_von_kg);
+    const von_kinh = Math.round(dt * kinh.gia_von_m2);
+    const von_pk = pk.tong_von;
+    const tong_von = von_nhom + von_kinh + von_pk;
+    const tong_ban = Math.round(dt * he.gia_ban_m2 + pk.tong_ban);
+    const von_arr = [
+      { loai: 'profile', ma: he.ma, ten: he.ten, sl: kg_nhom, gia_wc: he.gia_von_kg, tien_wc: von_nhom },
+      { loai: 'glass', ma: kinh.ma, ten: kinh.ten, sl: dt, gia_wc: kinh.gia_von_m2, tien_wc: von_kinh },
+    ].concat(pk.items.map((p) => ({ loai: p.ma === 'VT-PHU' ? 'addon' : 'hardware', ma: p.ma, ten: p.ten, sl: p.sl, gia_wc: p.gia_von, tien_wc: p.tien_von })));
+    return {
+      tong: tong_ban,
+      dien_tich: dt,
+      so_luong: sl,
+      he_nhom: he.ten,
+      ma_he: he.ma,
+      kinh: m.kinh || kinh.ten,
+      kg_nhom: kg_nhom,
+      gia_von_kg: he.gia_von_kg,
+      von_nhom: von_nhom,
+      von_kinh: von_kinh,
+      von_pk: von_pk,
+      tong_von: tong_von,
+      lai: tong_ban - tong_von,
+      pk: pk,
+      von: von_arr,
+      uoc_tinh: true,
+    };
+  };
+
+  /**
+   * Tổng hợp toàn bộ Phụ kiện Khoá · Bản lề · Chốt & Giá vốn Nhôm theo từng Hệ của cả danh sách cửa `ds`.
+   */
+  M.tongHopPhuKienVaNhom = function (ds, cd, lay_ten_he) {
+    const map_pk = {};
+    const map_he = {};
+    let tong_bo = 0, tong_m2 = 0, tong_kg = 0, tong_von_nhom = 0, tong_von_kinh = 0, tong_von_pk = 0, tong_ban_pk = 0, tong_von = 0, tong_ban = 0;
+    (ds || []).forEach((d) => {
+      if (!d || d.can_chon_mau) return;
+      const c = d.cau_hinh || {};
+      const ten_he = (d.gia && d.gia.he_nhom) || (typeof lay_ten_he === 'function' ? lay_ten_he(d) : '') || c.he_nhom_ten || '';
+      const ut = M.uocTinhBo(c, cd, ten_he);
+      const pk = ut.pk;
+      const ky = c.ky_hieu || '?';
+      // 1. Gộp phụ kiện khoá
+      pk.items.forEach((p) => {
+        if (!map_pk[p.ma]) map_pk[p.ma] = { ma: p.ma, ten: p.ten, dvt: p.dvt, nhom: p.nhom, sl: 0, gia_von: p.gia_von, gia_ban: p.gia_ban, tien_von: 0, tien_ban: 0, cua: [] };
+        map_pk[p.ma].sl = Math.round((map_pk[p.ma].sl + p.sl) * 100) / 100;
+        map_pk[p.ma].tien_von += p.tien_von;
+        map_pk[p.ma].tien_ban += p.tien_ban;
+        if (map_pk[p.ma].cua.indexOf(ky) < 0) map_pk[p.ma].cua.push(ky);
+      });
+      // 2. Gộp hệ nhôm (ưu tiên số kg thực tế từ WindoorCraft nếu đã tính giá)
+      const l_wc = d.gia && !d.gia.uoc_tinh ? M.laiBo(d.gia, cd && cd.gia_von) : null;
+      const kg = l_wc && l_wc.kg_nhom > 0 ? l_wc.kg_nhom : ut.kg_nhom;
+      const he_info = M.timHeChuan(c, ten_he, cd);
+      const von_nhom = l_wc && l_wc.theo_loai && l_wc.theo_loai.profile > 0 ? Math.round(l_wc.theo_loai.profile) : Math.round(kg * he_info.gia_von_kg);
+      const von_kinh = l_wc && l_wc.theo_loai && l_wc.theo_loai.glass > 0 ? Math.round(l_wc.theo_loai.glass) : ut.von_kinh;
+      const ban_bo = d.gia && d.gia.tong > 0 ? Math.round(d.gia.tong) : ut.tong;
+      const von_bo = von_nhom + von_kinh + pk.tong_von;
+      const khoa_he = he_info.ma + '|' + he_info.ten;
+      if (!map_he[khoa_he]) map_he[khoa_he] = { ma: he_info.ma, ten: he_info.ten, so_bo: 0, dien_tich: 0, kg_nhom: 0, gia_von_kg: he_info.gia_von_kg, von_nhom: 0, von_kinh: 0, von_pk: 0, tong_von: 0, tong_ban: 0, cua: [] };
+      const mh = map_he[khoa_he];
+      mh.so_bo += ut.so_luong;
+      mh.dien_tich = Math.round((mh.dien_tich + ut.dien_tich) * 100) / 100;
+      mh.kg_nhom = Math.round((mh.kg_nhom + kg) * 100) / 100;
+      mh.von_nhom += von_nhom;
+      mh.von_kinh += von_kinh;
+      mh.von_pk += pk.tong_von;
+      mh.tong_von += von_bo;
+      mh.tong_ban += ban_bo;
+      mh.cua.push(ky);
+
+      tong_bo += ut.so_luong;
+      tong_m2 = Math.round((tong_m2 + ut.dien_tich) * 100) / 100;
+      tong_kg = Math.round((tong_kg + kg) * 100) / 100;
+      tong_von_nhom += von_nhom;
+      tong_von_kinh += von_kinh;
+      tong_von_pk += pk.tong_von;
+      tong_ban_pk += pk.tong_ban;
+      tong_von += von_bo;
+      tong_ban += ban_bo;
+    });
+    return {
+      phu_kien: Object.keys(map_pk).map((k) => map_pk[k]),
+      he_nhom: Object.keys(map_he).map((k) => map_he[k]),
+      tong_bo: tong_bo,
+      tong_m2: tong_m2,
+      tong_kg: tong_kg,
+      tong_von_nhom: tong_von_nhom,
+      tong_von_kinh: tong_von_kinh,
+      tong_von_pk: tong_von_pk,
+      tong_ban_pk: tong_ban_pk,
+      tong_von: tong_von,
+      tong_ban: tong_ban,
+      tong_lai: tong_ban - tong_von,
+    };
+  };
+
   /** Đơn giá vốn của một dòng bóc tách theo bảng của xưởng */
   M.giaVonDong = function (x, gv) {
     gv = gv || {};
     const tm = gv.theo_ma || {};
     if (tm[x.ma] !== undefined && tm[x.ma] !== null && tm[x.ma] !== '' && Number(tm[x.ma]) >= 0) return { gia: Number(tm[x.ma]), nguon: 'mã' };
+    if (x.loai === 'profile' && x.ma && gv.theo_he && gv.theo_he[x.ma] && Number(gv.theo_he[x.ma].gia_von_kg) > 0) return { gia: Number(gv.theo_he[x.ma].gia_von_kg), nguon: 'hệ nhôm' };
     if (x.loai === 'profile' && Number(gv.nhom_kg) > 0) return { gia: Number(gv.nhom_kg), nguon: 'nhôm chung' };
+    if (x.loai === 'hardware' && x.ma && gv.phu_kien && gv.phu_kien[x.ma] && Number(gv.phu_kien[x.ma].gia_von) >= 0) return { gia: Number(gv.phu_kien[x.ma].gia_von), nguon: 'phụ kiện' };
     return { gia: x.gia_wc, nguon: 'WindoorCraft' };
   };
   /** Giá vốn + lãi của một bộ (đã tính giá). Trả null nếu chưa có số bóc tách. */
@@ -813,16 +1148,17 @@
   M.tien = function (v) { const n = Math.round(Number(v) || 0); return (n < 0 ? '-' : '') + String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); };
   /**
    * Bảng số liệu báo giá từ danh sách (chỉ các dòng đã có giá).
-   * Trả {dong:[{stt, ky_hieu, mo_ta, he_nhom, kinh, rong, cao, sl, dien_tich, don_gia_m2, thanh_tien, cau_hinh}], tong, vat, tong_vat, thieu:[ky_hieu…]}
+   * Trả {dong:[{stt, ky_hieu, mo_ta, he_nhom, kinh, phu_kien, rong, cao, sl, dien_tich, don_gia_m2, thanh_tien, cau_hinh}], tong, vat, tong_vat, thieu:[ky_hieu…]}
    */
-  M.bangBaoGia = function (ds, bg) {
+  M.bangBaoGia = function (ds, bg, cd) {
     bg = bg || M.CAI_DAT.bao_gia;
     const out = { dong: [], tong: 0, thieu: [] };
     (ds || []).forEach((d) => {
       const c = d.cau_hinh || {};
       if (!d.gia || !(d.gia.tong > 0)) { out.thieu.push(c.ky_hieu || '?'); return; }
       const dt = Number(d.gia.dien_tich) || 0;
-      out.dong.push({ stt: out.dong.length + 1, ky_hieu: c.ky_hieu || '', mo_ta: M.moTa(M.chuanHoa(c)), he_nhom: d.gia.he_nhom || c.he_nhom_ten || '', kinh: d.gia.kinh || c.kinh || '', vi_tri: c.vi_tri || '', rong: c.rong, cao: c.cao, sl: d.gia.so_luong || c.so_luong || 1, dien_tich: dt, don_gia_m2: dt > 0 ? Math.round(d.gia.tong / dt) : 0, thanh_tien: Math.round(d.gia.tong), cau_hinh: c });
+      const pk = M.tinhPhuKienBo(c, cd);
+      out.dong.push({ stt: out.dong.length + 1, ky_hieu: c.ky_hieu || '', mo_ta: M.moTa(M.chuanHoa(c)), he_nhom: d.gia.he_nhom || c.he_nhom_ten || '', kinh: d.gia.kinh || c.kinh || '', phu_kien: pk.tom_tat, pk_chi_tiet: pk, vi_tri: c.vi_tri || '', rong: c.rong, cao: c.cao, sl: d.gia.so_luong || c.so_luong || 1, dien_tich: dt, don_gia_m2: dt > 0 ? Math.round(d.gia.tong / dt) : 0, thanh_tien: Math.round(d.gia.tong), cau_hinh: c });
       out.tong += Math.round(d.gia.tong);
     });
     const vat = Math.max(0, Number(bg.vat) || 0);
@@ -832,30 +1168,36 @@
     out.dien_tich = Math.round(out.dong.reduce((a, x) => a + x.dien_tich, 0) * 100) / 100;
     return out;
   };
-  /** Trang HTML báo giá in được (A4 dọc), có hình từng bộ cửa. `tt` = {khach, cong_trinh, ngay} */
+  /** Trang HTML báo giá in được (A4 dọc), có hình từng bộ cửa + liệt kê Phụ kiện Khoá & Bản lề đồng bộ. `tt` = {khach, cong_trinh, ngay, website, cai_dat} */
   M.htmlBaoGia = function (ds, bg, tt) {
     bg = Object.assign({}, M.CAI_DAT.bao_gia, bg || {});
     tt = tt || {};
-    const b = M.bangBaoGia(ds, bg);
+    const cd = tt.cai_dat || M.CAI_DAT;
+    const web = tt.website || (cd.khung_ten && cd.khung_ten.website) || 'Ctgdoors.vn';
+    const b = M.bangBaoGia(ds, bg, cd);
+    const th_pk = M.tongHopPhuKienVaNhom(ds, cd);
     const e = (s) => String(s === undefined || s === null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     const so2 = (v) => String(Math.round(v * 100) / 100).replace('.', ',');
     const hinh = (c) => { try { const m = M.chuanHoa(c); return M.veSvg ? M.veSvg(M.tinh(m, { khung: 45, do: 38 }, { chia_deu: 'tim' }), { rong: 110, cao_max: 96, co_kt: false }) : ''; } catch (x) { return ''; } };
-    const hang = b.dong.map((x) => '<tr><td class="c">' + x.stt + '</td><td class="c"><b>' + e(x.ky_hieu) + '</b>' + (x.vi_tri ? '<div class="nho">' + e(x.vi_tri) + '</div>' : '') + '</td><td class="h">' + hinh(x.cau_hinh) + '</td><td>' + e(x.mo_ta) + '<div class="nho">' + e(x.he_nhom) + (x.kinh ? ' · ' + e(x.kinh) : '') + '</div></td><td class="c">' + M.ghi(x.rong) + ' × ' + M.ghi(x.cao) + '</td><td class="c">' + x.sl + '</td><td class="r">' + so2(x.dien_tich) + '</td><td class="r">' + M.tien(x.don_gia_m2) + '</td><td class="r"><b>' + M.tien(x.thanh_tien) + '</b></td></tr>').join('');
+    const hang = b.dong.map((x) => '<tr><td class="c">' + x.stt + '</td><td class="c"><b contenteditable="true">' + e(x.ky_hieu) + '</b>' + (x.vi_tri ? '<div class="nho" contenteditable="true">' + e(x.vi_tri) + '</div>' : '') + '</td><td class="h">' + hinh(x.cau_hinh) + '</td><td><b contenteditable="true">' + e(x.mo_ta) + '</b><div class="nho" contenteditable="true">Hệ nhôm: <b>' + e(x.he_nhom || 'Xingfa chính hãng') + '</b>' + (x.kinh ? ' · Kính: <b>' + e(x.kinh) + '</b>' : '') + '</div><div class="nho pk-dong" contenteditable="true">🔑 Phụ kiện: ' + e(x.phu_kien) + '</div></td><td class="c" contenteditable="true">' + M.ghi(x.rong) + ' × ' + M.ghi(x.cao) + '</td><td class="c" contenteditable="true">' + x.sl + '</td><td class="r">' + so2(x.dien_tich) + '</td><td class="r" contenteditable="true">' + M.tien(x.don_gia_m2) + '</td><td class="r"><b contenteditable="true">' + M.tien(x.thanh_tien) + '</b></td></tr>').join('');
+    const hang_pk = th_pk.phu_kien.filter((p) => p.ma !== 'VT-PHU').map((p, idx) => '<tr><td class="c">' + (idx + 1) + '</td><td class="c"><b>' + e(p.ma) + '</b></td><td contenteditable="true">' + e(p.ten) + '</td><td class="c">' + e(p.dvt) + '</td><td class="c"><b contenteditable="true">' + so2(p.sl) + '</b></td><td class="nho" contenteditable="true">' + e(p.cua.join(', ')) + '</td><td class="r" contenteditable="true">' + M.tien(p.gia_ban) + '</td><td class="r"><b contenteditable="true">' + M.tien(p.tien_ban) + '</b></td></tr>').join('');
     const ngay = tt.ngay || new Date().toLocaleDateString('vi-VN');
     return '<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>Báo giá ' + e(tt.cong_trinh || tt.khach || '') + '</title><style>' +
-      '@page{size:A4;margin:12mm}body{font:12.5px/1.45 "Segoe UI",Arial,sans-serif;color:#1c2733;margin:0;padding:18px}h1{font-size:22px;margin:14px 0 2px;color:#17365d;text-align:center;letter-spacing:.5px}' +
-      '.dau{display:flex;justify-content:space-between;border-bottom:2px solid #17365d;padding-bottom:8px}.dau b{font-size:15px;color:#17365d}.nho{font-size:11px;color:#5b6a80}.tt{margin:10px 0 12px;display:grid;grid-template-columns:1fr 1fr;gap:3px 20px}' +
+      '@page{size:A4;margin:12mm}body{font:12.5px/1.45 "Segoe UI",Arial,sans-serif;color:#1c2733;margin:0;padding:18px}h1{font-size:22px;margin:14px 0 2px;color:#17365d;text-align:center;letter-spacing:.5px}h2{font-size:14px;margin:16px 0 6px;color:#17365d;text-transform:uppercase}' +
+      '.dau{display:flex;justify-content:space-between;border-bottom:2px solid #17365d;padding-bottom:8px}.dau b{font-size:15px;color:#17365d}.nho{font-size:11px;color:#5b6a80}.pk-dong{color:#0f4c81;margin-top:2px}.tt{margin:10px 0 12px;display:grid;grid-template-columns:1fr 1fr;gap:3px 20px}' +
       'table{border-collapse:collapse;width:100%}th{background:#17365d;color:#fff;font-weight:600;padding:6px 5px;font-size:11.5px}td{border-bottom:1px solid #d4dbe5;padding:5px;vertical-align:middle}td.c{text-align:center}td.r{text-align:right;white-space:nowrap}td.h{width:116px;text-align:center}td.h svg{display:block;margin:auto}' +
-      'tr{page-break-inside:avoid}.tong td{border:0;padding:4px 5px}.tong .r{font-size:13px}.ky{display:flex;justify-content:space-around;margin-top:34px;text-align:center}.ghi{margin-top:14px;font-size:11.5px;color:#33435a}.in{position:fixed;right:16px;top:12px}@media print{.in{display:none}body{padding:0}}' +
-      '</style></head><body><button class="in" onclick="print()">In / lưu PDF</button>' +
-      '<div class="dau"><div><b>' + e(bg.cong_ty) + '</b><div class="nho">' + e(bg.dia_chi) + ' · ĐT: ' + e(bg.dien_thoai) + '</div></div><div class="nho" style="text-align:right">Ngày ' + e(ngay) + '</div></div>' +
+      'tr{page-break-inside:avoid}.tong td{border:0;padding:4px 5px}.tong .r{font-size:13px}.ky{display:flex;justify-content:space-around;margin-top:34px;text-align:center}.ghi{margin-top:14px;font-size:11.5px;color:#33435a}.in{position:fixed;right:16px;top:12px;display:flex;gap:6px}body.an-bang-pk .khung-pk{display:none}@media print{.in{display:none}body{padding:0}}' +
+      '</style></head><body><div class="in"><button onclick="document.body.classList.toggle(\'an-bang-pk\')">Ẩn/Hiện bảng phụ kiện khoá</button><button onclick="print()" style="background:#17365d;color:#fff;border:1px solid #17365d;padding:4px 10px;border-radius:4px;cursor:pointer">🖨 In / lưu PDF</button></div>' +
+      '<div class="dau"><div><b contenteditable="true">' + e(bg.cong_ty) + '</b><div class="nho" contenteditable="true">' + e(bg.dia_chi) + ' · ĐT: ' + e(bg.dien_thoai) + (web ? ' · Web: ' + e(web) : '') + '</div></div><div class="nho" style="text-align:right">Ngày ' + e(ngay) + '</div></div>' +
       '<h1>BÁO GIÁ CỬA NHÔM KÍNH</h1>' +
-      '<div class="tt"><div>Khách hàng: <b>' + e(tt.khach || '……………………………') + '</b></div><div>Công trình: <b>' + e(tt.cong_trinh || '……………………………') + '</b></div><div>Số bộ: <b>' + b.dong.reduce((a, x) => a + x.sl, 0) + '</b></div><div>Tổng diện tích: <b>' + so2(b.dien_tich) + ' m²</b></div></div>' +
-      '<table><thead><tr><th>STT</th><th>Ký hiệu</th><th>Hình</th><th>Mô tả</th><th>Rộng × Cao (mm)</th><th>SL</th><th>m²</th><th>Đơn giá/m²</th><th>Thành tiền (đ)</th></tr></thead><tbody>' + hang + '</tbody></table>' +
-      '<table class="tong"><tr><td></td><td class="r" style="width:220px">Cộng:</td><td class="r" style="width:130px"><b>' + M.tien(b.tong) + '</b></td></tr>' +
-      (b.vat_pt > 0 ? '<tr><td></td><td class="r">VAT ' + b.vat_pt + '%:</td><td class="r">' + M.tien(b.vat) + '</td></tr><tr><td></td><td class="r"><b>Tổng thanh toán:</b></td><td class="r"><b style="font-size:15px;color:#17365d">' + M.tien(b.tong_vat) + '</b></td></tr>' : '<tr><td></td><td class="r"><b>Tổng (chưa gồm VAT):</b></td><td class="r"><b style="font-size:15px;color:#17365d">' + M.tien(b.tong) + '</b></td></tr>') +
-      '</table>' + (b.thieu.length ? '<div class="ghi" style="color:#8a2219">Chưa có giá: ' + e(b.thieu.join(', ')) + '</div>' : '') +
-      '<div class="ghi">' + e(bg.ghi_chu) + '</div><div class="ky"><div><b>Khách hàng</b><div class="nho">(ký, ghi rõ họ tên)</div></div><div><b>' + e(bg.cong_ty) + '</b><div class="nho">(ký, ghi rõ họ tên)</div></div></div></body></html>';
+      '<div class="tt"><div>Khách hàng: <b contenteditable="true">' + e(tt.khach || '……………………………') + '</b></div><div>Công trình: <b contenteditable="true">' + e(tt.cong_trinh || '……………………………') + '</b></div><div>Số bộ: <b>' + b.dong.reduce((a, x) => a + x.sl, 0) + '</b></div><div>Tổng diện tích: <b>' + so2(b.dien_tich) + ' m²</b></div></div>' +
+      '<table><thead><tr><th>STT</th><th>Ký hiệu</th><th>Hình</th><th>Mô tả · Hệ nhôm · Kính · Phụ kiện khoá</th><th>Rộng × Cao (mm)</th><th>SL</th><th>m²</th><th>Đơn giá/m²</th><th>Thành tiền (đ)</th></tr></thead><tbody>' + hang + '</tbody></table>' +
+      '<table class="tong"><tr><td></td><td class="r" style="width:220px">Cộng:</td><td class="r" style="width:130px"><b contenteditable="true">' + M.tien(b.tong) + '</b></td></tr>' +
+      (b.vat_pt > 0 ? '<tr><td></td><td class="r">VAT ' + b.vat_pt + '%:</td><td class="r" contenteditable="true">' + M.tien(b.vat) + '</td></tr><tr><td></td><td class="r"><b>Tổng thanh toán:</b></td><td class="r"><b style="font-size:15px;color:#17365d" contenteditable="true">' + M.tien(b.tong_vat) + '</b></td></tr>' : '<tr><td></td><td class="r"><b>Tổng (chưa gồm VAT):</b></td><td class="r"><b style="font-size:15px;color:#17365d" contenteditable="true">' + M.tien(b.tong) + '</b></td></tr>') +
+      '</table>' +
+      (hang_pk ? '<div class="khung-pk"><h2>Bảng kê Phụ kiện Khoá · Bản lề · Vật tư đồng bộ đi kèm</h2><table><thead><tr><th>STT</th><th>Mã PK</th><th>Tên phụ kiện / Khoá / Bản lề</th><th>ĐVT</th><th>Tổng SL</th><th>Dùng cho cửa</th><th>Đơn giá tham khảo</th><th>Thành tiền (đ)</th></tr></thead><tbody>' + hang_pk + '</tbody></table><div class="nho" style="margin-top:4px" contenteditable="true">* Đơn giá cửa ở bảng chính đã bao gồm trọn bộ nhôm, kính, phụ kiện đồng bộ và nhân công lắp đặt hoàn thiện.</div></div>' : '') +
+      (b.thieu.length ? '<div class="ghi" style="color:#8a2219">Chưa có giá: ' + e(b.thieu.join(', ')) + '</div>' : '') +
+      '<div class="ghi" contenteditable="true">' + e(bg.ghi_chu) + '</div><div class="ky"><div><b>Khách hàng</b><div class="nho">(ký, ghi rõ họ tên)</div></div><div><b>' + e(bg.cong_ty) + '</b><div class="nho">(ký, ghi rõ họ tên)</div></div></div></body></html>';
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = M;

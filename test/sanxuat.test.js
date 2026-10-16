@@ -1,4 +1,5 @@
 /* Sản xuất: bóc tách, tối ưu cây, xlsx, bản vẽ SX */
+require('../src/mnwd-core.js');
 const M = require('../src/mnwd-sanxuat.js');
 const { T, eq, ok, chay } = require('./khung-thu.js');
 const fs = require('fs'), path = require('path'), cp = require('child_process');
@@ -95,10 +96,17 @@ T('ZIP có CRC đúng (python zipfile testzip)', () => {
   fs.unlinkSync(f);
 });
 
-T('Bản vẽ SX: mỗi bộ một trang, tiếng Việt, thoát ký tự', () => {
-  const h = M.htmlBanVe([{ ky_hieu: 'D1', mo_ta: 'Cửa đi 2 cánh', rong: 1200, cao: 2200, so_luong: 2, anh: 'data:image/png;base64,AA', boc_tach: M.gonBocTach(R) }, { ky_hieu: '<S2>', boc_tach: null }], { don: 'FG001' });
+T('Bản vẽ SX & Khung tên: mỗi bộ một trang, dịch màu nhôm tiếng Trung, khung tên tiếng Việt CTG WINDOWS & DOOR, thoát ký tự', () => {
+  eq(M.dichMauNhom('闪光砂灰'), 'Xám đá (Ghi sần)', 'dịch màu nhôm tiếng Trung sang tiếng Việt');
+  ok(M.logoDataUrl().startsWith('data:image/svg+xml;utf8,') && M.logoDataUrl().includes('Ctgdoors.vn'), 'logoDataUrl tạo SVG CTG WINDOWS & DOOR');
+  const h = M.htmlBanVe([{ ky_hieu: 'D1', mo_ta: 'Cửa đi 2 cánh', rong: 1200, cao: 2200, so_luong: 2, cau_hinh: M.apMau({ ky_hieu: 'D1', so_luong: 2 }, M.timMau('D2Q')), anh: 'data:image/png;base64,AA', boc_tach: M.gonBocTach(R) }, { ky_hieu: '<S2>', boc_tach: null }], { don: 'FG001' });
   eq((h.match(/class="trang"/g) || []).length, 2);
   ok(h.includes('BẢN VẼ SẢN XUẤT') && h.includes('Khung') && h.includes('trên, dưới') && h.includes('Trang 2/2'));
+  ok(h.includes('BẢN VẼ KỸ THUẬT') && /CTG WINDOWS &(?:amp;)? DOOR/.test(h) && h.includes('Ctgdoors.vn') && h.includes('KHÁCH HÀNG DUYỆT') && h.includes('Khung tên trình ký (A4 Ngang)'), 'có Khung tên kỹ thuật tiếng Việt CTG WINDOWS & DOOR');
+  ok(h.includes('Bộ khoá tay gạt đa điểm') && h.includes('Bản lề 4D'), 'Bản vẽ hiển thị đầy đủ Phụ kiện Khoá & Bản lề');
+  const tc = M.trangCat([{ ky_hieu: 'D1', cau_hinh: M.apMau({ ky_hieu: 'D1', so_luong: 2 }, M.timMau('D2Q')), boc_tach: M.gonBocTach(R) }]);
+  const shPk = tc.find((x) => x.ten === 'Phu kien');
+  ok(shPk && shPk.dong.some((r) => r[1] === 'PK-KDD' && r[3] === 2) && shPk.dong.some((r) => r[1] === 'PK-BL4D' && r[3] === 12), 'Sheet Phu kien tự động gộp Khoá đa điểm và Bản lề 4D');
   ok(h.includes('&lt;S2&gt;') && !h.includes('<S2>'));
   ok(h.includes('<img src="data:image/png'));
 });

@@ -277,7 +277,7 @@ T('Giá: vẽ xong hiện giá; tính giá cả danh sách không lưu; mở bá
   await pg.K(() => { window.__bg = null; window.open = (u) => { window.__bg = u; return {}; }; });
   await pg.bam('Báo giá', '.tong-gia');
   const html = await pg.K(async () => (await fetch(window.__bg)).text());
-  ok(html && /BÁO GIÁ CỬA NHÔM KÍNH/.test(html) && (html.match(/<svg/g) || []).length === 2 && /MỘT NHÀ DESIGN/.test(html), 'trang báo giá có 2 dòng kèm hình');
+  ok(html && /BÁO GIÁ CỬA NHÔM KÍNH/.test(html) && (html.match(/<svg/g) || []).length === 2 && /CTG WINDOWS &(?:amp;)? DOOR/.test(html) && /Ctgdoors\.vn/.test(html), 'trang báo giá có 2 dòng kèm hình + CTG WINDOWS & DOOR');
   eq(pg.loi, [], 'không lỗi script');
   await pg.setContent(html); await pg.waitForTimeout(200);
   await pg.screenshot({ path: '/tmp/claude-0/-home-claude/f67750d6-7096-54a7-9c14-4d44a6ad1bfa/scratchpad/baogia.png', fullPage: true });

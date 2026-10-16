@@ -223,4 +223,40 @@ T('Giá vốn và lãi theo bảng giá xưởng', () => {
   ok(/;6399600;\d+;-?\d+\r\n$/.test(M.xuatCsv([{ cau_hinh: M.chuanHoa({ ky_hieu: 'X', rong: 1, cao: 1 }), gia: Object.assign({ dien_tich: 2.16 }, gia) }], { nhom_kg: 120000 })), 'CSV có giá vốn, lãi');
 });
 
+T('Phụ kiện Khoá · Bản lề · Chốt · Bánh xe và Giá vốn Nhôm các hệ (v0.4.0)', () => {
+  // 1. Cửa đi 2 cánh mở quay (D2Q, SL=2) -> Khoá đa điểm + 6 bản lề 4D/bộ + 2 chốt âm/bộ
+  const cD2 = M.apMau({ ky_hieu: 'D1', so_luong: 2 }, M.timMau('D2Q'));
+  const pkD2 = M.tinhPhuKienBo(cD2, {});
+  const mapD2 = Object.fromEntries(pkD2.items.map((x) => [x.ma, x.sl]));
+  eq([mapD2['PK-KDD'], mapD2['PK-BL4D'], mapD2['PK-CA']], [2, 12, 4], 'SL 2 bộ D2Q: 2 bộ khoá đa điểm, 12 bản lề 4D, 4 chốt âm');
+  // Đổi sang khoá đơn điểm
+  const pkKD1 = M.tinhPhuKienBo(Object.assign({}, cD2, { kieu_khoa: 'don_diem' }), {});
+  const mapKD1 = Object.fromEntries(pkKD1.items.map((x) => [x.ma, x.sl]));
+  eq([mapKD1['PK-KD1'], !!mapKD1['PK-KDD']], [2, false], 'đổi sang khoá đơn điểm PK-KD1');
+  // 2. Cửa sổ mở hất (S1H) -> Tay nắm cửa sổ + 1 cặp bản lề A + 1 cặp thanh chống gió
+  const pkS1H = M.tinhPhuKienBo(M.apMau({ so_luong: 1 }, M.timMau('S1H')), {});
+  const mapS1H = Object.fromEntries(pkS1H.items.map((x) => [x.ma, x.sl]));
+  eq([mapS1H['PK-TNS'], mapS1H['PK-BLA'], mapS1H['PK-CG']], [1, 1, 1], 'S1H: 1 tay nắm đa điểm + 1 cặp bản lề A + 1 cặp chống gió');
+  // 3. Cửa sổ lùa 2 cánh (S2L) -> 2 chốt sập + 4 bánh xe
+  const pkS2L = M.tinhPhuKienBo(M.apMau({ so_luong: 1 }, M.timMau('S2L')), {});
+  const mapS2L = Object.fromEntries(pkS2L.items.map((x) => [x.ma, x.sl]));
+  eq([mapS2L['PK-CSL'], mapS2L['PK-BXS']], [2, 4], 'S2L: 2 chốt sập + 4 bánh xe cửa sổ lùa');
+  // 4. Vách kính cố định (V1) -> Không dùng khoá/bản lề
+  const pkV1 = M.tinhPhuKienBo(M.apMau({ so_luong: 1 }, M.timMau('V1')), {});
+  eq(pkV1.khoa_va_phu_kien.length, 0, 'Vách cố định không có khoá/bản lề');
+  // 5. Ước tính nhanh 1 bộ & Tổng hợp cả danh sách theo hệ nhôm + phụ kiện
+  const cdRieng = { gia_von: { theo_he: { 'XF55-DI': { gia_von_kg: 120000 } }, phu_kien: { 'PK-KDD': { gia_von: 300000 } } } };
+  const uoc = M.uocTinhBo(cD2, cdRieng);
+  ok(uoc.tong > uoc.tong_von && uoc.lai > 0 && uoc.kg_nhom > 0 && uoc.gia_von_kg === 120000, 'ước tính nhanh bộ cửa có đủ kg nhôm, giá vốn nhôm 120k/kg, giá bán và lãi');
+  const ds = [
+    { cau_hinh: cD2 },
+    { cau_hinh: M.apMau({ ky_hieu: 'S1', so_luong: 3 }, M.timMau('S2L')) },
+  ];
+  const th = M.tongHopPhuKienVaNhom(ds, {});
+  eq([th.tong_bo, th.he_nhom.length >= 2, th.phu_kien.some((x) => x.ma === 'PK-KDD' && x.sl === 2), th.phu_kien.some((x) => x.ma === 'PK-BL4D' && x.sl === 12)], [5, true, true, true], 'tổng hợp đúng 5 bộ cửa, tách theo hệ nhôm và cộng dồn phụ kiện khoá');
+  const htmlBg = M.htmlBaoGia(ds.map((d) => ({ cau_hinh: d.cau_hinh, gia: M.uocTinhBo(d.cau_hinh, {}) })), {}, { khach: 'Anh Bảo' });
+  ok(/Phụ kiện khoá/.test(htmlBg) && /Bảng kê Phụ kiện Khoá/.test(htmlBg) && /Bộ khoá tay gạt đa điểm/.test(htmlBg), 'báo giá in đủ cột Phụ kiện khoá và bảng tổng hợp phụ kiện');
+});
+
 chay('lõi');
+
