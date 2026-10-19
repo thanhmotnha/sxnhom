@@ -277,6 +277,8 @@ T('Phụ kiện Khoá · Bản lề · Chốt · Bánh xe và Giá vốn Nhôm c
   eq(M.lamDepTenHe('XINGFA-55-Vách kính cố định (kết hợp khung đảo chiều-Cánh mở ra ngoài)', cD2), 'Nhôm Xingfa hệ 55 — Cửa đi mở quay', 'làm sạch tên hệ nhôm dài dòng từ WindoorCraft');
   const htmlPlaceholder = M.htmlBaoGia(dsGia, { sdt: '[điền số điện thoại]', dia_chi: '[điền địa chỉ xưởng]' }, { khach: 'Anh Bảo' });
   ok(/0944\.886\.989/.test(htmlPlaceholder) && !/\[điền số điện thoại\]/.test(htmlPlaceholder) && /print-color-adjust:exact/.test(htmlPlaceholder) && /margin:0/.test(htmlPlaceholder), 'tự thay SĐT placeholder và bật in màu chuẩn khổ ngang tràn viền');
+  // 11. Bảng màu nhôm trực quan & bản vẽ Vector CAD cắt góc 45 độ + ánh kính (v0.4.6)
+  ok(Array.isArray(M.BANG_MAU_NHOM) && M.BANG_MAU_NHOM.length >= 6 && /doiMauNhomBg/.test(htmlBg) && /svg-khung/.test(htmlBg) && /paint-order="stroke"/.test(htmlBg), 'báo giá hỗ trợ đổi màu nhôm trực tiếp trên bản vẽ CAD và chữ kích thước chống đè nét');
 });
 
 chay('lõi');

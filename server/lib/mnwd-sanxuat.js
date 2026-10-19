@@ -535,10 +535,12 @@
       const pk_bo = b.pk_bo || (b.cau_hinh && M.tinhPhuKienBo ? M.tinhPhuKienBo(b.cau_hinh, tt.cai_dat) : null);
       const pk_tom_tat = b.phu_kien || (pk_bo && pk_bo.tom_tat) || (bt.pk && bt.pk.length ? bt.pk.slice(0, 3).map((p) => p.ten).join(', ') : (kt.phu_kien || 'Đồng bộ chính hãng'));
       const kinh_tom_tat = b.kinh || (bt.kinh[0] && (bt.kinh[0].ten || bt.kinh[0].loai)) || 'Theo tiêu chuẩn hệ';
+      const he_dep = (M.lamDepTenHe ? M.lamDepTenHe(b.he_nhom, b.cau_hinh) : b.he_nhom) || '';
       const dt_bo = Math.round(((Number(b.rong) || 0) * (Number(b.cao) || 0) * (Number(b.so_luong) || 1)) / 1e4) / 100;
       const co_anh = /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(String(b.anh || ''));
-      const co_svg = !!M.anhSvg(b.svg);
-      const hinh_html = (co_anh ? '<img src="' + b.anh + '" class="anh-wc">' : '') + (co_svg ? '<img src="' + e(M.anhSvg(b.svg)) + '" class="anh-svg">' : '') + (!co_anh && !co_svg ? '<i>(chưa có hình)</i>' : '');
+      const svg_str = b.svg || (b.cau_hinh && M.veSvg && M.tinh && M.chuanHoa ? M.veSvg(M.tinh(M.chuanHoa(b.cau_hinh), { khung: 45, do: 38 }, { chia_deu: 'tim' }), { rong: 520, cao_max: 380, co_kt: true }) : '');
+      const co_svg = !!M.anhSvg(svg_str);
+      const hinh_html = (co_anh ? '<img src="' + b.anh + '" class="anh-wc">' : '') + (co_svg ? '<img src="' + e(M.anhSvg(svg_str)) + '" class="anh-svg">' : '') + (!co_anh && !co_svg ? '<i>(chưa có hình)</i>' : '');
       const nhom = bt.nhom.map((t, j) => '<tr><td>' + (j + 1) + '</td><td><b>' + e(t.ma) + '</b></td><td>' + e(t.ten) + '</td><td>' + e(M.tenThanh(t.loai)) + '</td><td class="r"><b>' + so(t.dai) + '</b></td><td class="c">' + t.sl + '</td><td class="c">' + e(t.goc1) + '° / ' + e(t.goc2) + '°</td><td>' + e(M.viTriVN(t.vi_tri)) + '</td></tr>').join('');
       const kinh = bt.kinh.map((k) => '<tr><td>' + e(k.ten) + '</td><td>' + e(k.loai) + '</td><td class="r">' + so(k.rong) + ' × ' + so(k.cao) + '</td><td class="c">' + k.sl + '</td><td>' + e(M.TEN_KINH[k.kieu] || k.kieu) + '</td></tr>').join('');
       const ds_pk_gop = (bt.pk || []).slice();
@@ -550,13 +552,13 @@
         '<div class="dau"><div><b data-sync="cty" contenteditable="true">' + e(ten_cty) + '</b> — BẢN VẼ SẢN XUẤT</div><div>Đơn: <b data-sync="don" contenteditable="true">' + e(tt.don || '') + '</b>' + (tt.cong_trinh ? ' · <span data-sync="ctr" contenteditable="true">' + e(tt.cong_trinh) + '</span>' : '') + ' · Trang ' + (i + 1) + '/' + bo.length + '</div></div>' +
         '<div class="khung-chinh">' +
           '<div class="vung-trai">' +
-            '<div class="tieu-cua"><span class="ky-lon" contenteditable="true">' + e(b.ky_hieu || ('C' + (i + 1))) + '</span><span class="ten-cua" contenteditable="true">' + e(b.mo_ta || 'Bộ cửa nhôm kính') + (b.he_nhom ? ' — ' + e(b.he_nhom) : '') + '</span><span class="kt-lon">' + so(b.rong) + ' × ' + so(b.cao) + ' mm (' + (b.so_luong || 1) + ' bộ)</span></div>' +
-            '<div class="tt"><div class="ky">' + e(b.ky_hieu || '') + '</div><div><b>' + e(b.mo_ta || '') + '</b><br>Hệ nhôm: ' + e(b.he_nhom || '') + (b.kinh ? ' · Kính: ' + e(b.kinh) : '') + '<br>Kích thước phủ bì: <b>' + so(b.rong) + ' × ' + so(b.cao) + ' mm</b> · Số bộ: <b>' + (b.so_luong || 1) + '</b>' + (b.vi_tri ? ' · Vị trí: ' + e(b.vi_tri) : '') + (b.ghi_chu ? '<br>Ghi chú: ' + e(b.ghi_chu) : '') + '</div></div>' +
+            '<div class="tieu-cua"><span class="ky-lon" contenteditable="true">' + e(b.ky_hieu || ('C' + (i + 1))) + '</span><span class="ten-cua" contenteditable="true">' + e(b.mo_ta || 'Bộ cửa nhôm kính') + (he_dep ? ' — ' + e(he_dep) : '') + '</span><span class="kt-lon">' + so(b.rong) + ' × ' + so(b.cao) + ' mm (' + (b.so_luong || 1) + ' bộ)</span></div>' +
+            '<div class="tt"><div class="ky">' + e(b.ky_hieu || '') + '</div><div><b>' + e(b.mo_ta || '') + '</b><br>Hệ nhôm: ' + e(he_dep) + (b.kinh ? ' · Kính: ' + e(b.kinh) : '') + '<br>Kích thước phủ bì: <b>' + so(b.rong) + ' × ' + so(b.cao) + ' mm</b> · Số bộ: <b>' + (b.so_luong || 1) + '</b>' + (b.vi_tri ? ' · Vị trí: ' + e(b.vi_tri) : '') + (b.ghi_chu ? '<br>Ghi chú: ' + e(b.ghi_chu) : '') + '</div></div>' +
             '<div class="hinh">' + hinh_html + '</div>' +
             '<table class="bang-ts"><tbody>' +
               '<tr><th>Ký hiệu / Số lượng</th><td contenteditable="true"><b>' + e(b.ky_hieu || '—') + '</b> · <b>' + (b.so_luong || 1) + ' bộ</b> (' + so(dt_bo) + ' m²)</td><th>Loại kính</th><td contenteditable="true">' + e(kinh_tom_tat) + '</td></tr>' +
               '<tr><th>Kích thước (R × C)</th><td contenteditable="true"><b>' + so(b.rong) + ' × ' + so(b.cao) + ' mm</b></td><th>Phụ kiện</th><td contenteditable="true">' + e(pk_tom_tat) + '</td></tr>' +
-              '<tr><th>Hệ nhôm</th><td contenteditable="true">' + e(b.he_nhom || 'Theo thiết kế') + '</td><th>Màu nhôm</th><td data-sync="mau" contenteditable="true">' + e(mau_vn) + '</td></tr>' +
+              '<tr><th>Hệ nhôm</th><td contenteditable="true">' + e(he_dep || 'Theo thiết kế') + '</td><th>Màu nhôm</th><td data-sync="mau" contenteditable="true">' + e(mau_vn) + '</td></tr>' +
               '<tr><th>Vị trí lắp đặt</th><td contenteditable="true">' + e(b.vi_tri || 'Theo mặt bằng') + '</td><th>Ghi chú bộ cửa</th><td contenteditable="true">' + e(b.ghi_chu || 'Kích thước phủ bì khung') + '</td></tr>' +
             '</tbody></table>' +
           '</div>' +
@@ -585,8 +587,8 @@
         '</div>' +
       '</section>';
     }).join('');
-    return '<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>Bản vẽ kỹ thuật ' + e(tt.don || '') + '</title><style id="st-page">@page{size:A4 landscape;margin:8mm}</style><style>' +
-      '*{box-sizing:border-box}body{font:11.5px/1.4 "Segoe UI",Arial,sans-serif;color:#1c2733;margin:0;padding:52px 14px 20px;background:#eef2f7}' +
+    return '<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>Bản vẽ kỹ thuật ' + e(tt.don || '') + '</title><style id="st-page">@page{size:A4 landscape;size:landscape;margin:0}</style><style>' +
+      '*{box-sizing:border-box;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;color-adjust:exact!important}body{font:11.5px/1.4 "Segoe UI",Arial,sans-serif;color:#1c2733;margin:0;padding:52px 14px 20px;background:#eef2f7}' +
       '.thanh-cc{position:fixed;top:0;left:0;right:0;z-index:99;background:#0a2540;color:#fff;padding:7px 16px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;box-shadow:0 2px 10px rgba(0,0,0,.2)}' +
       '.thanh-cc b{font-size:13px;margin-right:4px}.thanh-cc .gian{flex:1}.thanh-cc .goi-y{font-size:11.5px;opacity:.88}' +
       '.thanh-cc button{height:28px;padding:0 11px;border:1px solid rgba(255,255,255,.35);border-radius:5px;background:rgba(255,255,255,.12);color:#fff;font:600 12px "Segoe UI",sans-serif;cursor:pointer}' +
@@ -594,51 +596,52 @@
       '.thanh-cc button.nut-in{background:#27ae60;border-color:#27ae60;color:#fff;padding:0 14px}' +
       '[contenteditable="true"]:hover{outline:1px dashed #2980b9;background:rgba(235,245,255,.5);cursor:text}[contenteditable="true"]:focus{outline:2px solid #0a2540;background:#fffef0}' +
       '.trang{page-break-after:always;background:#fff;margin:0 auto 20px;box-shadow:0 3px 14px rgba(16,36,64,.14)}.trang:last-child{page-break-after:auto}' +
-      'body.che-do-cad .trang{width:281mm;height:193mm;padding:4mm;display:flex;flex-direction:column}' +
+      'body.che-do-cad .trang{width:288mm;height:198mm;padding:5mm 6mm;display:flex;flex-direction:column}' +
       'body.che-do-cad .dau,body.che-do-cad .tt,body.che-do-cad .chi-tiet-sx{display:none}' +
-      'body.che-do-cad .khung-chinh{flex:1;min-height:0;border:2px solid #0a2540;display:grid;grid-template-columns:1fr 72mm}' +
+      'body.che-do-cad .khung-chinh{flex:1;min-height:0;border:2px solid #0a2540;display:grid;grid-template-columns:1fr 74mm}' +
       'body.che-do-cad .vung-trai{display:flex;flex-direction:column;min-height:0;border-right:2px solid #0a2540}' +
-      '.tieu-cua{display:flex;align-items:center;gap:10px;padding:6px 10px;border-bottom:1.5px solid #0a2540;background:#f4f7fb}' +
-      '.tieu-cua .ky-lon{background:#0a2540;color:#fff;font-weight:700;font-size:15px;padding:2px 10px;border-radius:4px}' +
+      '.tieu-cua{display:flex;align-items:center;gap:10px;padding:6px 10px;border-bottom:1.5px solid #0a2540;background:#f4f7fb!important}' +
+      '.tieu-cua .ky-lon{background:#0a2540!important;color:#fff!important;font-weight:700;font-size:15px;padding:2px 10px;border-radius:4px}' +
       '.tieu-cua .ten-cua{flex:1;font-size:14px;font-weight:700;color:#0a2540}.tieu-cua .kt-lon{font-size:13px;font-weight:700;color:#1c2733}' +
       'body.che-do-cad .hinh{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:8px;overflow:hidden;background:#fff}' +
       'body.che-do-cad .hinh img{max-width:100%;max-height:132mm;object-fit:contain}' +
+      'body.che-do-cad .hinh img.anh-wc{clip-path:inset(10% 0 0 0)}' +
       '.bang-ts{border-collapse:collapse;width:100%;border-top:1.5px solid #0a2540;font-size:11.5px}' +
-      '.bang-ts th{background:#eef3f9;color:#0a2540;font-weight:600;padding:4px 7px;text-align:left;width:18%;border:1px solid #b9c9de}' +
+      '.bang-ts th{background:#eef3f9!important;color:#0a2540;font-weight:600;padding:4px 7px;text-align:left;width:18%;border:1px solid #b9c9de}' +
       '.bang-ts td{padding:4px 8px;border:1px solid #b9c9de;width:32%}' +
-      '.khung-ten{display:flex;flex-direction:column;font-size:11px;color:#1c2733;background:#fbfcfe}' +
-      '.kt-dau{display:flex;align-items:center;gap:8px;padding:7px 8px;border-bottom:1.5px solid #0a2540;background:#eef3f9}' +
+      '.khung-ten{display:flex;flex-direction:column;font-size:11px;color:#1c2733;background:#fbfcfe!important}' +
+      '.kt-dau{display:flex;align-items:center;gap:8px;padding:7px 8px;border-bottom:1.5px solid #0a2540;background:#eef3f9!important}' +
       '.kt-logo{flex:none;width:48px;height:48px;display:flex;align-items:center;justify-content:center;cursor:pointer;border-radius:8px;overflow:hidden}' +
       '.kt-logo .logo-img{max-width:48px;max-height:48px;object-fit:contain}' +
       '.kt-cty b{font-size:12.5px;color:#0a2540;display:block;line-height:1.25}.kt-phu{font-size:9.5px;color:#0052cc;font-weight:700;margin-top:2px;letter-spacing:.2px}' +
       '.kt-lien-he{padding:5px 8px;border-bottom:1px solid #b9c9de;font-size:10.5px;color:#33435a;line-height:1.4}' +
-      '.kt-muc{padding:5px 8px;border-bottom:1px solid #b9c9de;text-align:center;background:#fff}' +
+      '.kt-muc{padding:5px 8px;border-bottom:1px solid #b9c9de;text-align:center;background:#fff!important}' +
       '.kt-nhan{font-size:9.5px;font-weight:700;color:#5b6a80;letter-spacing:.4px;text-transform:uppercase}' +
       '.kt-gia-tri.dam{font-size:11.5px;font-weight:700;color:#0a2540;margin-top:1px}' +
       '.kt-bang{padding:4px 8px;border-bottom:1px solid #b9c9de;display:flex;flex-direction:column;gap:3px}' +
       '.kt-dong{display:flex;justify-content:space-between;gap:6px;border-bottom:1px dashed #e2e8f0;padding-bottom:2px}.kt-dong:last-child{border-bottom:0;padding-bottom:0}' +
       '.kt-dong>span:first-child{color:#5b6a80;flex:none}.kt-dong>b,.kt-dong>span:last-child{text-align:right;flex:1;min-width:0}' +
-      '.kt-luu-y{padding:5px 8px;border-bottom:1px solid #b9c9de;background:#fff9f8}' +
+      '.kt-luu-y{padding:5px 8px;border-bottom:1px solid #b9c9de;background:#fff9f8!important}' +
       '.nd-luu-y{font-size:10.2px;color:#a93226;line-height:1.38;margin-top:2px}' +
       '.kt-ky{flex:1;display:grid;grid-template-columns:1fr 1fr;border-bottom:1.5px solid #0a2540;min-height:34mm}' +
       '.kt-ky .o-ky{padding:5px 4px;text-align:center;display:flex;flex-direction:column;border-right:1px solid #b9c9de}.kt-ky .o-ky:last-child{border-right:0}' +
       '.kt-ky .o-ky b{font-size:10px;color:#0a2540}.kt-ky .o-ky small{font-size:9.5px;color:#6a788c}' +
-      '.kt-chan{padding:5px 8px;display:flex;justify-content:space-between;align-items:center;background:#eef3f9;font-size:11px;color:#0a2540}' +
+      '.kt-chan{padding:5px 8px;display:flex;justify-content:space-between;align-items:center;background:#eef3f9!important;font-size:11px;color:#0a2540}' +
       'body.che-do-sx .trang{max-width:190mm;padding:10mm}' +
       'body.che-do-sx .tieu-cua,body.che-do-sx .bang-ts,body.che-do-sx .khung-ten{display:none}' +
       '.dau{display:flex;justify-content:space-between;border-bottom:2px solid #0a2540;padding-bottom:5px;color:#0a2540}.tt{display:flex;gap:12px;align-items:center;margin:8px 0}.tt .ky{font-size:26px;font-weight:700;color:#0a2540;border:2px solid #0a2540;border-radius:6px;padding:4px 12px;min-width:60px;text-align:center}' +
       'body.che-do-sx .hinh{text-align:center;border:1px solid #d4dbe5;border-radius:6px;padding:4px;margin:6px 0}body.che-do-sx .hinh img{max-width:100%;max-height:115mm}' +
       'body.dung-svg .trang[data-hinh="ca-hai"] .anh-wc{display:none}body.dung-wc .trang[data-hinh="ca-hai"] .anh-svg{display:none}' +
-      'h3{margin:10px 0 4px;font-size:12.5px;color:#0a2540}table{border-collapse:collapse;width:100%}th{background:#dce6f1;font-weight:600;padding:4px;text-align:left;font-size:11px}td{border-bottom:1px solid #e3e8ef;padding:3px 4px}td.r{text-align:right}td.c{text-align:center}' +
+      'h3{margin:10px 0 4px;font-size:12.5px;color:#0a2540}table{border-collapse:collapse;width:100%}th{background:#dce6f1!important;font-weight:600;padding:4px;text-align:left;font-size:11px}td{border-bottom:1px solid #e3e8ef;padding:3px 4px}td.r{text-align:right}td.c{text-align:center}' +
       '.hai{display:grid;grid-template-columns:1fr 1fr;gap:12px}.ky-ten{display:flex;justify-content:space-around;margin-top:22px;font-weight:600;text-align:center}.ky-ten div{min-width:90px;padding-bottom:36px}' +
-      '@media print{.thanh-cc{display:none}body{padding:0;background:#fff}.trang{margin:0 auto;box-shadow:none}}' +
-      '</style></head><body class="che-do-cad dung-wc">' +
+      '@media print{.thanh-cc{display:none!important}html,body{width:100%;margin:0!important;padding:0!important;background:#fff!important}.trang{margin:0 auto!important;box-shadow:none!important}body.che-do-cad .trang{width:100%!important;height:100vh!important;padding:5mm 7mm!important}}' +
+      '</style></head><body class="che-do-cad dung-svg">' +
       '<div class="thanh-cc">' +
         '<b>📐 Bản vẽ ' + e(ten_cty) + '</b>' +
         '<button id="btn-cad" class="chon" onclick="doiCheDo(\'cad\')">Khung tên trình ký (A4 Ngang)</button>' +
         '<button id="btn-sx" onclick="doiCheDo(\'sx\')">Bóc tách sản xuất (A4 Đứng)</button>' +
-        '<button id="btn-hinh" onclick="doiHinh()">Đổi kiểu hình (WindoorCraft / Kỹ thuật)</button>' +
-        '<button onclick="chonLogo()">🖼 Đổi Logo</button>' +
+        '<button id="btn-hinh" onclick="doiHinh()">🖼 Đổi kiểu hình (Kỹ thuật CAD / Phần mềm)</button>' +
+        '<button onclick="chonLogo()">🏷 Đổi Logo</button>' +
         '<input id="inp-logo" type="file" accept="image/*" style="display:none" onchange="napLogo(this)">' +
         '<span class="goi-y">💡 Bấm trực tiếp vào chữ bất kỳ trên Khung tên để sửa trước khi in</span>' +
         '<span class="gian"></span>' +
@@ -646,7 +649,7 @@
       '</div>' +
       trang +
       '<script>' +
-      'function doiCheDo(m){document.body.classList.toggle("che-do-cad",m==="cad");document.body.classList.toggle("che-do-sx",m==="sx");document.getElementById("btn-cad").classList.toggle("chon",m==="cad");document.getElementById("btn-sx").classList.toggle("chon",m==="sx");document.getElementById("st-page").textContent=m==="cad"?"@page{size:A4 landscape;margin:8mm}":"@page{size:A4 portrait;margin:10mm}";}' +
+      'function doiCheDo(m){document.body.classList.toggle("che-do-cad",m==="cad");document.body.classList.toggle("che-do-sx",m==="sx");document.getElementById("btn-cad").classList.toggle("chon",m==="cad");document.getElementById("btn-sx").classList.toggle("chon",m==="sx");document.getElementById("st-page").textContent=m==="cad"?"@page{size:A4 landscape;size:landscape;margin:0}":"@page{size:A4 portrait;margin:8mm}";}' +
       'function doiHinh(){var s=document.body.classList.toggle("dung-svg");document.body.classList.toggle("dung-wc",!s);}' +
       'function chonLogo(){document.getElementById("inp-logo").click();}' +
       'function napLogo(inp){var f=inp.files&&inp.files[0];if(!f)return;var r=new FileReader();r.onload=function(){document.querySelectorAll(".kt-logo").forEach(function(el){el.innerHTML=\'<img class="logo-img" src="\'+r.result+\'">\';});};r.readAsDataURL(f);}' +
