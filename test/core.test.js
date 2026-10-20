@@ -279,6 +279,9 @@ T('Phụ kiện Khoá · Bản lề · Chốt · Bánh xe và Giá vốn Nhôm c
   ok(/0944\.886\.989/.test(htmlPlaceholder) && !/\[điền số điện thoại\]/.test(htmlPlaceholder) && /print-color-adjust:exact/.test(htmlPlaceholder) && /margin:0/.test(htmlPlaceholder), 'tự thay SĐT placeholder và bật in màu chuẩn khổ ngang tràn viền');
   // 11. Bảng màu nhôm trực quan & bản vẽ Vector CAD cắt góc 45 độ + ánh kính (v0.4.6)
   ok(Array.isArray(M.BANG_MAU_NHOM) && M.BANG_MAU_NHOM.length >= 6 && /doiMauNhomBg/.test(htmlBg) && /svg-khung/.test(htmlBg) && /paint-order="stroke"/.test(htmlBg), 'báo giá hỗ trợ đổi màu nhôm trực tiếp trên bản vẽ CAD và chữ kích thước chống đè nét');
+  // 12. Làm đẹp mã kính/hệ nhôm, sửa lỗi dính chữ Phủ bì (mm)mm, Copy Ảnh Báo Giá gửi Zalo & giao diện Mobile (v0.4.7)
+  eq([M.lamDepTenKinh('KINH 6.38TS'), M.lamDepTenKinh('KINH 8CL'), M.lamDepTenHe('XINGFA-55-CỬA SỔ LÙA 55(LÙA 3 CÂY)')], ['Kính dán an toàn 6.38mm', 'Kính cường lực 8mm', 'Nhôm Xingfa hệ 55 — Cửa sổ lùa (3 ray)'], 'làm đẹp mã kính kỹ thuật và tên hệ cửa sổ lùa 3 ray');
+  ok(!/Phủ bì \(mm\)mm/.test(tinZalo) && !/nhìn từ ngoài — nét đứt/.test(tinZalo) && /copyAnhZalo/.test(htmlBg) && /veBaoGiaCanvas/.test(htmlBg) && /og:title/.test(htmlBg) && /max-width:820px/.test(htmlBg), 'tin nhắn Zalo sạch đẹp, hỗ trợ Copy Ảnh Báo Giá PNG vào Zalo và giao diện Mobile Card');
 });
 
 chay('lõi');

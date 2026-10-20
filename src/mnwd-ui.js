@@ -1699,7 +1699,8 @@ tr.dang td{background:#eef3f9}
     this.chepChu(txt0);
     this.kq_lo = { loai: 'hoi', html: '✅ Đã copy nội dung Báo giá! ⏳ Đang tạo <b>Link Báo giá Online (có hình vẽ cửa)</b> để gửi khách…' };
     this.veDs();
-    const html_khach = M.htmlBaoGia(this.ds, this.cd.bao_gia, Object.assign({}, tt, { che_do_khach: true }));
+    const ds_khach = (this.ds || []).map((d) => Object.assign({}, d, { anh: '' }));
+    const html_khach = M.htmlBaoGia(ds_khach, this.cd.bao_gia, Object.assign({}, tt, { anh: null, che_do_khach: true }));
     const kq = await this.taoLinkBaoGiaOnline(html_khach, tt);
     const link = kq.link || '';
     const txt_full = M.taoTinZalo(this.ds, this.cd.bao_gia, Object.assign({}, tt, { link_online: link }));
@@ -1716,9 +1717,10 @@ tr.dang td{background:#eef3f9}
         '<textarea readonly rows="5" style="width:100%;margin-top:4px;font:11.5px/1.4 Consolas,monospace;padding:6px;border:1px solid #cbd5e1;border-radius:4px;background:#f8fafc" onclick="this.select()">' + esc(txt_full) + '</textarea>',
       nut: [
         h('button', { class: 'nut nho chinh', text: '📋 Copy lại (Tin nhắn + Link)', onclick: (ev) => { self.chepChu(txt_full); if (ev && ev.target) ev.target.textContent = '✅ Đã Copy! Qua Zalo bấm Ctrl+V'; } }),
+        h('button', { class: 'nut nho', text: '📝 Chỉ Copy chữ (không Link)', onclick: (ev) => { self.chepChu(txt0); if (ev && ev.target) ev.target.textContent = '✅ Đã Copy riêng chữ!'; } }),
         link ? h('button', { class: 'nut nho', text: '🔗 Copy riêng Link', onclick: (ev) => { self.chepChu(link); if (ev && ev.target) ev.target.textContent = '✅ Đã Copy Link!'; } }) : null,
-        link ? h('button', { class: 'nut nho', text: '↗ Mở xem thử Link Online', onclick: () => { try { G.open(link, '_blank'); } catch (e) {} } }) : null,
-        h('button', { class: 'nut nho', text: '📄 Mở trang Báo giá A4', onclick: () => self.moBaoGia() }),
+        link ? h('button', { class: 'nut nho', text: '↗ Xem thử Link Online', onclick: () => { try { G.open(link, '_blank'); } catch (e) {} } }) : null,
+        h('button', { class: 'nut nho', text: '📸 Mở Báo giá (Copy Ảnh / In PDF)', onclick: () => self.moBaoGia() }),
       ].filter(Boolean),
     };
     this.veDs();

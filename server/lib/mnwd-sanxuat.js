@@ -220,7 +220,7 @@
     if (!doc || !doc.querySelectorAll) return 0;
     cd = cd || {};
     const bg = Object.assign({ cong_ty: 'CTG WINDOWS & DOOR', dia_chi: '105C Tô Hiệu, TP Sơn La', dien_thoai: '0944.886.989' }, cd.bao_gia || {});
-    const kt = Object.assign({ website: 'Ctgdoors.vn', phu_de: 'CỬA NHÔM KÍNH · VÁCH MẶT DỰNG CAO CẤP', mau_nhom: 'Xám đá (Ghi sần)' }, cd.khung_ten || {});
+    const kt = Object.assign({ website: 'Ctgdoors.vn', phu_de: 'KIẾN TẠO KHÔNG GIAN · VỮNG BỀN CÙNG THỜI GIAN', mau_nhom: 'Xám đá (Ghi sần)' }, cd.khung_ten || {});
     if (bg.cong_ty === 'MỘT NHÀ DESIGN & BUILD') bg.cong_ty = 'CTG WINDOWS & DOOR';
     if (/^motnha\.vn$/i.test(kt.website || '')) kt.website = 'Ctgdoors.vn';
     const khach = cd.bao_gia_khach || '';
@@ -508,7 +508,7 @@
   M.htmlBanVe = function (bo, tt) {
     tt = tt || {};
     const kt = Object.assign({
-      phu_de: 'CỬA NHÔM KÍNH · VÁCH MẶT DỰNG CAO CẤP',
+      phu_de: 'KIẾN TẠO KHÔNG GIAN · VỮNG BỀN CÙNG THỜI GIAN',
       website: 'Ctgdoors.vn',
       nguoi_ve: 'Phòng Kỹ thuật',
       nguoi_kiem: 'Quản lý Kỹ thuật',
