@@ -98,7 +98,7 @@ T('ZIP có CRC đúng (python zipfile testzip)', () => {
 
 T('Bản vẽ SX & Khung tên: mỗi bộ một trang, dịch màu nhôm tiếng Trung, khung tên tiếng Việt CTG WINDOWS & DOOR, thoát ký tự', () => {
   eq(M.dichMauNhom('闪光砂灰'), 'Xám đá (Ghi sần)', 'dịch màu nhôm tiếng Trung sang tiếng Việt');
-  ok(M.logoDataUrl().startsWith('data:image/svg+xml;utf8,') && M.logoDataUrl().includes('Ctgdoors.vn'), 'logoDataUrl tạo SVG CTG WINDOWS & DOOR');
+  ok(M.logoDataUrl().startsWith('data:image/png;base64,') && M.LOGO_CTG_DATA.length > 1000, 'logoDataUrl trả về ảnh Logo chính thức CTG WINDOWS & DOORS');
   const h = M.htmlBanVe([{ ky_hieu: 'D1', mo_ta: 'Cửa đi 2 cánh', rong: 1200, cao: 2200, so_luong: 2, cau_hinh: M.apMau({ ky_hieu: 'D1', so_luong: 2 }, M.timMau('D2Q')), anh: 'data:image/png;base64,AA', boc_tach: M.gonBocTach(R) }, { ky_hieu: '<S2>', boc_tach: null }], { don: 'FG001' });
   eq((h.match(/class="trang"/g) || []).length, 2);
   ok(h.includes('BẢN VẼ SẢN XUẤT') && h.includes('Khung') && h.includes('trên, dưới') && h.includes('Trang 2/2'));
