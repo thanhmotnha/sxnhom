@@ -324,7 +324,32 @@
         }, tuy.tre_he_nhom === undefined ? 40 : tuy.tre_he_nhom);
       },
     });
-    const pl = { list: [] }; // dải "Bản vẽ": các bộ cửa của đơn đang mở
+    const pl = {
+      list: [],
+      openPaper: function (it) {
+        const id = it && it.id !== undefined ? String(it.id) : String(it || '');
+        const b = da_luu.filter(function (x) { return String(x.ma_bo) === id; })[0];
+        if (!b) return;
+        pid = b.he_nhom || pid;
+        const p = SP.filter(function (x) { return x.id === pid; })[0];
+        if (p) {
+          const ss = JSON.parse(p.show_setting), ds = JSON.parse(p.draw_setting);
+          sm.profileSize = { frame: ss.frame, frameMullion: ss.frameMullion };
+          sm.sashOutwardOpen = !!ds.sashOutwardOpen;
+          oi.order_info.product_name = p.name;
+        }
+        oi.order_info.window_no = b.ky_hieu;
+        oi.order_info.count = b.so_luong;
+        oi.order_info.install_position = b.vi_tri || '';
+        oi.order_info.note = b.ghi_chu || '';
+        oi.order_info.guigelabel = b.kinh || '';
+        dang_kinh = b.kinh || '';
+        if (b.ban_ve) sm.openFile(b.ban_ve);
+        sm._ban = false;
+        draw.$route = { name: 'draw', query: { contract_id: b.ma_don, order_id: b.ma_bo } };
+        goc.$route = draw.$route;
+      },
+    }; // dải "Bản vẽ": các bộ cửa của đơn đang mở
     const napDsBo = function (ma_don) { pl.list = da_luu.filter(function (x) { return x.ma_don === String(ma_don || ''); }).map(function (x) { return { id: Number(x.ma_bo), window_no: x.ky_hieu, count: x.so_luong, type: 0 }; }); };
     const draw = {
       $options: { methods: { saveOrder: 1, doBarAction: 1, initActionBar: 1 } },

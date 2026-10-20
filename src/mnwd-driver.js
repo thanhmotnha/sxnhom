@@ -739,6 +739,186 @@
     const pl = rc && rc.$refs && rc.$refs.paper_list;
     return ((pl && pl.list) || []).filter((x) => x && x.id).map((x) => ({ id: x.id, ky_hieu: String(x.window_no || ''), so_luong: Number(x.count) || 1 }));
   };
+  /**
+   * Mở một bộ cửa `ma_bo` nằm trong đơn `ma_don` đang mở trên trang Thiết kế của WindoorCraft.
+   */
+  D.moBoTrongDon = async function (ma_bo, ma_don) {
+    const d = this.trangVe();
+    if (!d) return false;
+    const q0 = (d.$route && d.$route.query) || {};
+    const don = String(ma_don || q0.contract_id || '');
+    const bo = String(ma_bo || '');
+    if (!bo) return false;
+    if (String(q0.order_id || '') === bo && !d.loading) return true;
+    const rc = d.$refs && d.$refs.right_card;
+    const pl = rc && rc.$refs && rc.$refs.paper_list;
+    const it = ((pl && pl.list) || []).filter((x) => x && String(x.id) === bo)[0] || null;
+    let da_goi = false;
+    if (pl && it) {
+      const fn = pl.openPaper || pl.selectPaper || pl.changePaper || pl.changeOrder || pl.handleSelect || pl.clickPaper;
+      if (typeof fn === 'function') {
+        try { await fn.call(pl, it); da_goi = true; } catch (e) { da_goi = false; }
+      }
+    }
+    if (!da_goi && d.$router) {
+      const q_moi = Object.assign({}, q0, { contract_id: don, order_id: bo, drawType: q0.drawType || '2' });
+      try {
+        const p = d.$router.replace({ path: '/draw', query: q_moi });
+        if (p && typeof p.catch === 'function') await p.catch(() => {});
+      } catch (e) { /* bỏ qua */ }
+    }
+    const t0 = Date.now();
+    while (Date.now() - t0 < 8000) {
+      const q = (d.$route && d.$route.query) || {};
+      const dang = !!d.loading || !!(d.$store && d.$store.state && d.$store.state.global_loading);
+      if (!dang && String(q.order_id || '') === bo) {
+        await cho(100);
+        return true;
+      }
+      await cho(80);
+    }
+    return String(((d.$route && d.$route.query) || {}).order_id || '') === bo;
+  };
+  /**
+   * Đọc ngược bộ cửa đang mở trên khung vẽ của WindoorCraft thành cấu hình chuẩn của Một Nhà · Vẽ cửa.
+   * Dùng khi người dùng mở một đơn có sẵn trên WindoorCraft hoặc tự vẽ tay trên WindoorCraft rồi muốn đồng bộ về Danh sách.
+   */
+  D.docBanVeHienTai = function (cd) {
+    const cc = this.cc(), d = this.trangVe();
+    if (!cc || !cc.shapeManager || !d) return null;
+    const sm = cc.shapeManager;
+    if (sm.isEmpty || !(sm.shapem && sm.shapem.length)) return null;
+    const fr = sm.shapem[sm.shapem.length - 1];
+    const b = hop(fr);
+    if (!b) return null;
+    const rong = Math.round(b.xmax - b.xmin);
+    const cao = Math.round(b.ymax - b.ymin);
+    if (!(rong > 0 && cao > 0)) return null;
+    const oi = this.thongTinDon();
+    const info = (oi && oi.order_info) || {};
+    const q = (d.$route && d.$route.query) || {};
+    const he_id = info.product_id ? Number(info.product_id) : null;
+    const ten_he = String(info.product_name || this._tenHe(oi, he_id) || '');
+    const kinh = String(info.guigelabel || this.kinhDangChon() || '');
+    const ky_hieu = String(info.window_no || 'C1').trim();
+    const so_luong = Math.max(1, Number(info.count) || 1);
+    const vi_tri = String(info.install_position || '').trim();
+    const ghi_chu = String(info.note || '').trim();
+    const khung_3 = !!(fr.polygon && fr.polygon.type === 'door');
+    const os = (fr.avaiablePoly || fr.availablePoly || []).map((x) => hop(x)).filter(Boolean);
+    const g = fr.sashManager || {};
+    const slides = g.slides || [], folds = g.folds || [], dbs = g.doubleSashes || [], sashes = g.sashes || [];
+
+    let tren_cao = 0, tren_kieu = 'fix', tren_so = 0;
+    if (os.length >= 2) {
+      const o_duoi = os.filter((o) => Math.abs(o.ymax - b.ymax) < 80 && o.ymin > b.ymin + 120);
+      const o_tren = os.filter((o) => Math.abs(o.ymin - b.ymin) < 80 && o.ymax < b.ymax - 180);
+      if (o_duoi.length && o_tren.length) {
+        const y_max_tren = Math.max.apply(null, o_tren.map((o) => o.ymax));
+        const y_min_duoi = Math.min.apply(null, o_duoi.map((o) => o.ymin));
+        if (y_min_duoi >= y_max_tren - 5) {
+          tren_cao = Math.round(((y_max_tren + y_min_duoi) / 2) - b.ymin);
+          tren_so = o_tren.length !== o_duoi.length ? o_tren.length : 0;
+          const s_tren = sashes.filter((s) => { const sb = hop(s); return sb && ((sb.ymin + sb.ymax) / 2 - b.ymin) < tren_cao; });
+          if (s_tren.some((s) => s.hardwareManager && s.hardwareManager.openDirection === 'up')) tren_kieu = 'hat';
+        }
+      }
+    }
+
+    let loai = khung_3 ? 'cua_di' : 'cua_so';
+    let ma_mau = 'V1';
+    let mo = 'mac_dinh';
+    let chinh = { kieu: 'fix', so: 1, huong: 'doi_xung', canh: 2, xep_trai: 3, xep_phai: 0 };
+
+    if (folds.length > 0) {
+      const f0 = folds[0];
+      loai = 'cua_di';
+      const s0 = (f0.sashes || [])[0];
+      const tw = (s0 && s0.hardwareManager && s0.hardwareManager.openToward) || f0.openToward || '';
+      mo = tw === 'inward' ? 'trong' : (tw === 'outward' ? 'ngoai' : 'mac_dinh');
+      if (f0.asPush) {
+        chinh = { kieu: 'quay4', so: 1, huong: 'doi_xung', canh: 4, xep_trai: 2, xep_phai: 2 };
+        ma_mau = 'D4Q';
+      } else {
+        const xt = Number(f0.leftCount) || 3, xp = Number(f0.rightCount) || 1;
+        chinh = { kieu: 'xep', so: 1, huong: 'doi_xung', canh: xt + xp, xep_trai: xt, xep_phai: xp };
+        ma_mau = (xt + xp >= 6) ? 'DX6' : 'DX4';
+      }
+    } else if (slides.length > 0) {
+      const sl0 = slides[0];
+      const sc = (sl0.sashes && sl0.sashes.length) || 2;
+      const la_cua = !!sl0.isDoor || khung_3 || cao >= 1950 || /cua di/i.test(M.boDau ? M.boDau(ten_he) : ten_he);
+      loai = la_cua ? 'cua_di' : 'cua_so';
+      chinh = { kieu: 'lua', so: 1, huong: 'doi_xung', canh: sc, xep_trai: 3, xep_phai: 0 };
+      ma_mau = la_cua ? (sc >= 4 ? 'D4L' : 'D2L') : (sc >= 4 ? 'S4L' : 'S2L');
+    } else if (dbs.length > 0) {
+      const d0 = dbs[0];
+      const la_cua = !!d0.isDoor || khung_3 || cao >= 1950;
+      loai = la_cua ? 'cua_di' : 'cua_so';
+      const s0 = (d0.sashes || [])[0];
+      const tw = (s0 && s0.hardwareManager && s0.hardwareManager.openToward) || d0.openToward || '';
+      mo = tw === 'inward' ? 'trong' : (tw === 'outward' ? 'ngoai' : 'mac_dinh');
+      chinh = { kieu: 'quay2', so: dbs.length, huong: 'doi_xung', canh: 2, xep_trai: 3, xep_phai: 0 };
+      ma_mau = la_cua ? (tren_cao > 0 ? 'D2QT' : 'D2Q') : 'S4Q';
+    } else if (sashes.length > 0) {
+      const s_chinh = tren_cao > 0 ? sashes.filter((s) => { const sb = hop(s); return !sb || ((sb.ymin + sb.ymax) / 2 - b.ymin) >= tren_cao; }) : sashes;
+      const ds_s = s_chinh.length ? s_chinh : sashes;
+      const s0 = ds_s[0];
+      const la_cua = !!(s0 && s0.isDoor) || khung_3 || cao >= 1950;
+      loai = la_cua ? 'cua_di' : 'cua_so';
+      const dir = (s0 && s0.hardwareManager && s0.hardwareManager.openDirection) || 'left';
+      const tw = (s0 && s0.hardwareManager && s0.hardwareManager.openToward) || '';
+      mo = tw === 'inward' ? 'trong' : (tw === 'outward' ? 'ngoai' : 'mac_dinh');
+      if (dir === 'up') {
+        chinh = { kieu: 'hat', so: Math.max(1, ds_s.length), huong: 'doi_xung', canh: 2, xep_trai: 3, xep_phai: 0 };
+        ma_mau = ds_s.length >= 2 ? 'S2H' : 'S1H';
+      } else {
+        const so_c = Math.max(1, ds_s.length);
+        const huong = so_c === 1 ? (dir === 'right' ? 'phai' : 'trai') : 'doi_xung';
+        chinh = { kieu: 'quay', so: so_c, huong: huong, canh: 2, xep_trai: 3, xep_phai: 0 };
+        ma_mau = la_cua ? (tren_cao > 0 ? 'D1QT' : 'D1Q') : (so_c >= 2 ? 'S2Q' : 'S1Q');
+      }
+    } else {
+      loai = 'vach';
+      const so_v = Math.max(1, tren_cao > 0 ? os.length - 1 : os.length);
+      chinh = { kieu: 'fix', so: so_v, huong: 'doi_xung', canh: 2, xep_trai: 3, xep_phai: 0 };
+      ma_mau = so_v >= 2 ? 'V2' : 'V1';
+    }
+
+    const cau_hinh = M.chuanHoa({
+      ma_mau: ma_mau,
+      loai: loai,
+      rong: rong,
+      cao: cao,
+      kieu_so: 'phu_bi',
+      khung: khung_3 ? '3_canh' : (loai === 'cua_di' ? '4_canh' : 'tu_dong'),
+      mo: mo,
+      chinh: chinh,
+      tren: { cao: tren_cao, kieu: tren_kieu, so: tren_so },
+      he_nhom: he_id,
+      kinh: kinh,
+      ky_hieu: ky_hieu,
+      so_luong: so_luong,
+      vi_tri: vi_tri,
+      ghi_chu: ghi_chu,
+    }, cd);
+
+    return {
+      ma_don: q.contract_id ? String(q.contract_id) : '',
+      ma_bo: q.order_id ? String(q.order_id) : '',
+      ky_hieu: ky_hieu,
+      so_luong: so_luong,
+      vi_tri: vi_tri,
+      ghi_chu: ghi_chu,
+      he_nhom: he_id,
+      ten_he: ten_he,
+      kinh: kinh,
+      rong: rong,
+      cao: cao,
+      cau_hinh: cau_hinh,
+      anh: this.chupHinh() || '',
+    };
+  };
   /** Bản vẽ đang mở có phần chưa lưu không */
   D.chuaLuu = function () {
     const cc = this.cc();

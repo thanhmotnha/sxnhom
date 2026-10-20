@@ -344,4 +344,18 @@ T('Đi tiếp sau khi lưu: trang In, trang Tối ưu cắt, cảnh báo bản v
   eq([k2.dr.diaChiIn(c.ma_don), k2.dr.moIn(c.ma_don), k2.da_mo.length], ['', false, 0], 'thiếu thông tin tài khoản → không dựng địa chỉ bừa');
 });
 
+T('Đồng bộ ngược từ WindoorCraft: docBanVeHienTai & moBoTrongDon', async () => {
+  const k = dung();
+  eq(k.dr.docBanVeHienTai(), null, 'bản vẽ trống → null');
+  await k.dr.ve(keHoach(k.dr, 'D2QT', { rong: 1600, cao: 2700, mo: 'trong', he_nhom: 151076 }));
+  const a = await k.dr.luu({ thong_tin: { ky_hieu: 'D1', so_luong: 2, vi_tri: 'Phòng khách' } });
+  await k.dr.ve(keHoach(k.dr, 'S2L', { rong: 1400, cao: 1200, he_nhom: 152612 }));
+  const b = await k.dr.luu({ thong_tin: { ky_hieu: 'S1', so_luong: 4, vi_tri: 'Phòng ngủ' } });
+  const docS1 = k.dr.docBanVeHienTai();
+  eq([docS1.ma_don, docS1.ma_bo, docS1.ky_hieu, docS1.so_luong, docS1.rong, docS1.cao, docS1.cau_hinh.ma_mau, docS1.cau_hinh.chinh.kieu], [a.ma_don, b.ma_bo, 'S1', 4, 1400, 1200, 'S2L', 'lua'], 'đọc ngược bộ S1 đang mở');
+  ok(await k.dr.moBoTrongDon(a.ma_bo, a.ma_don), 'chuyển về bộ D1 trong đơn');
+  const docD1 = k.dr.docBanVeHienTai();
+  eq([docD1.ma_bo, docD1.ky_hieu, docD1.so_luong, docD1.rong, docD1.cao, docD1.cau_hinh.ma_mau, docD1.cau_hinh.tren.cao, docD1.cau_hinh.mo], [a.ma_bo, 'D1', 2, 1600, 2700, 'D2QT', 500, 'trong'], 'đọc ngược đúng bộ D1 (cửa đi 2 cánh + ô thoáng 500, mở trong)');
+});
+
 chay('điều khiển');

@@ -1,5 +1,5 @@
-/* Một Nhà · Vẽ cửa v0.4.8 — tiện ích vẽ cửa nhôm trong WindoorCraft. */
-window.__mnwd_goc = { ban: "0.4.8", chay: function () {
+/* Một Nhà · Vẽ cửa v0.4.9 — tiện ích vẽ cửa nhôm trong WindoorCraft. */
+window.__mnwd_goc = { ban: "0.4.9", chay: function () {
 // ===== src/mnwd-core.js =====
 /* Một Nhà · Vẽ cửa — LÕI TÍNH TOÁN
  * Không phụ thuộc trình duyệt: chạy được trong Node (phép thử) và trong trang WindoorCraft.
@@ -10,7 +10,7 @@ window.__mnwd_goc = { ban: "0.4.8", chay: function () {
 (function (G) {
   'use strict';
   const M = G.MNWD = G.MNWD || {};
-  M.PHIEN_BAN = '0.4.8';
+  M.PHIEN_BAN = '0.4.9';
   M.LOGO_CTG_DATA = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAANwAAAB0CAMAAADZy6wwAAABIFBMVEX///////7//v/7/v/6+/74+f73+v73+f70/f/1+//1+v71+f34+P/4+Pz3+P31+Pzz+Pz0+Pr39/739/r29/zz9/zz9/r29vzz9vrz9frz8/nw9/ru8vbr7vLk5+rY2t3M09fIyszAwsS7ub2xuL6ur7B0vO6lp6mdo6qcnZ6UmqGUlZeOk5qLjZCEi5dXmdN7gpAgnvwIjPV3eoFueIxscX9oanFdaIBaX24Xbr4AbMpTVmFGUXE8RWE2PVIHT5oEQogNO3YAO4AtMT0TMF0JMmEJLFgFMGMFK1sEKVgAMWwBKlwAKVsBKVgAKFoBKFcNJUwBJ1gBJVMAJlkAJlUWHjoDHk4AHU4CFUkOEyMGBxUDAwMBAQEBAQABAAAAAACfxoESAAA2xUlEQVR42p2dB2PaWNb3tRG9mxKqKigghFjNCAsmAlKEC6640rzL9/8W7/9cCWwnmdk8742NMQhZP51zT7slXB2tilavVyrVerXysVSp4KFUyRaL2XK5mD06wpNiupgPF/BYxr9kMZstJpPhcDRTLIdTaOVSiOfZ03w4ny/jK5UKZ/DpDF5JRqKpcDIVwTspfGUi0Xw4U8wXo/liKlUs5pOZYjKaz2eypWyxhO9sCY8l1ursMVvKZYNXsniSy5WCtn+WzWWzcXoTv+fYQfRGpcQFcJVqhaAYWqWSK5ZxZdSAUSwns+l0kdjCKf/FZDKbCWei4Xw4moqHy2GOEyQxlE8lUtFIvpzJZ/BuPhwOZ8KReDidSkUi+KUYjsZT4Ti9HC3ituRTWXZ6+sqmwqlMsljO4oV8lkD9qwdWli6d8BhMzmfI5RhY8IMOSbKXs1n/brCvHFdnUqPHjx8r9AXEI7CVICL6kE9TTBeixUKhkKZLSUYihXImlc+EU4lYUqxxNdUwTVviy/EYxIl/eaDlI/QkDLFFI+FsHlINx+OpeCQVjSdKxXC+mEgkk/loKkOI2WwZh4QZbD6bSTExliEk/Mxms3tJQRq+pIJf/fdwAnqBrpOJ1n8TzwiuXq1X8EhYpY+V0hGDOyoCr0QqeQSgQiYcThfKBdLLTDSVSmdIAMlyiec+SIZt9qxBR6tkYrFEKkzamUmAPRJJZUAUjUagnNEo6W+UBBdnzxORfJHpdDEbj0eigMKnivkyu3v57FGOSZTpWYn9ZGLJHhFbrkhCy+IKs/loKRnFDaG7Usz6qpoLdJappd8gtBIJL5etfMRdKJeYZmazR2XqcmF0IjxAHQvhGF1mLFoOcZwImfX7w9lyNdJDpXIsnorF4vFEHJQZdDAIo4gf8Vgsmsd76Ty6XpjUNAIePIMyhpMJyBmdNZUBZiqKSyU5Ur9JMrnhQtEN0sUMdckik1Y2U2TqWsYdicaTiUQ2k2Cv5fZqWaQfe7VkdCS50lHpKPfxCHci6HX0p2AX0rAC6Ca4ReVoPBZNlnI8JzZN2+oPJqvl6ex+qPNhLhoBFlGkYtFSDDoXpT8PXtDhUzkILh+PpiLRRJgUOFyMZog0BWODOxFNJqGquNRknpkN0jEYHHAkk6k8xJNjKgypkPLmcslksZjI0LuJDD6Z3eswHvL0nGPaWCHFrNePoJGwjvRdykEby0VS63KxQDcYtxTXE4WJyKdydZ7jJdOxuoPxYnl+cnYyW450XlRDsKIQWhQtlgNnlDQxEY3mE7FEnAihjuh5KdjPYh7GJ8OUFphQXLxKypmHiBJQy2SS9cVsPlmEQkZ9KbKLh4AAFSXUst9JmdFhPAcjFM1kk1y1VmWeoEJeoAjRffwIPPCynlckzc+kYUvSARxULBfjOKltmmZvPHt+mC/vLy/PTgD3QdL4eozPJmIxklWCpJdIJUiCqVgESDHS5xhrqWi5DOZwJByBEIsZ8hMAzOfpgqPRLDxFPEuk4IKfYHA5JjAyJyApJv1elgtEBeDc3k0kE6TJCYKrwVYCjZwAtBV6CT6CJG/AOnWRAeL2knmvlnlOaLZtEx3t+f78YT4ZTh7OzgmOD3F5riFyoVIskYilkvFInI/EIiXoapw0GcoYi5B2QnHDMXS6BIDhTMJRdMVYnFiJDo4gCssCB5livyWBQJaVjCH6FbMymWwmCeBo8oj1yWwmMJvJJMFlkmjRTJ7zfdzHaq1y5HMdZXMfydVlYTerRTKXsJzU66KJUKgOGyLpx3ZvMFlAYrPJ0Orr3eeT0xMyKNV6SG07ZoOL59DFEokEbwh8HMYDgoQA0QTILM+rQozsDgwL8+swnzCqsXw+TVYrk48yOPYWBAiZ5bLRbIksBtyHr4Vl4k0kE3GmqEDKJRPUQTPkEbOICBJJnIGrosNRq1XJx8HbHX0kMX7MkXcrF46y7F4V0zDzMVHkRNJGa7xYLZen46HV01XFHMx9OL6c59Tup75jCBzTzHhMauCqk5FyLpLnJZvnDYerx2L4SoUBA7eBzkjWJgaFTyRgW6Lok6loHj6Z8DIkkoTf1XJJeprIMptSzJD9yLPjAJfIkSUKjAldOL0aTXAUmfj9rrIPU0iSZC6LxQoEx/ShmClHeS6iGbbdG85Wq+fTbwPL0sxjU+Y0Bge1DJVTvND68w8fLwHVR+eEzPgcx1USvGTxmboaT8ZifCyez0cSCWh5CrcgGYWjg4MEZiaSj0URy2SgVYjdopkk/HmyTFYGHREuIBNNkM5li4lkDnBJdD48LSZxFPVL9EcEVMliBg62mORqAKoGbJUjeEbYE7Ip1N/KFXL7OPKokuFCZPj7/fHzanUyHvc6bUWt2ZvdVtQHpycnrM+VExGh9cefwLPMZo2DhFpdMRSRXMMw+FwoFovEuGgsxEmxWJksS5Q8YjwwM4loOJZAp0PXBhrigCRMc5ZAsqShiG3RxYqpbAKhKImpVDqCkY1GESeF4e9gYpOZBNwdIjvcC+hEucgFOlllIvOFdlQofSyWjwosvswgCoQNqTVNi2zIajUbW4OWokFFi+Jot92JtrWHq5R8OMLr27rIJdRRi0uImmeIuSqUL1euJ0KiYkk883YQbSJPNjQMgxKL5QEKKxNBH0xmMghwMuUM82GI5qjFybNkor4Y8QQHwWhG4CpJrDgumiyTnyxS/A66PFep7GVXqSG0rBFdoXhUKByVy2EYkky1wIVFTbd6AyIbDvu6YRtt+5irCYq23u3hyImX4fw6DI5Jz2kmOb6eC+meobURzIwaHH6PqGtHC2Vi4ThCtDx5iAR8YpngmGaGYVwTUdgKpA9R8q6IAhCJkxsEHMUyuN+I5vAyZJWBuKKUbEDYEYTm5DkokENYmw9DckxefjtiwTMFl0CDplfLlRBXUPTjXn+8Wi3G1nHPMISmt93tbE03e7LjrguOLznAiVpI6QZwDK+tRrhYY72zHc8ZybajWxrHc22bgyaWEKPxvO/10DfRA8tRCsuiccqJ4mRg4FgBmIKU0f0gukSyFIVNgcWEsU8gMiBkGE8K3uCA4+UUbks+VWQuhcGVGB0J7KPfjsiLF8rFcLnGo6fBW/eHi/XzeNiz9GbbnXqe7G49BxHlYmhqHe6glpzjckLnz9f2x6eeY4smxIvmxaaObrTaLa1piHwiFoUVlaRYMhFKxIR2C32uVESCFEXHQ+RCyROuGfYT0Silgkx2AMNXmFgzURa74osCNiSNML04EEkVMrMovU5q+ZHirwCKLAm+yFJWqukQB3U0u8PpajXuDzpt0zZHU8fbbR2z26NX18dtrfVqLTlve9zpfvrzHV7fORZU2J2ta7X1p7Vs7nauUEdolimVeVmOlPl6IiIabQpJE/EwDAz0Mkq5QwThGcI42Bdyf+hDGcQCZGKiIIenII1FegQRU+BGtgVpY5ICqVTY5+Y+HlXIijC5UdCMnwVCQxwiGYYNlwYLAhdg6rq72e2meNq3yLAsF6erYaelce3Bc+AKPAho2vn0qpjMcnZM1VhDkXcmJ68dznla23UuD1WMkFpyx+a/aggNoqUI2c8UZUHobwg8o9lwGGEpyx0gxjDsId7MZONJsqFJJMKwmmDxpYRkMUIRVB6KCeNKr+Q51sso2vIBUVQoQGg8JzUNyxpOZuNBv6cX5Olmu9uYjuv0B0T2eH4+v5+vjq12i+BO93Db/65d1+x82sOhEZ5tGiN56omSYyicaWpSO86LZiOSi0myKyMIryMmzcQpaEMwSnws+ytGSSQRyq9w4XBj7NU8/ECEPDziuzCBwaIkUojXqZuFyU6i08FXFlMc08ojRnjEWq3ChRpKsz0YTiYgM9X2xnNZtxn14eZmyyWR3d09PM5Xg2Od1NKHMzh3t31B5zJlrfXvPwI21j51TZWPF6yNJzYsOcKZU0eoS3wCflGM8YIiIq2UYqEMF6fkATaU8KCHqTwF1pRFhMl5sctPsZwjDHePvCmf8lPBFMUElOlT/BuPsIAcEQrTx6Mj//FjtRLmikrLtAfj8RDdzN5O9emWGYS11x6fLu/PTk7O71iD5Aa23iS4k9PZctjkbLi9l+3O4fimybTzDV7HUEXJwHuWO3WObU074iU+Fg2FaqH2bq1ygieJvFRFz4sjsI6R7JiJZxaFUj/0PMgrw4SHqBRGA0Y1VYQdIa8QDTOPiQIOBfiUDyPp4lhA8pHJ7ugIEZaoadZwMBx2u3rbkKib7Xbbzcbxnpz+7Ork7Ozy8vLm7vH29vHx3IdrB3BS4WkHwe1eNp4hS5re/QlPb9jemjqm19RsQzPkWIjn4ACdqdMcHYuaaXMcrAQ5ujysBBLHMDKsJMtziQgvFyFVOHtYy7CfI0GoEaT6UUor4qlMGWYYtpQOI8lV9h4AWZykaL3eoD+wEF6YuBAmM1eDN9DctdObPVyydgW6x/dwp8uhDIf2svPb+niqqeZPeJbenkK2dFrB7XCugzKFMzqWOM6BLKWt48pcJEfpbSIfQ4IMa5kkTWWaB9HA3mfgQVCHopohkUN+KMagjyGjgKeDTiI7RuWBKhxhjriYL6jVqnyn3+p0LNv2NqMRE9mTY7uO3jru9zqm0Z/dPz8/X14R3N3j3e0PcFItgHuhnge7qjuO9emPtw2W07RJGV5erNbGW+8kcyrZZkOUhJEprTXVdUcfeR7uOc7EBoVDV0rAR6TxJI5iG4kPyRILPsEB9wFLCgeOyAtRV5QFc2Qp4Q+Se7hKoxGCStbVruNt3Paars5zHbWt2nB0w8nzU7dt9mer8+9fviwvb9Cur2/O3vc5ufYqOZ+vyyvAe8f3qWWsNz0nOHCqto84TlYUVWpJbkuNcU1HVBF5JiKkiKR+FERCLRGuJOO5SILUEHQlmNRoPANfjy4KwkSKFeUQoMVjrE/il3CKY4VKlEQ4WR09ud7h4hytoCoqyj/j2cNyfjsxDaP/5cvnz599uCt8E1z7FU5/A+fzPcErmJ79A57jtsTulkzPy1p0xGSO6/X4ttQUVEd0FI5rG3yeuhV8XCqSKMGkxkLIH1KoSKXCCXKDcBcJGNQMZFXOsFobbkGKgoA8grqEX0PED+bn6lnZdreHy3JHU9vQO1oHIrtfPZxdoELima7Z/fcfn78A7urh5gqC8yXXOhiUH+CCc3k7xzBbb/A+2U1v3YBLZG+7Ei/YlnIsovvtWtJOVHocn6D0FSlDIRXjylQs1JpCqByS2jxqlHCG6FCkj+SxEXciYoslylTji7FCTJRVpXIEhwDlqME57FbDEDx5jinKegeR47fZPVn+s/nz/cO4Y209XCJJbnV9d3tzi6/zd3AjPf0jHDMdL7bS2zqveJ9sxd2t/UO3O09w1s6RaLuGK1nruia5Oy1dQTwdD5XQc8hdlOKxRh1VCl7p8SXUrKk+AWBy9ck41aEosskx54HRBzKrlFyU8ikWfn0E3Hb78oJoWFA129TQy75dXp2hnd+vVvOvf/356UNruz7APd493N3dvjEocOKroSpt//Oj4GA5AAETsna7gXYCzt7fg+12am0h3bWEkHPbUlyAeyIXEwVeEOKpEt/atMUSLj4S5RtIHZiFiSVJaeHqobFxMjPAoMQwQeVuygvj5EpwEyJ7OKYljqmhyDr+dv7wcPHt28n8+fnh4stnCqQ+Cb3dbg9388ic+ONbyQFOUnY/wxHBf0mE7vFowPA+2bLNIpkDPxkv0Xmyp3pTbXEcrMu0Jbb1UKKGUObF/hdqgChSaLFWPY6sJ4kcj0JH1IXhEyBdOEaSX54ib6RFZEypepHPJTlycAxuu7HRycYnS3Syb9/Obu4vvzMwin7//NQwcWcPcI9v/ZxvUP4eji5/uzvmFIdJ75OtPb2qL5lV6MzOG3mcuB25rqNpTdlxXFdDeSsmxZoNKp5leUUM6ygsUSE7FqtSXakezZfKCSQYKJclkO5SxaKUKJVzFDcnY+V8koVfFc7brQ23szgD2bdvF5cPl4HEmA/24V4Ofe6K4O4OcMb/hGMUa88UdcKzHdbh3gqP/T7V/OcwmOZOdSQ+VK8jtQ0lwRSP8lRsokJFMeZIXDVWt7hYtVxOSGIkE+NiuXwJwoLTSJVhTPOpEoVxlM8xOE8cDVbfLi7O7/YiOwT2DK632/e55dXdLYu/Ajjnt+CYbbQc3ESPRaBbwnt5Y3tYF3QVRXbs2HonAAXfqhgp8lRCS3G8itJgFNFarDUyUa/wXJHjQhxDbtdjVKLhKbLmKKhhlcUoC7/qiOen4rG1hMzegB2SFoLrr2HxPvl+Dubk7v8C9+I3dv1MTCyCWb99b3+IrcO88FtPFCTbbrY3NseLbSlWamjuxh5J9VarGeOEliZLlt1oqmK71RJ5ZBQQXqwuxfMhXonx0QRGiGL5BHfE+py7e1J7kNzyy59//sjmw1keAv0AjrEd4Kb/DOeHkj+0tdHhZATjv7wXTqgribrXtEnYCQS5MrLakSlbLsoAKFfwXHfraW3teGemDXRXmRMaoqscCXKyIootSayXauVquRbjKIWrUp9r2oPVxerzz2xv4f7yIxTA7a1lkzsmV3D6azif7GWz2aw369f21PQ1St5u1z83Ge+YjuN4SCFczpmKHG+51Kbe1Nu6jt1WRVGyyL+0VG+NdNNz3fUUuorPTREMc34TyKDUczUPYd7xcHWx/PwzW2BQ1tMWwf3Jwq+HN3Auwf1ScqxPrV1damqowlumhS+TmqGhbymKqCCz/bnp7XZb1zS9rZttanhio8xh46FJ8aEtc/HQsT0yC6qu43i8bhi6abT9o/V20HSCq0TEzc5TOsPlO7hDwPTnH8yg7N7AIUL5CU750YlTxDM1VK2pGp2+/aYdHx9baH2j7bn0y48NUjumL/8ZHo/pM/RBx9m8vEhcA7UCSWtqRqfL3jh8zDk8oUZ+7mNEXO8sWQfc8+ef2QK4ly3B/eXDXd08HFIem6nlT+EXxOaZKjLerjVAXj9532az6XQCl9af/F/abNg1N1stFBUVvdcd/OK87xpzBREBdVPFGN+/hXsvuVpv999OAHd2dUVwb6ylD/cucMYzW2yZ3cFkhtEFtGXQVof21NH048Xyefl7jT7S11xU0QSlhZEmdt5fHXd4wlFJNg7JSUpv/PCPcC8M7g9fLa9fraXtJ6vv4ba7rSlpXYx1rZZzsJ/O5+fz+fyUHub3aIvFYtbTtcEM752fs5f/uZ3PofrN5saz1TY77/0lasF/+1GcdkGjPPUPygvgzPHD2f3fqSXgdu/grm/ufsjE38BBJZ80xN+4AmBRpewBDQ94+vB4H7SZZcqDxf38jl5H1PNAPylofUBsd3doj367ny+nHdWzJa03XGAM7XR+w1pwFPuofyJqd/enK4ujLJxTd4DrY/j3zof742c4c8uspQ9Henm9T3kOyWrhjeQ8td2brnC77w/XGVzxLV3oHk4B3P39A71zu4e5fWRP4UmhHsEH7x8h6lVf1V2UwCcrkNFBN6hVBXCUglF7fAzOP1+NTahllcHJsjW5O3n8lVYGcE4AtyI4Mphv1RIDIQZ37GegKO7JsmYtlie+UN4KgCB8uNvbAxxex3X5eOzibh8ZHPvGAx3+fLoaq4IgGv3FPYqLSJepHoDr8O8ESG8YGz5MRy+WUHoaNm5w2h7u/vM+nvzjn+DotNe3Z/vA+Y7B6empLznACZoFseEP+pnfHV2CD8du7f3j7fX8OoAD3iORsX8+2uMe95oe6WY8L1azlhQSdWt1fkLVRXZ/r5gK+THF9TX7+D1TYRxuoQJSo3QOqaIkW7P5+b2fBvwCzlrbnXdwyGaXAx0Db4eBkNrmAGcMVufEduvr1y18xy0VzHzxQTA3l+eAMxR7D3fnHx1w0Tfy/etrpiLEtlj15ILYtqCSN5e+xG5uryE/HHL3QEbgmqmlDwelVIQaJOfDtWR7Nj998FOcT7+AY+HXvxncHbFh8gkk17RhUAK4wr524KpdXAPJ7fGOkV35zuPB10hSTnSXK5JcAAdrcnN3dfWm29wyTfNV7+5+eboaKUJI6z7dz++D891AsMH7Dzevyo+T3Z9CKdVQjfwcg+tIg9n5+eWfbGDmV3AsKwjgGNstyumm1voR7mW3aXeny9N7ZrpI1W6okHv93q6fn8MI9X3JwWCyV8598/DAxAeTwHwEa6enz7OO3FA6sFEQ8w3dGr+zXc/9I5j1DzwNRbpWE+Mrvloa8IxSb3Y+v2Bo72txf+5dwQHuBmzX98/3qyFG/bm2FcBV1+QDNhhUPl6dB2kRZEKXgnLMnCq6foODfV4+P8OJq/bqeUHPn58h0mumbqSQYFv63p0ZE+pCLVXRh6vTZ3RXX3JkfM7Pzv3z7n23/wxja6prqwc4S+mengGOsf0S7mUPR8MFdEZIrgfF1vZwFZLc9kWR+guS2wMTAOnX+SnCi9kMMRe11/CoY8D/zF7bnBSCpEfKu2AR2iHuaokVvbe4gwrfXTNthc6fsvP+Iu4a99i41MGgmGbn+WR+4bP9Eu4/Adzy7PJuiRsNyQGu+grnS27bbI9Xp/fMEzO82/Pl82TQOz7uW37rB61n69rI6rPf8XK3M16e3zBTcQuLMOr2X4/s91xRMnFedE6/D19ezYE2HfQsOzjktfU6anOKvk/hF5Oca2OW0/0/wf3Xh/treen74APc4K3kPIyWsxv8sGebryZ9jKS0keYokiTLyHWoqU3UDYS20ZRVTVPwsqyOoc03zBsjvhiaLC1S8ZbaVPS1bPRWQVTCuvz8dDW1MHKED+Ogpqb6p1Vk+iXPiR5JrurDOQzu+9/BIeWhrODff/z72+rxLVztHRyyaNmBG0BE8RiY9Tkqmoqo68IIZVHH9Q5tPZJjAqYD4Bm+3bbYHbOuSoYCcMd6w/VGvIBPrLfrzUYzhquT+SWNw1AD2xjVBiGCcgqn0ilQkUDjRmvkuIUqpru4mKrBypa7kd5dnjz/Au5PH87cMGv55XT5GKAB7thgcOevcCMOhul5/rhvuMqBKqr4A0808PMu39tMbYWz978ppHbnfiR1MyfJiTu3mc7ZqJY59tNU687uri/37eYcUbQkZUKZaqPxL5MZaQHDOY2CPt14phDKETRTS+QRbrv/Cie/Y2NwlmehLPdtdXe5j3tpZPVHuO1abfepx935sRapV1tW8MaWil1bKmwfGpVIDPeFXtqupyJyrtU5uUAY4/nJcmxLG43LsXoXxzWbNmKT20sSG+nkOYIxsSZkUfLCAR4LHqg8ASKaf1fO8S3L8sMvBjdgcPLfwNme3f/01wr37PENXC+Ao0k2GrICOHDq9ve3fjB5e7qESYRObV9+HiNhBZbpaOcXxXpik8E97OFGbmvaVOrxMiYDoIApmvADt+QCiO70ftYVuWoGYyBS0/U227UzGskSOqeUi/GhaqpITOhz1Qbvw61Onr8e4D69h0M1yux//ev04fJmz/bMJNc4wMlIeXcbwxwvT31fxQTXl6XN31cyt0Fpdvti+HCEhssnOAcfXAuxPNUgk3yzM3k+9c0J/Byq90pL5yr5OhvDwd/F6Gyd/pD7r0atUa1FgLTlMKDaCE3xYmdIcJ9+gAsyoE+CuTatL3+dP1w+/BPcy7rdmz3OKYii3nP6POkr3PRlu/sf7SC5BxYNM7V00uttk8OcRKqfczac5+kVSwZub+ePs37b29lcqMqrG0tDk7kPvMp++k1ruS8wKLVG4QD35ZMs/wz35x+yYENyBHfz8L7PNRB++XAKSc4xRvNLFiBSMnC+HDote/3y8rtwZzg/QmHYeUguZDWPhDomBVAbWc+n82s4CgpfTlcT04ZS25iapr6g+GWZrPJElbBjG6Uheu6RWtaSIoaJXX28h5Pf9LkgtRs0LWEPd+hz59Tn3ktuLY2Gz+csI6WQ+fy573i732jbna+WZzd+iA+4scOLynpt8qKEJjj91cn9PgNawJbqNNqwxniz2+n3qO09OD2l7/YUalmpRHABezjysrL8ju3PPz6PVbsWwN3tQw+qoZDkzACuWVtvNQFe7oyiPnS6OVI2DBtvt78D1z2oJf7CLXMFIW/zAtXrwMZ6hguTcH/rJ00sKW9v2ViD3rTHz7PFguo0pwtq/jMUXEZco44A7J/hvnz+a6i4kmH5cIfsIpAczXFms/YKm60sIJM72afR8+Vk5P6GUhKcXVN8tbyjBJc5ccEQUZG2TRqAPZ4OERqwxPwOcAtbDdGUnu1WaR6PV5RX+KnBvf8MecRy7EJyjYiEOzQC3Omv4D5/v/z8eag4YmBQyGCx+4syw9A3KA/BTNnRVhKaQ/LE6HS3pFsTZ7P7DTYco3OKr5bI+25IcoDTe+zGwA96us3gWHp4hwRoJIcEjwwVHOCY5UHk4KG28zlz8ufny/GI1hVEJGivi1PPnv/awx3Gd75cXFwQnLGHIx9KIRCrfr2DQ5mhWVBZdEtJ5zVFSI738ltwL67mw1ESesNiS11c73xfj4hVAwJJjuBuAHcsFrjRC+ZLCBokR+nurV8Mo3SM0THJVX24qfMK98mHYyp58f0HuKCB7uytK7hndUsj1CIfDtGh9kdW4djdbX8LbteTqM/d+Dk7wRmsVMjgXry2zWKDW5aoAs5VPygYvZGwCEybLO/v/cydRZ1XezjnFe54vCQ4QpNFBvb5z89fL777cGoAd3X5SvcO7oGV9sxXuCsGZ7sv29+ylpag+pJ7hat6/iARHtymD3d3gEO9dDeVQ420pEyWcyon4XZeBQ2+EFpjUJ8Ly7A7rgO4B4KT5E/BfNDP38F2gGMG5fJNI7hG4QBncNPdqPAK59tzb/d7cJhp2vP7HDWylnrtCa8jdNsZo/VBLWkCjC857UXnGjWuCcmdY14Ma/5dJ4+xhwspkNzG9OFE+dPBSjKxBXA90RwQHNLwszdwonCAa6NuqTTUAI5iKDIoMOcvv6OWG5llBT4b63MG+tzOlac7V3HXljMM+hxJheBQjzT4GhUCkOMCCdWvPds7OBW2dtqdPJwC7tPBBXzxxfYqOcCdUTXk7OzsACcpgDu7OPn2MJSRvmCMd+jDUcqFKMl2f8+iIIQWzb3kmFoOHHkDeXKyzWMYT4crID9HUR25gp5Sa73Q1XOQ6YN/UefnLGm4plTeh0OYSVUGV7cmD+cPn19dwNfv3xncxVu1PMNcqbM9H9Ut5WOEXz4cZqfvWqI9YHcYwe3l+fxy0TXWv6OXSHp06Sc4DKw1W4qoyt5adiwGxxwsvdtpOnAfgCNTcx+M69yR2KgsdnvjwzVYwdnVOrOH+QHuj8/fv3/9Ac704dD2fATnENw3gqNpwC9NbfR87nduki1iS339G54OFr/tw10eDIopePsBo+1Gsin88stp9O7YxsQIMV2tcS17MBkH7fSBOQt0PiSz4y7gBM4iuO7s4f4mKFd++uvi60+Se4UL8C4AJ6kHOJ1rQ73Vwezmem+SyVxKwm/EKOhz5r7Pkadjfq7gseSWDWMKo/4zWUs22jA/vZ/03A2cdLFUKRiH8eZO4M7x96/PaSCE4GyC6y8eni99uE9/fA/YfoK7eG0E15VoFdZecvp2t0ZB9oH1b5aWnS76mrje/m+4ncciFPi5y5u9K2g87ecfvdicjerF4v7RN1WXZ88D1VSweAgLV0oiykKigPhanQAu8HbMiQdwU63/vIf7BP/2/Vdwf/118a4tB5ZYOcC1eQ/5nA2XcgI6KvOT0Rtrymb3RnTb7a9Q4aZbQYRytYfTpc3Ij94QeWJhnm+G7ygjuoJKdKQ0LW/HqhV7TRUmTCticDRdEl+nezhMXLVbFuDOAPcJbL8J9wA/VzvASazMgDEQBkfRJyVHqz4mqbHJUKyEst1PcvjJoHRk4+Dn6K4MbMHrhNiMO5y1JiHdOH288yt7VPsaNLG0Cn1OYan41pVCQmuyPJ2T2NDpcFtdZlBQwBQxhHj5zArOmEjz/wXHpgFvRL2/YJLzC8eL51lX5keb3d6qTKceq57sJegnRJSZqUE+R2N6zFqi9LheU2VpOxWnmt1FheX2huk7DfwsOhgZqVXaVHzaYqJNmFdseLy57+muoZZ+n2Nwx8/nzxdMJ9/CfQ/gmr+A+/YQVL9e4XZrTkEcd8ICdKr4P8+Xsy4W2x0jUnma6pipynHG+jC6vFdR9DlpH34FKc/Q+OBtg2lhU2k9bSLKmPvVZtKJxfOiJ0sFyZ9khRg5z7VH4+UZSS4wKOQKBB5wkoYMGsWvPxjb38J9ewd35cNZgVqyqffudNrHNV7f3gXDw+f3p4OeZjqeJgmFRkEUxZrcHrGyLLss2x8aAlzXzwoe9nCY1wRTQrmm5071iomxORoruWKVBoyULAZdDdOXacaJjtNivRhu6xxugMwlJGcEktvJzeHz2fN3Hw1wX9+ay1e47xffX+G+XwKuGsBdDWWs5WGCsGYYRLsPxhmvr88ulxMswjAN0x8qwCwio4uFnoY52tjeMcHRXG7Fhzs48WO7ALit5W48ycDQO6f1cN47f34PDZLPb1eT4THWKnR0vcvmJTWhltfk5q5YVuDDYc6xgLDp7Pnr38P1EKEwuEN7hbsA3OVQYXDbF48qjM8+3e3tFY1fPS7nPwzGYHbMeNodFaS9ScH0dD1Qy+uHhyBCYZNZbE+UWy3bk0xUMFiq6J/5+vzk4eFstj8dfSNpoSFWFh69wrkcffL/BvedwdUY3DfAaTTfFhF4U+kuaLQNTun22h+0QKz9GEyvCQIlaBWGGkyBOcHt2jRHog9Hw4pBhCKR2+Sx4qYjm7K8bjfNyf0p3bT74K5RoHvJlD846y1l4xRBM4Oyh5vyxju4Lwe6vbUM4N61S8uRigc4NpsB9XS+1hys5s9sJG2fPJLxZnNt/IZx1TNMF7MQ1LAalhyLYSyH4FiOfxPkc1Ov2WoiputIsm4IcsimSj2bCXEXJNwUKJ3QXBv/vKSPLCtgfo7gKkgtvIaFws7y6+e/hQv63E9wGdbnvrHwS4PdbnKNpABviiHQx0PyyC6YbLw/AYFdGLkqgy3c2r4gZ8aiDepzLK6/ufEjFEmayor7tDPstoWlaP9S+oHCs7j8Xbu+fWQxJb3OkrsgcI4osOASVa2WX34B9/2f4dK+QaFMnJN2/8Hcj2ItJHWwMuYxkJkfqdOsi8MVBWNQgKPS1pYseYjglmd+AYMlq0aVrxscFvl4suUo06lQR5jC7trd7Q9sDCeAI9lfH/pcVIbWqxhv/ke4X6nlxR7ugmXiH0SvzWEN38dqWunNlid+7shmUMAMXN/cvL0YqqwCbgQv9rJr8VWe/ByDo4vzayhHWqftwkLZsumst22u0TT7U/IHlz+0K5/OtyU+eACXUEjre6ya/k+S+wnu6wGOZeJY/F3ny+VKrVyKFDRMjjo58+Hu2IyZ2+urt9cSwOlMcjZXS9dY+OVX1vxMHKqqSSpMpqm4uiLXYzlL0PuT1cn5T3CB5FgeGfTGZaCWlFIYfw/3/aCWn32ot3C5AO5+2AxVMCWchsgwHGq7FOieEAcby3p8C8fqAAyuKlD09OKJoaTc9OHIXJJaHhvpjitxZE5bkoMJ6UcFjNNxOlasn5+c/YRGgrs9wMHMBGpJcGIL3v134L5+Pbz19QK2fD8+dz800lxX42mom2KPJ6c3WOAy2PxDZrvfwqH/M7jGh5bHlvR4bYGp5ZXfR1mfC3mtI1lB3mNh4ZvNVdKJuobSSd+arU58PCoJXb9vQXkngBOiCmpPkvk3cN99OEV/B+e3C8uGKzADOB014LV7GFec6lhhgrmD/vRKst/XAV4wjwlwOmoctEgeMeRUYvmcfyce7304x976EffUNPhGIyYe65j+a3dx3itaPHs+v923x2B63L4/+rGlEEF9yJD6P8F9fwdn/goOksPI2QEu3WtpGxoeZtHiFLO2u7TuevWMWZe0C8D7NoMTb3ysFjFcv2XhlzGmiZvsUExxhFgVFfsjTClfMjkdJemEK2A8DGuBbEzAxWwammT083mD9szgQhq6rGRN7k+e92yfv/4kOVc0+z/B9ZkT38Nh4wksMxr5VdiXF1OPqGan0x+Og4nAbxvClef1wJIidYxad6k+qSnd8fr1gDXO12EjiSQ9N+0+iVhH58/lhJLa3S7Wer+e+Pn59cTBCSjlEZLyFpGdDbj7v4UbKCNfcm/Zvn5/V5TVQ0VR5HnVX1b28jJtJLCnTxP7U3QxX8Z6Mwlm/7zliqFSNlnjaWB87R63rMM8nG5PQ5WZO6ph9HDqIlHfebW6IDrOli3zq0ktbDrQ7Xb982KK+GB/7v3JaX0+JNd8wTwJe3b3A9z3H+H6P8B9ARxmDmhWILkCZ2xcu+2vaKFxT74GWTYVFWsCHNs4NN1dP9HiCPRQvnaUrHCS4y+FcfX9IViFRQPsXazpwCYALeYvNM1z6hqtA1prGG2Ni0obB7Lzmg727fBXXHjm4e8IgKOypSEdAw7Tt9/Cff2fcP3jprKHwyhPYYSlOBh791gNfetwlYaqbjzHwaYUxVojaILg7FOBzodquMQLrJZAq+dFwT+EbwYT3D0hVohQGEOzpjc7o7V3i6VKNcxpIpepCWhHnLhfljpK+6fAoGqdYyWUndEcze5Oby6+f3mjlgdnQH2Owf359Qc4NoHbmvv7oXDKVOA6bq8jokCA4R1ViQnBFI1NHTsHVtkfrWIUmxUZthszGcIc5LZf2ERaTsU62umqSJkcZXm20QinayGTwSNF4Fyi3CiJGjb+KFWEerLMltFXqF+yxZuoc4Rp68hiMR2JBHC6isUB8B33ywfG9/UNnQ/n0Jg4Xv9yaK9w58HgI43Oy5pscrw2lVsox9kjgtjuRmo1T7urUCsFk4bg3Di+4q0NK1iaRWt+NA5bA1VCosXm3uwkLhYu86I/j/PFk5kt9nQuV8b+f0fYbSgeEyVF6T75y/H+S9N1ZES3tHfWUUH04V6w0HCyXM1PLs4elsub71+I4Z219MfEv7yF+7KHGwSS4wuJZB2CCKHITYXuUD1QFYf7UMC2ILJpY7URLT9yevaxrBlpabrzL4sizA3W3MDCYN+jaoQT/0NLec2PR7U0J22DxfV07PbF4hqFMnYqo92FQtJ6u18ayzZGYB2yVjqqHFU4hxMEf8Eq5gSwvUAQMt3dP/r66RP6yap1xOC+/AruYQ+XS/JSW6hBlWrZSDXdcBE7bdbtdOHDB07S/FrOeqoHU0WwNI48nL9Uy5UEUY3z1WI1EQmVGhUVSaoaavB82/W2bxcvrwXaEapWypdKuIHToGIIqCbXWtM0G8CXIjxfzAuAS07phmDhTRc7DWG3snO/Vn7xlfU/IHz//GXcNEO/hGP7oezHxGt8NCJgGZEoVOv0wEv6ZueoAl/DrDWUV11cxRR1IrFRFzAAExLltk3ET+7GFGC2OWxjkI2IkixgPhQnqahoSUozGEkBhDsyLU3KYs5TqSRKopjkNaqEYokZK0rjg4gbNuaHkiApEnZZIT/n+euoW9iqAKuKwPdIC1cxHkB8JLzPX7pil8P0qC9ffoAz2Bzn+2CbHnnEF2Lwdk05W6qqMidZHXdrdVTBsHSoj9dxYOm63aauiolGLaTqHRM79zx5HVPj5JbMFTB38kOzrenNRon2U6gWyHEcJrK4HWyco6sC2ARF1dSWku5gaNLTe/gz0P1WR9Vatq1xYlvrabZKriA8DWqj67WtNA1sqzGes3W5FxeXl9DPL18/f2kVjBFinh/63Nd/H5a7kFqGMJ2SL4UkTH/lP8oTrdTojGVXG3fspjXEfNLjQWvkdKk01MMSgZDaGaCq07G0Xn8oS8q4oyJGaRnqaDrF8ohGtVHhdHswHWvuiMpjDjb4w0DOsCs1Kg0cOZ1iIjMWftkdnLDf9RSVnoytnthQLZyiPxpBLRtSm217smWbTXhmU8f2SRMUlmiwAxMQL8++fOkI5g7TGLHlxr//egPXxyIyfxE8LXdJf2jZkWJWaE+8pDbYYFXRGAsd+quug/kbA1TyFuijw9V4OMHwmix2JushNv7stTvDp85xdzOwexPMqR3iVW/QgrOTFLv/1BlPzTbder1tL2YI5Z46Qq3ZfZoOh6tFR5q63dV4gJN2FH2AU49XA0Xsr8fWZDwigyI0+Ai27tgvl11jZxLD7tJWqlhYfYaJbJg5jiDYwfpBz0Co3+38mxF+heQ8q+lv00OrsDCPlKsd1XNSF5t/YG5EqzOzRK676Ezt4cOqP3Vnfb0znGE4cbDua9JwjSVm6vipPbWe+qgsjo3OouP0VsOW3lWKjaRoy/pgqg6nNo1CtUWtP0NI1ZpiVlJ3NlHaWgejVCiyD1Vdw6dMczhr653xoimMVy2z159OCQ6tymdlth8PK91jvaLSpM0QZ7SM6gy1nPVYb6OMgwnMbU3VoLoABOG/XVPZr+WBQWkIR7SviqCtLWk2WHS0575S66+0tTseD1Yda0FwC6yYlafjlj0bYxdCVQN1ZzYUZsNFu/ekGe3J+rjVkZINrtfm2q3JatbpuFMNtlXtzQbYeqO76kBaHaWIUuuiYw8WLYWXjMm47eJXqTWb9ITuetrrYOyHSnswVGgVviJbXrBke+MaJqZGD8i8wP1hIpVu7Lz2uq2YbT6EsbBWG0s1LewIZSGf28PlYgWsgC2J6mTcWsjTfm/WUbBap7XzhhNpNpEX/TaDq4rjSduZDUwxJLcWQ701ntDx6IM9WcUR60lLxpAoLIWFpE+x+hTf803Ataqqteh0Oou+HILK4P4NZ5jQGjLG0x6Wl07GkyfERy1rsnrq474LfriHL7LdWGDkBavvX1xDbrbNzmB8usLyCEPDNJ6uretqA5EGlr/iPdNbT21/iRmzlor9ofGx3qiLx4vJuEtFYLWhWIvWf6bDSau/Gi4sGWoJw9FZDO3jyRhWU+1g8YbYX4ynyngyO8Ya22O703uatGlEyuk+dftPwyermaZ4E3BtSe+tOtPOqtOUVH2wwP1ftVRaKjLRRtSdcS8KDWxm1Bqueibni81vIviSDcX09ubTbcqK0cOGL6uxruxGFmxR30QVkWbtY6B6Y2B+KgzK6hQbnFH4JaURNTR4LC9bd90+lnFoHFZQtHbOYGziMlaWBDitpYzXXfq9rzWpCzXFzmw90PpYtWlKdqejS0MPqVyNA1kLN2WiSiHAQS2tZruzGHfd3mTWMYwO5k830fFakjpYW00b3bk1nrYkrd/pNVtIhRlcY8/GGn5tMt9K3W+D8RVFM/tdDLC7Q6xNwf5t/b49XbttOEyRAhwtgDNCBR6bdBdq6B3TlTXtLVYdlceaMMANp6YkjzcDTR+uJ5OnJ0sTBdzcyRiTLsyCpI83Ldtae10IdbYYTNaDjqqmeQxBL4YT3COpUce0hP5iAbWbYpaj050tYBgnXSmtDrApJeyuXHBGq5bU2gyxzdx6OFxMuvqr5MRDkySMMGujdbBjgmfaKGFQhDRYzk6v7pfnk2FXw1BNWxTDtOmhDzfUEHQRHAI+7DLojrBtXVsMuZ1Ba+t2+1hE1Rl29HZvOBwew89xMkvSh522lK5q3UGrqQyxcMnFjN0J7p+1RoZQUdrDCeJCSxVKjQ/troXPWp3mMeZyYY/lcb/dUkIiVo/CzykC6mLDtioNLGPb78GA9dpF7o1OHtioiVDPg/nEJHJwukMMCKOuhCHVB9qmrttGF2wW0OfOaYW/UmnUaefPQgHiMlynpevIb9wRQoyNaRmhWtPQUVjutLA+SYAPdxUdS9ebajOdFrElWLHS0TFK7OkmtgQzN2szXC18RDwF46pEkpVCiG/qHaxjkXjJw7QZLKrHzjDrGvZ708yuIubqoaYuhBoayrhIYHEb0wXub9gweU9CNmH70YvvA91jjNGcw7d/o/1SlksA9nqm6Vp+hCIjHa1/rAIux2MPfCQGQqEQonNhOy+RLyJ3EXhRb6vNZi1UznyQ1ZoCCVYz4WKoIZbyRegLFjw4WMrf9rDTUi6Nj8PMRei0hbQ4wpIZVWzwNeyC5uEeoAqNQVOukMG1J7P1SqEh4hZohrNdu1gFwxUKfys5Nu0SgC1n7U+RB5wEDTilzWAuqLwE/758/jbsd/tsH2dsaoZGu+ej2wmhAnQUV1eguWdcA6qH/0AglOdbtmNCTNhbtMDhylWxgF0+0oV0CJtShngBu/R1LMVu2QJXx4fLlWgkW8WelNAGSVNQsWjghlU/SCN/Or8ni1K6UeVD5WqlUE6HCvlIC9umbTF40g5V3sC96XTiAQ/FNUneR2dYCCVicHf4bY7Y5ZINHn27uHqYfWP7Sw2VGnMrmFVcOUpXytgjn/XAQqZWS8PSYN9kwEawdzfPpdOJfOHoCFl0qFBO0f8VUEhnY6VCCBt/oPegVWNJ9nHaEBZ5J7aPj7BcNxzChrC1DFIGVW1qTb6B0a9I0v9ThaM4dt1GIRQ797X5yFvJ/R0glkFJKCJDM0dSq6XKeEdly+uXc4o+EWCDjUmuJuzLF9iBt+DTYSfogDJo2GIM3TIdDge/x7FFNNFhv+lSEttGYz0HdtjEUgIcVcZ/k+CfJc2u/ehwlo9+Vs8dRbDVYiFRYH+pEKMnyG4xZsTRSz/A/RJRpqVhmO4xkjSVFnJBF0SF9iWYXwZTpS7PYVBk9lkGh2UmhfJRmV0QwWGeD7tG9kgmNZ2m/dgTxcPVYoPDfDidZaKmFs4nC+/b6y3yz0LtKB3L0SuJdIQOj8dw5kShgd1Q8EfShf8HPBPc6CK94swAAAAASUVORK5CYII=";
 
   // ------------------------------------------------------------------ số
@@ -3637,6 +3637,186 @@ window.__mnwd_goc = { ban: "0.4.8", chay: function () {
     const pl = rc && rc.$refs && rc.$refs.paper_list;
     return ((pl && pl.list) || []).filter((x) => x && x.id).map((x) => ({ id: x.id, ky_hieu: String(x.window_no || ''), so_luong: Number(x.count) || 1 }));
   };
+  /**
+   * Mở một bộ cửa `ma_bo` nằm trong đơn `ma_don` đang mở trên trang Thiết kế của WindoorCraft.
+   */
+  D.moBoTrongDon = async function (ma_bo, ma_don) {
+    const d = this.trangVe();
+    if (!d) return false;
+    const q0 = (d.$route && d.$route.query) || {};
+    const don = String(ma_don || q0.contract_id || '');
+    const bo = String(ma_bo || '');
+    if (!bo) return false;
+    if (String(q0.order_id || '') === bo && !d.loading) return true;
+    const rc = d.$refs && d.$refs.right_card;
+    const pl = rc && rc.$refs && rc.$refs.paper_list;
+    const it = ((pl && pl.list) || []).filter((x) => x && String(x.id) === bo)[0] || null;
+    let da_goi = false;
+    if (pl && it) {
+      const fn = pl.openPaper || pl.selectPaper || pl.changePaper || pl.changeOrder || pl.handleSelect || pl.clickPaper;
+      if (typeof fn === 'function') {
+        try { await fn.call(pl, it); da_goi = true; } catch (e) { da_goi = false; }
+      }
+    }
+    if (!da_goi && d.$router) {
+      const q_moi = Object.assign({}, q0, { contract_id: don, order_id: bo, drawType: q0.drawType || '2' });
+      try {
+        const p = d.$router.replace({ path: '/draw', query: q_moi });
+        if (p && typeof p.catch === 'function') await p.catch(() => {});
+      } catch (e) { /* bỏ qua */ }
+    }
+    const t0 = Date.now();
+    while (Date.now() - t0 < 8000) {
+      const q = (d.$route && d.$route.query) || {};
+      const dang = !!d.loading || !!(d.$store && d.$store.state && d.$store.state.global_loading);
+      if (!dang && String(q.order_id || '') === bo) {
+        await cho(100);
+        return true;
+      }
+      await cho(80);
+    }
+    return String(((d.$route && d.$route.query) || {}).order_id || '') === bo;
+  };
+  /**
+   * Đọc ngược bộ cửa đang mở trên khung vẽ của WindoorCraft thành cấu hình chuẩn của Một Nhà · Vẽ cửa.
+   * Dùng khi người dùng mở một đơn có sẵn trên WindoorCraft hoặc tự vẽ tay trên WindoorCraft rồi muốn đồng bộ về Danh sách.
+   */
+  D.docBanVeHienTai = function (cd) {
+    const cc = this.cc(), d = this.trangVe();
+    if (!cc || !cc.shapeManager || !d) return null;
+    const sm = cc.shapeManager;
+    if (sm.isEmpty || !(sm.shapem && sm.shapem.length)) return null;
+    const fr = sm.shapem[sm.shapem.length - 1];
+    const b = hop(fr);
+    if (!b) return null;
+    const rong = Math.round(b.xmax - b.xmin);
+    const cao = Math.round(b.ymax - b.ymin);
+    if (!(rong > 0 && cao > 0)) return null;
+    const oi = this.thongTinDon();
+    const info = (oi && oi.order_info) || {};
+    const q = (d.$route && d.$route.query) || {};
+    const he_id = info.product_id ? Number(info.product_id) : null;
+    const ten_he = String(info.product_name || this._tenHe(oi, he_id) || '');
+    const kinh = String(info.guigelabel || this.kinhDangChon() || '');
+    const ky_hieu = String(info.window_no || 'C1').trim();
+    const so_luong = Math.max(1, Number(info.count) || 1);
+    const vi_tri = String(info.install_position || '').trim();
+    const ghi_chu = String(info.note || '').trim();
+    const khung_3 = !!(fr.polygon && fr.polygon.type === 'door');
+    const os = (fr.avaiablePoly || fr.availablePoly || []).map((x) => hop(x)).filter(Boolean);
+    const g = fr.sashManager || {};
+    const slides = g.slides || [], folds = g.folds || [], dbs = g.doubleSashes || [], sashes = g.sashes || [];
+
+    let tren_cao = 0, tren_kieu = 'fix', tren_so = 0;
+    if (os.length >= 2) {
+      const o_duoi = os.filter((o) => Math.abs(o.ymax - b.ymax) < 80 && o.ymin > b.ymin + 120);
+      const o_tren = os.filter((o) => Math.abs(o.ymin - b.ymin) < 80 && o.ymax < b.ymax - 180);
+      if (o_duoi.length && o_tren.length) {
+        const y_max_tren = Math.max.apply(null, o_tren.map((o) => o.ymax));
+        const y_min_duoi = Math.min.apply(null, o_duoi.map((o) => o.ymin));
+        if (y_min_duoi >= y_max_tren - 5) {
+          tren_cao = Math.round(((y_max_tren + y_min_duoi) / 2) - b.ymin);
+          tren_so = o_tren.length !== o_duoi.length ? o_tren.length : 0;
+          const s_tren = sashes.filter((s) => { const sb = hop(s); return sb && ((sb.ymin + sb.ymax) / 2 - b.ymin) < tren_cao; });
+          if (s_tren.some((s) => s.hardwareManager && s.hardwareManager.openDirection === 'up')) tren_kieu = 'hat';
+        }
+      }
+    }
+
+    let loai = khung_3 ? 'cua_di' : 'cua_so';
+    let ma_mau = 'V1';
+    let mo = 'mac_dinh';
+    let chinh = { kieu: 'fix', so: 1, huong: 'doi_xung', canh: 2, xep_trai: 3, xep_phai: 0 };
+
+    if (folds.length > 0) {
+      const f0 = folds[0];
+      loai = 'cua_di';
+      const s0 = (f0.sashes || [])[0];
+      const tw = (s0 && s0.hardwareManager && s0.hardwareManager.openToward) || f0.openToward || '';
+      mo = tw === 'inward' ? 'trong' : (tw === 'outward' ? 'ngoai' : 'mac_dinh');
+      if (f0.asPush) {
+        chinh = { kieu: 'quay4', so: 1, huong: 'doi_xung', canh: 4, xep_trai: 2, xep_phai: 2 };
+        ma_mau = 'D4Q';
+      } else {
+        const xt = Number(f0.leftCount) || 3, xp = Number(f0.rightCount) || 1;
+        chinh = { kieu: 'xep', so: 1, huong: 'doi_xung', canh: xt + xp, xep_trai: xt, xep_phai: xp };
+        ma_mau = (xt + xp >= 6) ? 'DX6' : 'DX4';
+      }
+    } else if (slides.length > 0) {
+      const sl0 = slides[0];
+      const sc = (sl0.sashes && sl0.sashes.length) || 2;
+      const la_cua = !!sl0.isDoor || khung_3 || cao >= 1950 || /cua di/i.test(M.boDau ? M.boDau(ten_he) : ten_he);
+      loai = la_cua ? 'cua_di' : 'cua_so';
+      chinh = { kieu: 'lua', so: 1, huong: 'doi_xung', canh: sc, xep_trai: 3, xep_phai: 0 };
+      ma_mau = la_cua ? (sc >= 4 ? 'D4L' : 'D2L') : (sc >= 4 ? 'S4L' : 'S2L');
+    } else if (dbs.length > 0) {
+      const d0 = dbs[0];
+      const la_cua = !!d0.isDoor || khung_3 || cao >= 1950;
+      loai = la_cua ? 'cua_di' : 'cua_so';
+      const s0 = (d0.sashes || [])[0];
+      const tw = (s0 && s0.hardwareManager && s0.hardwareManager.openToward) || d0.openToward || '';
+      mo = tw === 'inward' ? 'trong' : (tw === 'outward' ? 'ngoai' : 'mac_dinh');
+      chinh = { kieu: 'quay2', so: dbs.length, huong: 'doi_xung', canh: 2, xep_trai: 3, xep_phai: 0 };
+      ma_mau = la_cua ? (tren_cao > 0 ? 'D2QT' : 'D2Q') : 'S4Q';
+    } else if (sashes.length > 0) {
+      const s_chinh = tren_cao > 0 ? sashes.filter((s) => { const sb = hop(s); return !sb || ((sb.ymin + sb.ymax) / 2 - b.ymin) >= tren_cao; }) : sashes;
+      const ds_s = s_chinh.length ? s_chinh : sashes;
+      const s0 = ds_s[0];
+      const la_cua = !!(s0 && s0.isDoor) || khung_3 || cao >= 1950;
+      loai = la_cua ? 'cua_di' : 'cua_so';
+      const dir = (s0 && s0.hardwareManager && s0.hardwareManager.openDirection) || 'left';
+      const tw = (s0 && s0.hardwareManager && s0.hardwareManager.openToward) || '';
+      mo = tw === 'inward' ? 'trong' : (tw === 'outward' ? 'ngoai' : 'mac_dinh');
+      if (dir === 'up') {
+        chinh = { kieu: 'hat', so: Math.max(1, ds_s.length), huong: 'doi_xung', canh: 2, xep_trai: 3, xep_phai: 0 };
+        ma_mau = ds_s.length >= 2 ? 'S2H' : 'S1H';
+      } else {
+        const so_c = Math.max(1, ds_s.length);
+        const huong = so_c === 1 ? (dir === 'right' ? 'phai' : 'trai') : 'doi_xung';
+        chinh = { kieu: 'quay', so: so_c, huong: huong, canh: 2, xep_trai: 3, xep_phai: 0 };
+        ma_mau = la_cua ? (tren_cao > 0 ? 'D1QT' : 'D1Q') : (so_c >= 2 ? 'S2Q' : 'S1Q');
+      }
+    } else {
+      loai = 'vach';
+      const so_v = Math.max(1, tren_cao > 0 ? os.length - 1 : os.length);
+      chinh = { kieu: 'fix', so: so_v, huong: 'doi_xung', canh: 2, xep_trai: 3, xep_phai: 0 };
+      ma_mau = so_v >= 2 ? 'V2' : 'V1';
+    }
+
+    const cau_hinh = M.chuanHoa({
+      ma_mau: ma_mau,
+      loai: loai,
+      rong: rong,
+      cao: cao,
+      kieu_so: 'phu_bi',
+      khung: khung_3 ? '3_canh' : (loai === 'cua_di' ? '4_canh' : 'tu_dong'),
+      mo: mo,
+      chinh: chinh,
+      tren: { cao: tren_cao, kieu: tren_kieu, so: tren_so },
+      he_nhom: he_id,
+      kinh: kinh,
+      ky_hieu: ky_hieu,
+      so_luong: so_luong,
+      vi_tri: vi_tri,
+      ghi_chu: ghi_chu,
+    }, cd);
+
+    return {
+      ma_don: q.contract_id ? String(q.contract_id) : '',
+      ma_bo: q.order_id ? String(q.order_id) : '',
+      ky_hieu: ky_hieu,
+      so_luong: so_luong,
+      vi_tri: vi_tri,
+      ghi_chu: ghi_chu,
+      he_nhom: he_id,
+      ten_he: ten_he,
+      kinh: kinh,
+      rong: rong,
+      cao: cao,
+      cau_hinh: cau_hinh,
+      anh: this.chupHinh() || '',
+    };
+  };
   /** Bản vẽ đang mở có phần chưa lưu không */
   D.chuaLuu = function () {
     const cc = this.cc();
@@ -3855,6 +4035,12 @@ tr.dang td{background:#eef3f9}
 .cd-luoi-pk{display:grid;grid-template-columns:1.6fr 42px 78px 78px;gap:4px 6px;align-items:center;font-size:11.5px}
 .cd-luoi-he .tieu,.cd-luoi-pk .tieu{font-size:10.5px;font-weight:700;color:#5b6a80;text-align:right;border-bottom:1px solid #e2e8f0;padding-bottom:3px}
 .cd-luoi-he .tieu:first-child,.cd-luoi-pk .tieu:first-child{text-align:left}
+.thanh-don-wc{margin:0 0 8px;padding:7px 10px;border-radius:7px;border:1px solid #cbd5e1;background:#f8fafc;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12px;line-height:1.45}
+.thanh-don-wc.chua-luu{background:#fff8eb;border-color:#f5b041;color:#6e4700}
+.thanh-don-wc.da-luu{background:#e9f7ef;border-color:#7dcea0;color:#145a32}
+.thanh-don-wc .nuts-don{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+.nut.luu-ngay{background:#15803d;border-color:#15803d;color:#fff;font-weight:600}
+.nut.luu-ngay:hover{background:#166534}
 `;
 
   const h = (the, tt, con) => {
@@ -3982,6 +4168,8 @@ tr.dang td{background:#eef3f9}
           else if (tv.viec === 'hoiLo') { self.doiThe('ds'); self.hoiLo(); }
           else if (tv.viec === 'hoiTinhGia') { self.doiThe('ds'); self.hoiTinhGia(); }
           else if (tv.viec === 'sanXuat') { self.doiThe('ds'); self.sanXuat(tv.tham_so); }
+          else if (tv.viec === 'bamVeVaLuu') { self.bamVeVaLuu(); }
+          else if (tv.viec === 'dongBoTuWindoor') { self.doiThe('ds'); self.dongBoTuWindoor(); }
           else self.bamVe();
         }, 200);
       }
@@ -4147,16 +4335,30 @@ tr.dang td{background:#eef3f9}
       p.push(tt.trong ? 'bản vẽ trống' : (tt.ma_bo ? 'bộ ' + (tt.ky_hieu || '') + ' đã lưu' : 'bộ ' + (tt.ky_hieu || '') + ' chưa lưu'));
       chu.textContent = p.join(' · ');
       chu.title = chu.textContent;
-      // người dùng tự bấm "Lưu lại" → đánh dấu dòng danh sách đang mở là đã lưu
-      if (this.dang_mo && !this.lo && tt.ma_bo && !this.ban) {
-        const d = this.timDong(this.dang_mo);
-        if (d && d.trang_thai === 'da_ve') { d.trang_thai = 'da_luu'; d.ma_bo = tt.ma_bo; d.ma_don = tt.ma_don; this.luuDs(); if (this.the === 'ds') this.veDs(); this.demDs(); }
-        this.dang_mo = null;
+      // người dùng tự bấm "Lưu lại" → đánh dấu dòng danh sách đang mở (hoặc vừa thêm & vẽ ở Vẽ nhanh) là đã lưu
+      if (!this.lo && tt.ma_bo && !this.ban) {
+        let d = this.dang_mo ? this.timDong(this.dang_mo) : null;
+        if (d && d.trang_thai === 'da_ve') {
+          d.trang_thai = 'da_luu'; d.ma_bo = tt.ma_bo; d.ma_don = tt.ma_don;
+          this.luuDs(); if (this.the === 'ds') this.veDs(); this.demDs();
+          this.dang_mo = null;
+        } else if (this._vua_them_id) {
+          const dv = this.timDong(this._vua_them_id);
+          const cu0 = this._tt_cu;
+          if (dv && dv.trang_thai !== 'da_luu' && cu0 && tt.ma_bo !== cu0.ma_bo && String((dv.cau_hinh && dv.cau_hinh.ky_hieu) || '').toUpperCase() === String(tt.ky_hieu || '').toUpperCase()) {
+            dv.trang_thai = 'da_luu'; dv.ma_bo = tt.ma_bo; dv.ma_don = tt.ma_don;
+            this.luuDs(); if (this.the === 'ds') this.veDs(); if (this.the === 've') this.veNut(); this.demDs();
+            this._vua_them_id = null;
+          }
+        }
       }
       // lưu xong WindoorCraft tự canh bản vẽ về giữa màn hình (dưới bảng này) → đưa ra chỗ trống lần nữa
       const cu = this._tt_cu;
       if (cu && !this.lo && !this.ban && !tt.trong && !tt.dang_luu && (cu.dang_luu || (tt.ma_bo && tt.ma_bo !== cu.ma_bo))) this.duaRaChoTrong();
-      this._tt_cu = { dang_luu: !!tt.dang_luu, ma_bo: tt.ma_bo };
+      const so_bo_wc = tt.ma_don ? this.dr.dsBoCuaDon(tt.ma_don).length : 0;
+      const doi_don_wc = cu && (cu.ma_don !== tt.ma_don || cu.so_bo_wc !== so_bo_wc);
+      this._tt_cu = { dang_luu: !!tt.dang_luu, ma_bo: tt.ma_bo, ma_don: tt.ma_don, so_bo_wc: so_bo_wc };
+      if (doi_don_wc && this.mo && this.the === 'ds' && !this.lo && !this.ban && !this.hoi && !this._them_lo && !this._dan) this.veDs();
     }
     if (this.mo && this.the === 've' && !this._da_nap_he && tt) this.napHeNhom();
     if (this.mo && this.the === 've' && tt && !tt.dang_tai) { const truoc = this._dau_kinh; this.napKinh(); if (truoc !== this._dau_kinh && this.f.kinh) this.capNhatXem(); }
@@ -4567,6 +4769,7 @@ tr.dang td{background:#eef3f9}
       e.viec.appendChild(h('button', { class: 'nut', text: 'Thôi sửa', onclick: () => { self.sua = null; self.veNut(); } }));
     } else {
       e.viec.appendChild(h('button', { class: 'nut chinh', disabled: loi || ban, text: ban && this.ban.viec === 've' ? 'Đang vẽ…' : 'Vẽ vào WindoorCraft', onclick: () => self.bamVe() }));
+      e.viec.appendChild(h('button', { class: 'nut luu-ngay', disabled: loi || ban, title: 'Vẽ bộ cửa này vào WindoorCraft, tự bấm Lưu lại vào đơn hàng và đồng bộ ngay sang Danh sách', text: ban && this.ban.viec === 'luu' ? 'Đang lưu…' : '💾 Vẽ & Lưu vào đơn', onclick: () => self.bamVeVaLuu() }));
       e.viec.appendChild(h('button', { class: 'nut', disabled: loi || ban, title: 'Thêm bộ cửa này vào danh sách công trình', text: '+ Danh sách', onclick: () => self.themVaoDs() }));
       e.viec.appendChild(h('button', { class: 'nut', disabled: loi || ban, title: 'Lưu cấu tạo đang nhập thành mẫu riêng của xưởng', text: 'Lưu mẫu', onclick: () => self.hoiLuuMau() }));
     }
@@ -4710,7 +4913,10 @@ tr.dang td{background:#eef3f9}
       let html = (dc.dung && !cb.length ? '✓ ' : '') + 'Đã vẽ <b>' + esc(f.ky_hieu || M.moTa(f)) + '</b> ' + M.ghi(kh.rong) + ' × ' + M.ghi(kh.cao) + ' — ' + r.do + ' đố, ' + r.canh + ' cánh' + (r.doi_he && r.doi_he.doi ? ', đã đổi hệ nhôm' : '') + (r.kinh && r.kinh.ten ? ', kính ' + esc(r.kinh.ten) : '') + '.';
       html += dc.dung ? ' Đối chiếu với bản vẽ: khớp.' : '<br><b>Đối chiếu không khớp:</b> ' + sai.join('; ') + '.';
       if (cb.length) html += '<ul><li>' + cb.join('</li><li>') + '</li></ul>';
-      if (!im) this.kq = { loai: dc.dung && !cb.length ? 'tot' : 'cb', html: html, nut: [h('button', { class: 'nut nho', text: 'Hoàn tác lần vẽ này', onclick: () => { self.dr.hoanTac(); self.ban_ve_cua_toi = ''; self.kq = { loai: 'hoi', html: 'Đã bỏ lần vẽ vừa rồi.' }; self.veNut(); } })] };
+      if (!im) this.kq = { loai: dc.dung && !cb.length ? 'tot' : 'cb', html: html, nut: [
+        h('button', { class: 'nut nho luu-ngay', title: 'Lưu ngay bộ cửa vừa vẽ vào đơn hàng WindoorCraft và đồng bộ sang Danh sách', text: '💾 Lưu vào đơn WindoorCraft (+ Danh sách)', onclick: () => self.luuBoDangVe() }),
+        h('button', { class: 'nut nho', text: 'Hoàn tác lần vẽ này', onclick: () => { self.dr.hoanTac(); self.ban_ve_cua_toi = ''; self.kq = { loai: 'hoi', html: 'Đã bỏ lần vẽ vừa rồi.' }; self.veNut(); } }),
+      ] };
     } catch (e) {
       r = null;
       this.kq = { loai: 'loi', html: '<b>Không vẽ được:</b> ' + esc(e && e.message ? e.message : e) };
@@ -4721,6 +4927,136 @@ tr.dang td{background:#eef3f9}
     if (r && !im) this.capNhatXem(); else this.veNut(); // vẽ xong: làm mới dòng "đã nhớ hệ nhôm", hệ đang chọn…
     if (r && !im) this.giaSauVe();
     return r;
+  };
+  /** Đồng bộ bộ cửa vừa lưu trên WindoorCraft (`l = {ma_bo, ma_don}`) vào `this.ds` */
+  U._dongBoBoVuaLuu = function (f_goc, l, g, r, anh) {
+    const f = JSON.parse(JSON.stringify(f_goc || this.f));
+    const tu_dong = !String(f.ky_hieu || '').trim();
+    if (tu_dong) f.ky_hieu = (this.tt && this.tt.ky_hieu) || this.kyHieuTuDong(f.loai);
+    const kh_in = String(f.ky_hieu || '').trim().toUpperCase();
+    let d = (this.sua && this.timDong(this.sua))
+      || (l && l.ma_bo && this.ds.filter((x) => String(x.ma_bo || '') === String(l.ma_bo))[0])
+      || (this._vua_them_id && this.timDong(this._vua_them_id))
+      || (kh_in && this.ds.filter((x) => x.trang_thai !== 'da_luu' && !x.can_chon_mau && String((x.cau_hinh && x.cau_hinh.ky_hieu) || '').trim().toUpperCase() === kh_in)[0])
+      || null;
+    if (!d) {
+      d = { id: this._idMoi(), cau_hinh: f, trang_thai: 'da_luu' };
+      this.ds.push(d);
+    } else {
+      d.cau_hinh = f;
+      delete d.can_chon_mau;
+    }
+    d.trang_thai = 'da_luu';
+    d.ma_bo = (l && l.ma_bo) || '';
+    d.ma_don = (l && l.ma_don) || '';
+    d.loi = (r && r.canh_bao && r.canh_bao.length) ? r.canh_bao.join('; ') : '';
+    if (g) d.gia = this._goiGia(g, r);
+    else if (!d.gia && M.uocTinhBo) {
+      const ten_he = this.tenHe(f.he_nhom) || (this.tt && this.tt.he_nhom && this.tt.he_nhom.ten) || '';
+      d.gia = M.uocTinhBo(f, this.cd, ten_he);
+    }
+    if (anh || this.anh_ve_cuoi) this.anh[d.id] = anh || this.anh_ve_cuoi;
+    this._vua_them_id = null;
+    this.dang_mo = null;
+    this.luuDs();
+    this.demDs();
+    if (!tu_dong) {
+      const ke = M.kyHieuKe(f.ky_hieu);
+      if (ke && ke !== f.ky_hieu) { this.f.ky_hieu = ke; if (this.e.ky_hieu) this.e.ky_hieu.value = ke; ghi(KHO.f, this.f); }
+    }
+    return d;
+  };
+  /** 1-Click: Vẽ vào WindoorCraft + Lưu ngay vào Đơn hàng + Đồng bộ sang Danh sách */
+  U.bamVeVaLuu = async function () {
+    const self = this;
+    if (!this.dr.sanSang().ok) await this.damBaoTrangVe('bamVeVaLuu');
+    const ss = this.dr.sanSang();
+    if (!ss.ok) { this.kq = { loai: 'loi', html: esc(ss.ly_do) }; return this.veNut(); }
+    const tt = this.dr.trangThai();
+    let cua_toi = false;
+    try { cua_toi = !!this.ban_ve_cua_toi && this.dr.cc().shapeManager.serialize() === this.ban_ve_cua_toi; } catch (e) { cua_toi = false; }
+    if (tt.ma_bo) {
+      this.hoi = { html: 'Đang mở bộ <b>' + esc(tt.ky_hieu || '') + '</b> đã lưu trong đơn <b>#' + esc(tt.ma_don) + '</b>. Anh muốn lưu thế nào?', nut: [
+        { ten: 'Thêm bộ mới vào đơn #' + tt.ma_don, chinh: true, lam: () => self._thucHienVeVaLuu('moi', false) },
+        { ten: 'Tạo đơn hàng mới', lam: () => self._thucHienVeVaLuu('moi', true) },
+        { ten: 'Ghi đè lên bộ đang mở', lam: () => self._thucHienVeVaLuu('de', false) },
+        { ten: 'Thôi', lam: () => {} },
+      ] };
+      return this.veNut();
+    }
+    if (!tt.trong && !cua_toi) {
+      this.hoi = { html: 'Bản vẽ đang mở <b>chưa lưu</b> sẽ bị xoá để vẽ và lưu bộ mới.', nut: [
+        { ten: 'Xoá, vẽ & lưu', chinh: true, lam: () => self._thucHienVeVaLuu('moi', false) },
+        { ten: 'Thôi', lam: () => {} },
+      ] };
+      return this.veNut();
+    }
+    return this._thucHienVeVaLuu('moi', false);
+  };
+  U._thucHienVeVaLuu = async function (che_do, don_moi) {
+    const self = this;
+    const f = JSON.parse(JSON.stringify(this.f));
+    if (!String(f.ky_hieu || '').trim()) {
+      f.ky_hieu = this.kyHieuTuDong(f.loai);
+      this.f.ky_hieu = f.ky_hieu;
+      if (this.e.ky_hieu) this.e.ky_hieu.value = f.ky_hieu;
+    }
+    if (don_moi) {
+      this.ban = { viec: 'luu' }; this.veNut();
+      try { await this.dr.donMoi(); } catch (e) { this.ban = null; this.kq = { loai: 'loi', html: esc(e && e.message ? e.message : e) }; return this.veNut(); }
+      this.ban = null;
+    }
+    const r = await this.ve(f, che_do, true);
+    if (!r) return null;
+    if (!r.doi_chieu.dung) {
+      this.kq = { loai: 'cb', html: 'Đã vẽ nhưng đối chiếu chưa khớp hoàn toàn — anh kiểm tra trên màn hình rồi bấm nút bên dưới để lưu vào đơn:', nut: [
+        h('button', { class: 'nut nho luu-ngay', text: '💾 Vẫn lưu vào đơn WindoorCraft', onclick: () => self.luuBoDangVe(f, r) }),
+      ] };
+      this.veNut();
+      return null;
+    }
+    return this.luuBoDangVe(f, r);
+  };
+  /** Lưu bộ cửa đang mở trên khung vẽ vào đơn hàng WindoorCraft và đồng bộ ngay sang Danh sách */
+  U.luuBoDangVe = async function (f_in, r_in) {
+    const self = this;
+    const f = JSON.parse(JSON.stringify(f_in || this.f));
+    if (!String(f.ky_hieu || '').trim()) f.ky_hieu = (this.tt && this.tt.ky_hieu) || this.kyHieuTuDong(f.loai);
+    this.ban = { viec: 'luu' };
+    this.kq = { loai: 'hoi', html: '⏳ Đang lưu bộ <b>' + esc(f.ky_hieu) + '</b> vào đơn hàng WindoorCraft…' };
+    this.veNut();
+    try {
+      let g = this.gia_ve || null;
+      if (!g) { try { g = await this.dr.tinhGia(); this.gia_ve = g; } catch (e) { g = null; } }
+      const tt_ = { ky_hieu: f.ky_hieu, so_luong: f.so_luong, vi_tri: f.vi_tri, ghi_chu: f.ghi_chu };
+      const l = await this.dr.luu({ thong_tin: tt_ });
+      this.duaRaChoTrong();
+      try { this.ban_ve_cua_toi = this.dr.cc().shapeManager.serialize(); } catch (e) { this.ban_ve_cua_toi = ''; }
+      const d = this._dongBoBoVuaLuu(f, l, g, r_in, this.anh_ve_cuoi || this.dr.chupHinh());
+      this.ban = null;
+      this.nhip();
+      const da_luu_n = this.ds.filter((x) => x.trang_thai === 'da_luu').length;
+      this.kq = {
+        loai: 'tot',
+        html: '✅ Đã vẽ &amp; lưu bộ <b>' + esc(d.cau_hinh.ky_hieu) + '</b> (' + M.ghi(d.cau_hinh.rong) + ' × ' + M.ghi(d.cau_hinh.cao) + ')' +
+          (l.ma_don ? ' vào Đơn hàng WindoorCraft <b>#' + esc(l.ma_don) + '</b>' : '') +
+          ' · Đã đồng bộ sang <b>Danh sách</b> (' + da_luu_n + '/' + this.ds.length + ' bộ đã lưu).' +
+          (d.gia && d.gia.tong ? '<br>💰 Thành tiền: <b>' + M.tien(d.gia.tong) + ' đ</b>' : ''),
+        nut: [
+          h('button', { class: 'nut nho chinh', text: '📄 Mở Báo giá (có hình)', onclick: () => self.moBaoGia() }),
+          h('button', { class: 'nut nho', text: '📋 Copy Zalo + Link', onclick: () => { self.doiThe('ds'); self.copyZaloNhanh(); } }),
+          l.ma_don ? h('button', { class: 'nut nho', text: '↗ Mở đơn #' + l.ma_don, onclick: () => self.dr.moDon(l.ma_don) }) : null,
+          h('button', { class: 'nut nho', text: 'Xem Danh sách (' + this.ds.length + ')', onclick: () => self.doiThe('ds') }),
+        ].filter(Boolean),
+      };
+      this.veNut();
+      return l;
+    } catch (e) {
+      this.ban = null;
+      this.kq = { loai: 'loi', html: '<b>Chưa lưu được vào WindoorCraft:</b> ' + esc(e && e.message ? e.message : e) };
+      this.veNut();
+      return null;
+    }
   };
   /** Vẽ một bộ xong → hỏi WindoorCraft giá của bộ đó (không lưu) rồi hiện dưới kết quả vẽ */
   U.giaSauVe = async function () {
@@ -4783,14 +5119,23 @@ tr.dang td{background:#eef3f9}
     return tien + n;
   };
   U.themVaoDs = function () {
+    const self = this;
     const f = JSON.parse(JSON.stringify(this.f));
     const tu_dong = !String(f.ky_hieu || '').trim();
     if (tu_dong) f.ky_hieu = this.kyHieuTuDong(f.loai);
     const id = this._idMoi();
     if (this.anh_ve_cuoi) this.anh[id] = this.anh_ve_cuoi;
     this.ds.push({ id: id, cau_hinh: f, trang_thai: 'cho' });
+    this._vua_them_id = id;
     this.luuDs(); this.demDs();
-    this.kq = { loai: 'tot', html: 'Đã thêm <b>' + esc(f.ky_hieu || M.moTa(f)) + '</b> (' + M.ghi(f.rong) + '×' + M.ghi(f.cao) + ') vào loạt cửa (' + this.ds.length + ' dòng).' };
+    this.kq = {
+      loai: 'tot',
+      html: 'Đã thêm <b>' + esc(f.ky_hieu || M.moTa(f)) + '</b> (' + M.ghi(f.rong) + '×' + M.ghi(f.cao) + ') vào loạt cửa (' + this.ds.length + ' dòng).',
+      nut: [
+        h('button', { class: 'nut nho luu-ngay', title: 'Tự động vẽ và lưu toàn bộ danh sách vào đơn hàng trên WindoorCraft', text: '⚡ Lưu cả loạt (' + this.ds.length + ' bộ) vào đơn WindoorCraft', onclick: () => self.chayLoNgay(false) }),
+        h('button', { class: 'nut nho', text: 'Xem Danh sách', onclick: () => self.doiThe('ds') }),
+      ],
+    };
     if (!tu_dong) {
       const ke = M.kyHieuKe(f.ky_hieu);
       if (ke && ke !== f.ky_hieu) { this.f.ky_hieu = ke; this.e.ky_hieu.value = ke; ghi(KHO.f, this.f); }
@@ -4808,6 +5153,149 @@ tr.dang td{background:#eef3f9}
   U.heCuaDong = function (d) { return d.cau_hinh.he_nhom || this.cd.he_nhom_theo_mau[d.cau_hinh.ma_mau] || null; };
   U.tenHe = function (id) { const p = (this.he || []).filter((x) => Number(x.id) === Number(id))[0]; return p ? p.ten : ''; };
 
+  /** Thanh trạng thái & nút đồng bộ 2 chiều với Đơn hàng WindoorCraft ở đầu thẻ Danh sách */
+  U.veThanhDonWc = function (ban) {
+    const self = this;
+    let tt = null;
+    try { tt = this.dr.sanSang().ok ? this.dr.trangThai() : this.tt; } catch (e) { tt = this.tt; }
+    const ma_don_wc = (tt && tt.ma_don) || '';
+    let ds_bo_wc = [];
+    try { ds_bo_wc = ma_don_wc ? this.dr.dsBoCuaDon(ma_don_wc) : []; } catch (e) { ds_bo_wc = []; }
+    const ds_ve = (this.ds || []).filter((d) => !d.can_chon_mau);
+    const da_luu = ds_ve.filter((d) => d.trang_thai === 'da_luu');
+    const con = ds_ve.filter((d) => d.trang_thai !== 'da_luu');
+    const ds_ma_don = Array.from(new Set(da_luu.map((d) => d.ma_don).filter(Boolean)));
+    const ma_don_hien = ma_don_wc || (ds_ma_don.length ? ds_ma_don[ds_ma_don.length - 1] : '');
+    const bo_wc_chua_co = ds_bo_wc.filter((b) => !this.ds.some((d) => String(d.ma_bo || '') === String(b.id)));
+    const co_ban_ve_tay = !!(tt && !tt.trong && !tt.ma_bo && !this.ds.length);
+
+    if (!this.ds.length) {
+      if (!ds_bo_wc.length && !co_ban_ve_tay) return null;
+      return h('div', { class: 'thanh-don-wc chua-luu' }, [
+        h('span', { html: ds_bo_wc.length
+          ? '📦 <b>Đơn hàng WindoorCraft #' + esc(ma_don_wc) + '</b> đang mở có <b>' + ds_bo_wc.length + ' bộ cửa</b> trên phần mềm.'
+          : '📐 Đang có <b>1 bộ cửa (' + esc(tt.ky_hieu || 'C1') + ')</b> trên khung vẽ WindoorCraft.' }),
+        h('div', { class: 'nuts-don' }, [
+          h('button', { class: 'nut nho chinh', disabled: ban, text: ds_bo_wc.length ? '📥 Đồng bộ ' + ds_bo_wc.length + ' bộ từ đơn #' + ma_don_wc + ' về Danh sách' : '📥 Lấy bộ cửa đang vẽ về Danh sách', onclick: () => self.dongBoTuWindoor() }),
+        ]),
+      ]);
+    }
+
+    if (con.length > 0) {
+      const chu = ma_don_hien
+        ? '🔄 <b>Đơn WindoorCraft #' + esc(ma_don_hien) + ':</b> Đã lưu <b>' + da_luu.length + '/' + ds_ve.length + '</b> bộ · Còn <b style="color:#b45309">' + con.length + ' bộ chưa lưu</b> vào đơn'
+        : '⚠️ <b>Chưa đồng bộ đơn WindoorCraft:</b> Có <b>' + con.length + ' bộ cửa</b> trong danh sách chưa tạo/lưu đơn trên phần mềm';
+      return h('div', { class: 'thanh-don-wc chua-luu' }, [
+        h('span', { html: chu }),
+        h('div', { class: 'nuts-don' }, [
+          ma_don_hien && da_luu.length > 0
+            ? h('button', { class: 'nut nho luu-ngay', disabled: ban, title: 'Vẽ và lưu tiếp các bộ cửa mới thêm vào đơn #' + ma_don_hien, text: '💾 Lưu tiếp ' + con.length + ' bộ vào đơn #' + ma_don_hien, onclick: () => self.chayLoNgay(false) })
+            : h('button', { class: 'nut nho luu-ngay', disabled: ban, title: 'Tự động tạo đơn hàng trên WindoorCraft và vẽ lưu toàn bộ ' + ds_ve.length + ' bộ cửa', text: '⚡ Tạo đơn & Lưu ngay ' + ds_ve.length + ' bộ lên WindoorCraft', onclick: () => self.chayLoNgay(true) }),
+          ma_don_hien && da_luu.length > 0
+            ? h('button', { class: 'nut nho', disabled: ban, title: 'Tạo một đơn hàng mới hoàn toàn trên WindoorCraft cho cả ' + ds_ve.length + ' bộ', text: '🆕 Tạo đơn mới (' + ds_ve.length + ' bộ)', onclick: () => self.chayLoNgay(true, true) })
+            : null,
+          bo_wc_chua_co.length > 0
+            ? h('button', { class: 'nut nho', disabled: ban, title: 'Lấy thêm ' + bo_wc_chua_co.length + ' bộ cửa có sẵn trong đơn #' + ma_don_wc + ' trên WindoorCraft về Danh sách', text: '📥 Hút ' + bo_wc_chua_co.length + ' bộ từ đơn #' + ma_don_wc, onclick: () => self.dongBoTuWindoor() })
+            : null,
+          ma_don_hien ? h('button', { class: 'nut nho', disabled: ban, text: '↗ Mở đơn #' + ma_don_hien, onclick: () => self.dr.moDon(ma_don_hien) }) : null,
+        ].filter(Boolean)),
+      ]);
+    }
+
+    return h('div', { class: 'thanh-don-wc da-luu' }, [
+      h('span', { html: '✅ <b>Đã đồng bộ Đơn hàng WindoorCraft' + (ma_don_hien ? ' #' + esc(ma_don_hien) : '') + ':</b> Đủ <b>' + da_luu.length + ' bộ cửa</b> đã lưu trên phần mềm' + (bo_wc_chua_co.length ? ' · <b>+' + bo_wc_chua_co.length + ' bộ</b> trên WindoorCraft chưa lấy về' : '') }),
+      h('div', { class: 'nuts-don' }, [
+        bo_wc_chua_co.length > 0
+          ? h('button', { class: 'nut nho chinh', disabled: ban, text: '📥 Hút thêm ' + bo_wc_chua_co.length + ' bộ từ đơn #' + ma_don_wc, onclick: () => self.dongBoTuWindoor() })
+          : null,
+        ma_don_hien ? h('button', { class: 'nut nho', disabled: ban, text: '↗ Mở đơn #' + ma_don_hien, onclick: () => self.dr.moDon(ma_don_hien) }) : null,
+        h('button', { class: 'nut nho', disabled: ban, title: 'Vẽ và lưu lại toàn bộ danh sách sang một đơn hàng mới trên WindoorCraft', text: '🆕 Lưu sang đơn mới', onclick: () => self.chayLoNgay(true, true) }),
+      ].filter(Boolean)),
+    ]);
+  };
+  /** Đồng bộ (hút) các bộ cửa từ đơn hàng đang mở trên WindoorCraft (hoặc bản vẽ đang mở) về Danh sách */
+  U.dongBoTuWindoor = async function () {
+    if (!this.dr.sanSang().ok) await this.damBaoTrangVe('dongBoTuWindoor');
+    const ss = this.dr.sanSang();
+    if (!ss.ok) { this.kq_lo = { loai: 'loi', html: esc(ss.ly_do) }; return this.veDs(); }
+    const tt = this.dr.trangThai();
+    const ma_don = (tt && tt.ma_don) || '';
+    const ds_bo = ma_don ? this.dr.dsBoCuaDon(ma_don) : [];
+    this.kq_lo = null; this.hoi = null;
+
+    // Trường hợp chưa lưu đơn nhưng trên khung vẽ đang có bộ cửa
+    if (!ds_bo.length) {
+      const info = typeof this.dr.docBanVeHienTai === 'function' ? this.dr.docBanVeHienTai(this.cd) : null;
+      if (!info) {
+        this.kq_lo = { loai: 'cb', html: 'Trên WindoorCraft hiện chưa có đơn hàng hay bản vẽ nào đang mở để đồng bộ.' };
+        return this.veDs();
+      }
+      let g = null;
+      try { g = this._goiGia(await this.dr.tinhGia(), { kinh: { ten: info.kinh } }); } catch (e) { g = null; }
+      if (!g && M.uocTinhBo) g = M.uocTinhBo(info.cau_hinh, this.cd, info.ten_he);
+      const id = this._idMoi();
+      if (info.anh) this.anh[id] = info.anh;
+      this.ds.push({
+        id: id,
+        cau_hinh: info.cau_hinh,
+        trang_thai: info.ma_bo ? 'da_luu' : 'da_ve',
+        ma_bo: info.ma_bo || '',
+        ma_don: info.ma_don || '',
+        gia: g,
+      });
+      this.dang_mo = info.ma_bo ? null : id;
+      this.luuDs(); this.demDs();
+      this.kq_lo = { loai: 'tot', html: '📥 Đã lấy bộ <b>' + esc(info.ky_hieu) + '</b> (' + M.ghi(info.rong) + ' × ' + M.ghi(info.cao) + ') từ khung vẽ WindoorCraft vào Danh sách.' };
+      return this.veDs();
+    }
+
+    const bo_dau = (tt && tt.ma_bo) || '';
+    this.lo = { i: 0, tong: ds_bo.length, dung: false, ten: '', viec: 'dong_bo' };
+    let them = 0, cap_nhat = 0;
+    try {
+      for (let i = 0; i < ds_bo.length; i++) {
+        if (this.lo.dung) break;
+        const b = ds_bo[i];
+        this.lo.i = i; this.lo.ten = b.ky_hieu || ('Bộ #' + b.id);
+        this.veDs();
+        if (typeof this.dr.moBoTrongDon === 'function') await this.dr.moBoTrongDon(b.id, ma_don);
+        const info = typeof this.dr.docBanVeHienTai === 'function' ? this.dr.docBanVeHienTai(this.cd) : null;
+        let d = this.ds.filter((x) => String(x.ma_bo || '') === String(b.id))[0]
+          || this.ds.filter((x) => !x.ma_bo && String((x.cau_hinh && x.cau_hinh.ky_hieu) || '').toUpperCase() === String(b.ky_hieu || '').toUpperCase())[0]
+          || null;
+        const cau_hinh = info ? info.cau_hinh : M.chuanHoa({ ma_mau: 'D2Q', loai: 'cua_di', rong: 1200, cao: 2200, ky_hieu: b.ky_hieu, so_luong: b.so_luong }, this.cd);
+        cau_hinh.ky_hieu = b.ky_hieu || cau_hinh.ky_hieu;
+        cau_hinh.so_luong = b.so_luong || cau_hinh.so_luong || 1;
+        let g = null;
+        try { g = this._goiGia(await this.dr.tinhGia(), { kinh: { ten: cau_hinh.kinh } }); } catch (e) { g = null; }
+        if (!g && M.uocTinhBo) g = M.uocTinhBo(cau_hinh, this.cd, (info && info.ten_he) || '');
+        if (!d) {
+          d = { id: this._idMoi(), cau_hinh: cau_hinh, trang_thai: 'da_luu', ma_bo: String(b.id), ma_don: String(ma_don), gia: g };
+          this.ds.push(d);
+          them += 1;
+        } else {
+          d.cau_hinh = cau_hinh;
+          d.trang_thai = 'da_luu';
+          d.ma_bo = String(b.id);
+          d.ma_don = String(ma_don);
+          if (g) d.gia = g;
+          delete d.can_chon_mau;
+          cap_nhat += 1;
+        }
+        if (info && info.anh) this.anh[d.id] = info.anh;
+      }
+      if (bo_dau && typeof this.dr.moBoTrongDon === 'function') await this.dr.moBoTrongDon(bo_dau, ma_don);
+    } finally {
+      this.lo = null;
+    }
+    this.luuDs(); this.demDs(); this.nhip();
+    this.kq_lo = {
+      loai: 'tot',
+      html: '✅ Đã đồng bộ <b>' + (them + cap_nhat) + ' bộ cửa</b> từ Đơn hàng WindoorCraft <b>#' + esc(ma_don) + '</b> về Danh sách' + (them ? ' (thêm mới ' + them + ' bộ)' : '') + (cap_nhat ? ' (cập nhật ' + cap_nhat + ' bộ)' : '') + '.',
+      nut: this.nutSauLuu(ma_don),
+    };
+    return this.veDs();
+  };
   U.dungDs = function () { this.demDs(); };
   U.veDs = function () {
     const self = this, s = this.e.s.ds;
@@ -4818,15 +5306,19 @@ tr.dang td{background:#eef3f9}
     s.appendChild(h('div', { class: 'viec', style: 'margin:0 0 8px' }, [
       h('button', { class: 'nut nho chinh', disabled: ban, title: 'Nhập nhanh 1 loạt cửa (nhiều kích thước cùng lúc) rồi vẽ 1 lần', text: '+ Thêm loạt cửa', onclick: () => self.moThemLo() }),
       h('button', { class: 'nut nho', disabled: ban, text: 'Dán từ Excel', onclick: () => self.moDan() }),
+      h('button', { class: 'nut nho', disabled: ban, title: 'Đồng bộ / Lấy các bộ cửa từ đơn hàng đang mở trên WindoorCraft về Danh sách', text: '🔄 Đồng bộ từ Windoor', onclick: () => self.dongBoTuWindoor() }),
       h('button', { class: 'nut nho', disabled: !this.ds.length, text: 'Xuất CSV', onclick: () => self.xuatCsv() }),
       h('span', { style: 'flex:1' }),
       h('button', { class: 'nut nho nguy', disabled: ban || !this.ds.length, text: 'Xoá hết', onclick: () => { self.hoi = { html: 'Xoá cả <b>' + self.ds.length + '</b> dòng trong danh sách? (Không đụng tới đơn đã lưu trong WindoorCraft.)', nut: [{ ten: 'Xoá hết', chinh: true, lam: () => { self.ds = []; self.dang_mo = null; self.luuDs(); self.demDs(); } }, { ten: 'Thôi', lam: () => {} }] }; self.veDs(); } }),
     ]));
+    const thanh_don = this.veThanhDonWc(ban);
+    if (thanh_don) s.appendChild(thanh_don);
     if (this._them_lo) s.appendChild(this._them_lo);
     if (this._dan) s.appendChild(this._dan);
     if (this.hoi) s.appendChild(this.veHoi(this.hoi));
     if (!this.ds.length) {
-      s.appendChild(h('div', { class: 'chua-co', html: 'Chưa có bộ cửa nào.<br>Bấm <b>+ Thêm loạt cửa</b> để nhập nhanh nhiều bộ, hoặc điền ở thẻ <b>Vẽ nhanh</b> rồi bấm <b>+ Danh sách</b>, hoặc <b>Dán từ Excel</b>.' }));
+      if (this.kq_lo) s.appendChild(h('div', { class: 'tb ' + this.kq_lo.loai, html: this.kq_lo.html }, this.kq_lo.nut ? [h('div', { class: 'nuts' }, this.kq_lo.nut)] : []));
+      s.appendChild(h('div', { class: 'chua-co', html: 'Chưa có bộ cửa nào.<br>Bấm <b>+ Thêm loạt cửa</b> để nhập nhanh nhiều bộ, hoặc bấm <b>🔄 Đồng bộ từ Windoor</b> để lấy các bộ cửa từ đơn hàng đang mở trên phần mềm.' }));
       return;
     }
     const tb = h('table');
@@ -4985,7 +5477,7 @@ tr.dang td{background:#eef3f9}
     ]));
     if (this.lo) {
       s.appendChild(h('div', { class: 'tb hoi' }, [
-        h('div', { html: (this.lo.viec === 'gia' ? 'Đang tính giá ' : 'Đang vẽ và lưu ') + '<b>' + (this.lo.i + 1) + ' / ' + this.lo.tong + '</b>: ' + esc(this.lo.ten || '') + '…' }),
+        h('div', { html: (this.lo.viec === 'gia' ? 'Đang tính giá ' : this.lo.viec === 'dong_bo' ? 'Đang đồng bộ từ WindoorCraft ' : 'Đang vẽ và lưu ') + '<b>' + (this.lo.i + 1) + ' / ' + this.lo.tong + '</b>: ' + esc(this.lo.ten || '') + '…' }),
         h('div', { class: 'tien' }, [h('i', { style: 'width:' + Math.round((this.lo.i / Math.max(1, this.lo.tong)) * 100) + '%' })]),
         h('div', { class: 'nuts' }, [h('button', { class: 'nut nho', disabled: this.lo.dung, text: this.lo.dung ? 'Sẽ dừng sau bộ này…' : 'Dừng', onclick: () => { self.lo.dung = true; self.veDs(); } })]),
       ]));
@@ -5000,11 +5492,11 @@ tr.dang td{background:#eef3f9}
   };
 
   /** Chạy vẽ & lưu cả loạt ngay lập tức (1-click, tự mở trang Thiết kế nếu cần). tat_ca=true sẽ vẽ đủ toàn bộ danh sách vào 1 đơn. */
-  U.chayLoNgay = async function (tat_ca) {
+  U.chayLoNgay = async function (tat_ca, ep_don_moi) {
     const ds_ve = (this.ds || []).filter((d) => !d.can_chon_mau);
     const co_da_luu = ds_ve.some((d) => d.trang_thai === 'da_luu');
-    let don_moi = false;
-    if (tat_ca !== false && co_da_luu) {
+    let don_moi = !!ep_don_moi;
+    if (tat_ca !== false && (co_da_luu || ep_don_moi)) {
       ds_ve.forEach((d) => { d.trang_thai = 'cho'; d.loi = ''; });
       this.luuDs(); this.demDs();
       don_moi = true;

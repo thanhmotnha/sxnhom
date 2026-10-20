@@ -149,6 +149,12 @@ tr.dang td{background:#eef3f9}
 .cd-luoi-pk{display:grid;grid-template-columns:1.6fr 42px 78px 78px;gap:4px 6px;align-items:center;font-size:11.5px}
 .cd-luoi-he .tieu,.cd-luoi-pk .tieu{font-size:10.5px;font-weight:700;color:#5b6a80;text-align:right;border-bottom:1px solid #e2e8f0;padding-bottom:3px}
 .cd-luoi-he .tieu:first-child,.cd-luoi-pk .tieu:first-child{text-align:left}
+.thanh-don-wc{margin:0 0 8px;padding:7px 10px;border-radius:7px;border:1px solid #cbd5e1;background:#f8fafc;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12px;line-height:1.45}
+.thanh-don-wc.chua-luu{background:#fff8eb;border-color:#f5b041;color:#6e4700}
+.thanh-don-wc.da-luu{background:#e9f7ef;border-color:#7dcea0;color:#145a32}
+.thanh-don-wc .nuts-don{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+.nut.luu-ngay{background:#15803d;border-color:#15803d;color:#fff;font-weight:600}
+.nut.luu-ngay:hover{background:#166534}
 `;
 
   const h = (the, tt, con) => {
@@ -276,6 +282,8 @@ tr.dang td{background:#eef3f9}
           else if (tv.viec === 'hoiLo') { self.doiThe('ds'); self.hoiLo(); }
           else if (tv.viec === 'hoiTinhGia') { self.doiThe('ds'); self.hoiTinhGia(); }
           else if (tv.viec === 'sanXuat') { self.doiThe('ds'); self.sanXuat(tv.tham_so); }
+          else if (tv.viec === 'bamVeVaLuu') { self.bamVeVaLuu(); }
+          else if (tv.viec === 'dongBoTuWindoor') { self.doiThe('ds'); self.dongBoTuWindoor(); }
           else self.bamVe();
         }, 200);
       }
@@ -441,16 +449,30 @@ tr.dang td{background:#eef3f9}
       p.push(tt.trong ? 'bản vẽ trống' : (tt.ma_bo ? 'bộ ' + (tt.ky_hieu || '') + ' đã lưu' : 'bộ ' + (tt.ky_hieu || '') + ' chưa lưu'));
       chu.textContent = p.join(' · ');
       chu.title = chu.textContent;
-      // người dùng tự bấm "Lưu lại" → đánh dấu dòng danh sách đang mở là đã lưu
-      if (this.dang_mo && !this.lo && tt.ma_bo && !this.ban) {
-        const d = this.timDong(this.dang_mo);
-        if (d && d.trang_thai === 'da_ve') { d.trang_thai = 'da_luu'; d.ma_bo = tt.ma_bo; d.ma_don = tt.ma_don; this.luuDs(); if (this.the === 'ds') this.veDs(); this.demDs(); }
-        this.dang_mo = null;
+      // người dùng tự bấm "Lưu lại" → đánh dấu dòng danh sách đang mở (hoặc vừa thêm & vẽ ở Vẽ nhanh) là đã lưu
+      if (!this.lo && tt.ma_bo && !this.ban) {
+        let d = this.dang_mo ? this.timDong(this.dang_mo) : null;
+        if (d && d.trang_thai === 'da_ve') {
+          d.trang_thai = 'da_luu'; d.ma_bo = tt.ma_bo; d.ma_don = tt.ma_don;
+          this.luuDs(); if (this.the === 'ds') this.veDs(); this.demDs();
+          this.dang_mo = null;
+        } else if (this._vua_them_id) {
+          const dv = this.timDong(this._vua_them_id);
+          const cu0 = this._tt_cu;
+          if (dv && dv.trang_thai !== 'da_luu' && cu0 && tt.ma_bo !== cu0.ma_bo && String((dv.cau_hinh && dv.cau_hinh.ky_hieu) || '').toUpperCase() === String(tt.ky_hieu || '').toUpperCase()) {
+            dv.trang_thai = 'da_luu'; dv.ma_bo = tt.ma_bo; dv.ma_don = tt.ma_don;
+            this.luuDs(); if (this.the === 'ds') this.veDs(); if (this.the === 've') this.veNut(); this.demDs();
+            this._vua_them_id = null;
+          }
+        }
       }
       // lưu xong WindoorCraft tự canh bản vẽ về giữa màn hình (dưới bảng này) → đưa ra chỗ trống lần nữa
       const cu = this._tt_cu;
       if (cu && !this.lo && !this.ban && !tt.trong && !tt.dang_luu && (cu.dang_luu || (tt.ma_bo && tt.ma_bo !== cu.ma_bo))) this.duaRaChoTrong();
-      this._tt_cu = { dang_luu: !!tt.dang_luu, ma_bo: tt.ma_bo };
+      const so_bo_wc = tt.ma_don ? this.dr.dsBoCuaDon(tt.ma_don).length : 0;
+      const doi_don_wc = cu && (cu.ma_don !== tt.ma_don || cu.so_bo_wc !== so_bo_wc);
+      this._tt_cu = { dang_luu: !!tt.dang_luu, ma_bo: tt.ma_bo, ma_don: tt.ma_don, so_bo_wc: so_bo_wc };
+      if (doi_don_wc && this.mo && this.the === 'ds' && !this.lo && !this.ban && !this.hoi && !this._them_lo && !this._dan) this.veDs();
     }
     if (this.mo && this.the === 've' && !this._da_nap_he && tt) this.napHeNhom();
     if (this.mo && this.the === 've' && tt && !tt.dang_tai) { const truoc = this._dau_kinh; this.napKinh(); if (truoc !== this._dau_kinh && this.f.kinh) this.capNhatXem(); }
@@ -861,6 +883,7 @@ tr.dang td{background:#eef3f9}
       e.viec.appendChild(h('button', { class: 'nut', text: 'Thôi sửa', onclick: () => { self.sua = null; self.veNut(); } }));
     } else {
       e.viec.appendChild(h('button', { class: 'nut chinh', disabled: loi || ban, text: ban && this.ban.viec === 've' ? 'Đang vẽ…' : 'Vẽ vào WindoorCraft', onclick: () => self.bamVe() }));
+      e.viec.appendChild(h('button', { class: 'nut luu-ngay', disabled: loi || ban, title: 'Vẽ bộ cửa này vào WindoorCraft, tự bấm Lưu lại vào đơn hàng và đồng bộ ngay sang Danh sách', text: ban && this.ban.viec === 'luu' ? 'Đang lưu…' : '💾 Vẽ & Lưu vào đơn', onclick: () => self.bamVeVaLuu() }));
       e.viec.appendChild(h('button', { class: 'nut', disabled: loi || ban, title: 'Thêm bộ cửa này vào danh sách công trình', text: '+ Danh sách', onclick: () => self.themVaoDs() }));
       e.viec.appendChild(h('button', { class: 'nut', disabled: loi || ban, title: 'Lưu cấu tạo đang nhập thành mẫu riêng của xưởng', text: 'Lưu mẫu', onclick: () => self.hoiLuuMau() }));
     }
@@ -1004,7 +1027,10 @@ tr.dang td{background:#eef3f9}
       let html = (dc.dung && !cb.length ? '✓ ' : '') + 'Đã vẽ <b>' + esc(f.ky_hieu || M.moTa(f)) + '</b> ' + M.ghi(kh.rong) + ' × ' + M.ghi(kh.cao) + ' — ' + r.do + ' đố, ' + r.canh + ' cánh' + (r.doi_he && r.doi_he.doi ? ', đã đổi hệ nhôm' : '') + (r.kinh && r.kinh.ten ? ', kính ' + esc(r.kinh.ten) : '') + '.';
       html += dc.dung ? ' Đối chiếu với bản vẽ: khớp.' : '<br><b>Đối chiếu không khớp:</b> ' + sai.join('; ') + '.';
       if (cb.length) html += '<ul><li>' + cb.join('</li><li>') + '</li></ul>';
-      if (!im) this.kq = { loai: dc.dung && !cb.length ? 'tot' : 'cb', html: html, nut: [h('button', { class: 'nut nho', text: 'Hoàn tác lần vẽ này', onclick: () => { self.dr.hoanTac(); self.ban_ve_cua_toi = ''; self.kq = { loai: 'hoi', html: 'Đã bỏ lần vẽ vừa rồi.' }; self.veNut(); } })] };
+      if (!im) this.kq = { loai: dc.dung && !cb.length ? 'tot' : 'cb', html: html, nut: [
+        h('button', { class: 'nut nho luu-ngay', title: 'Lưu ngay bộ cửa vừa vẽ vào đơn hàng WindoorCraft và đồng bộ sang Danh sách', text: '💾 Lưu vào đơn WindoorCraft (+ Danh sách)', onclick: () => self.luuBoDangVe() }),
+        h('button', { class: 'nut nho', text: 'Hoàn tác lần vẽ này', onclick: () => { self.dr.hoanTac(); self.ban_ve_cua_toi = ''; self.kq = { loai: 'hoi', html: 'Đã bỏ lần vẽ vừa rồi.' }; self.veNut(); } }),
+      ] };
     } catch (e) {
       r = null;
       this.kq = { loai: 'loi', html: '<b>Không vẽ được:</b> ' + esc(e && e.message ? e.message : e) };
@@ -1015,6 +1041,136 @@ tr.dang td{background:#eef3f9}
     if (r && !im) this.capNhatXem(); else this.veNut(); // vẽ xong: làm mới dòng "đã nhớ hệ nhôm", hệ đang chọn…
     if (r && !im) this.giaSauVe();
     return r;
+  };
+  /** Đồng bộ bộ cửa vừa lưu trên WindoorCraft (`l = {ma_bo, ma_don}`) vào `this.ds` */
+  U._dongBoBoVuaLuu = function (f_goc, l, g, r, anh) {
+    const f = JSON.parse(JSON.stringify(f_goc || this.f));
+    const tu_dong = !String(f.ky_hieu || '').trim();
+    if (tu_dong) f.ky_hieu = (this.tt && this.tt.ky_hieu) || this.kyHieuTuDong(f.loai);
+    const kh_in = String(f.ky_hieu || '').trim().toUpperCase();
+    let d = (this.sua && this.timDong(this.sua))
+      || (l && l.ma_bo && this.ds.filter((x) => String(x.ma_bo || '') === String(l.ma_bo))[0])
+      || (this._vua_them_id && this.timDong(this._vua_them_id))
+      || (kh_in && this.ds.filter((x) => x.trang_thai !== 'da_luu' && !x.can_chon_mau && String((x.cau_hinh && x.cau_hinh.ky_hieu) || '').trim().toUpperCase() === kh_in)[0])
+      || null;
+    if (!d) {
+      d = { id: this._idMoi(), cau_hinh: f, trang_thai: 'da_luu' };
+      this.ds.push(d);
+    } else {
+      d.cau_hinh = f;
+      delete d.can_chon_mau;
+    }
+    d.trang_thai = 'da_luu';
+    d.ma_bo = (l && l.ma_bo) || '';
+    d.ma_don = (l && l.ma_don) || '';
+    d.loi = (r && r.canh_bao && r.canh_bao.length) ? r.canh_bao.join('; ') : '';
+    if (g) d.gia = this._goiGia(g, r);
+    else if (!d.gia && M.uocTinhBo) {
+      const ten_he = this.tenHe(f.he_nhom) || (this.tt && this.tt.he_nhom && this.tt.he_nhom.ten) || '';
+      d.gia = M.uocTinhBo(f, this.cd, ten_he);
+    }
+    if (anh || this.anh_ve_cuoi) this.anh[d.id] = anh || this.anh_ve_cuoi;
+    this._vua_them_id = null;
+    this.dang_mo = null;
+    this.luuDs();
+    this.demDs();
+    if (!tu_dong) {
+      const ke = M.kyHieuKe(f.ky_hieu);
+      if (ke && ke !== f.ky_hieu) { this.f.ky_hieu = ke; if (this.e.ky_hieu) this.e.ky_hieu.value = ke; ghi(KHO.f, this.f); }
+    }
+    return d;
+  };
+  /** 1-Click: Vẽ vào WindoorCraft + Lưu ngay vào Đơn hàng + Đồng bộ sang Danh sách */
+  U.bamVeVaLuu = async function () {
+    const self = this;
+    if (!this.dr.sanSang().ok) await this.damBaoTrangVe('bamVeVaLuu');
+    const ss = this.dr.sanSang();
+    if (!ss.ok) { this.kq = { loai: 'loi', html: esc(ss.ly_do) }; return this.veNut(); }
+    const tt = this.dr.trangThai();
+    let cua_toi = false;
+    try { cua_toi = !!this.ban_ve_cua_toi && this.dr.cc().shapeManager.serialize() === this.ban_ve_cua_toi; } catch (e) { cua_toi = false; }
+    if (tt.ma_bo) {
+      this.hoi = { html: 'Đang mở bộ <b>' + esc(tt.ky_hieu || '') + '</b> đã lưu trong đơn <b>#' + esc(tt.ma_don) + '</b>. Anh muốn lưu thế nào?', nut: [
+        { ten: 'Thêm bộ mới vào đơn #' + tt.ma_don, chinh: true, lam: () => self._thucHienVeVaLuu('moi', false) },
+        { ten: 'Tạo đơn hàng mới', lam: () => self._thucHienVeVaLuu('moi', true) },
+        { ten: 'Ghi đè lên bộ đang mở', lam: () => self._thucHienVeVaLuu('de', false) },
+        { ten: 'Thôi', lam: () => {} },
+      ] };
+      return this.veNut();
+    }
+    if (!tt.trong && !cua_toi) {
+      this.hoi = { html: 'Bản vẽ đang mở <b>chưa lưu</b> sẽ bị xoá để vẽ và lưu bộ mới.', nut: [
+        { ten: 'Xoá, vẽ & lưu', chinh: true, lam: () => self._thucHienVeVaLuu('moi', false) },
+        { ten: 'Thôi', lam: () => {} },
+      ] };
+      return this.veNut();
+    }
+    return this._thucHienVeVaLuu('moi', false);
+  };
+  U._thucHienVeVaLuu = async function (che_do, don_moi) {
+    const self = this;
+    const f = JSON.parse(JSON.stringify(this.f));
+    if (!String(f.ky_hieu || '').trim()) {
+      f.ky_hieu = this.kyHieuTuDong(f.loai);
+      this.f.ky_hieu = f.ky_hieu;
+      if (this.e.ky_hieu) this.e.ky_hieu.value = f.ky_hieu;
+    }
+    if (don_moi) {
+      this.ban = { viec: 'luu' }; this.veNut();
+      try { await this.dr.donMoi(); } catch (e) { this.ban = null; this.kq = { loai: 'loi', html: esc(e && e.message ? e.message : e) }; return this.veNut(); }
+      this.ban = null;
+    }
+    const r = await this.ve(f, che_do, true);
+    if (!r) return null;
+    if (!r.doi_chieu.dung) {
+      this.kq = { loai: 'cb', html: 'Đã vẽ nhưng đối chiếu chưa khớp hoàn toàn — anh kiểm tra trên màn hình rồi bấm nút bên dưới để lưu vào đơn:', nut: [
+        h('button', { class: 'nut nho luu-ngay', text: '💾 Vẫn lưu vào đơn WindoorCraft', onclick: () => self.luuBoDangVe(f, r) }),
+      ] };
+      this.veNut();
+      return null;
+    }
+    return this.luuBoDangVe(f, r);
+  };
+  /** Lưu bộ cửa đang mở trên khung vẽ vào đơn hàng WindoorCraft và đồng bộ ngay sang Danh sách */
+  U.luuBoDangVe = async function (f_in, r_in) {
+    const self = this;
+    const f = JSON.parse(JSON.stringify(f_in || this.f));
+    if (!String(f.ky_hieu || '').trim()) f.ky_hieu = (this.tt && this.tt.ky_hieu) || this.kyHieuTuDong(f.loai);
+    this.ban = { viec: 'luu' };
+    this.kq = { loai: 'hoi', html: '⏳ Đang lưu bộ <b>' + esc(f.ky_hieu) + '</b> vào đơn hàng WindoorCraft…' };
+    this.veNut();
+    try {
+      let g = this.gia_ve || null;
+      if (!g) { try { g = await this.dr.tinhGia(); this.gia_ve = g; } catch (e) { g = null; } }
+      const tt_ = { ky_hieu: f.ky_hieu, so_luong: f.so_luong, vi_tri: f.vi_tri, ghi_chu: f.ghi_chu };
+      const l = await this.dr.luu({ thong_tin: tt_ });
+      this.duaRaChoTrong();
+      try { this.ban_ve_cua_toi = this.dr.cc().shapeManager.serialize(); } catch (e) { this.ban_ve_cua_toi = ''; }
+      const d = this._dongBoBoVuaLuu(f, l, g, r_in, this.anh_ve_cuoi || this.dr.chupHinh());
+      this.ban = null;
+      this.nhip();
+      const da_luu_n = this.ds.filter((x) => x.trang_thai === 'da_luu').length;
+      this.kq = {
+        loai: 'tot',
+        html: '✅ Đã vẽ &amp; lưu bộ <b>' + esc(d.cau_hinh.ky_hieu) + '</b> (' + M.ghi(d.cau_hinh.rong) + ' × ' + M.ghi(d.cau_hinh.cao) + ')' +
+          (l.ma_don ? ' vào Đơn hàng WindoorCraft <b>#' + esc(l.ma_don) + '</b>' : '') +
+          ' · Đã đồng bộ sang <b>Danh sách</b> (' + da_luu_n + '/' + this.ds.length + ' bộ đã lưu).' +
+          (d.gia && d.gia.tong ? '<br>💰 Thành tiền: <b>' + M.tien(d.gia.tong) + ' đ</b>' : ''),
+        nut: [
+          h('button', { class: 'nut nho chinh', text: '📄 Mở Báo giá (có hình)', onclick: () => self.moBaoGia() }),
+          h('button', { class: 'nut nho', text: '📋 Copy Zalo + Link', onclick: () => { self.doiThe('ds'); self.copyZaloNhanh(); } }),
+          l.ma_don ? h('button', { class: 'nut nho', text: '↗ Mở đơn #' + l.ma_don, onclick: () => self.dr.moDon(l.ma_don) }) : null,
+          h('button', { class: 'nut nho', text: 'Xem Danh sách (' + this.ds.length + ')', onclick: () => self.doiThe('ds') }),
+        ].filter(Boolean),
+      };
+      this.veNut();
+      return l;
+    } catch (e) {
+      this.ban = null;
+      this.kq = { loai: 'loi', html: '<b>Chưa lưu được vào WindoorCraft:</b> ' + esc(e && e.message ? e.message : e) };
+      this.veNut();
+      return null;
+    }
   };
   /** Vẽ một bộ xong → hỏi WindoorCraft giá của bộ đó (không lưu) rồi hiện dưới kết quả vẽ */
   U.giaSauVe = async function () {
@@ -1077,14 +1233,23 @@ tr.dang td{background:#eef3f9}
     return tien + n;
   };
   U.themVaoDs = function () {
+    const self = this;
     const f = JSON.parse(JSON.stringify(this.f));
     const tu_dong = !String(f.ky_hieu || '').trim();
     if (tu_dong) f.ky_hieu = this.kyHieuTuDong(f.loai);
     const id = this._idMoi();
     if (this.anh_ve_cuoi) this.anh[id] = this.anh_ve_cuoi;
     this.ds.push({ id: id, cau_hinh: f, trang_thai: 'cho' });
+    this._vua_them_id = id;
     this.luuDs(); this.demDs();
-    this.kq = { loai: 'tot', html: 'Đã thêm <b>' + esc(f.ky_hieu || M.moTa(f)) + '</b> (' + M.ghi(f.rong) + '×' + M.ghi(f.cao) + ') vào loạt cửa (' + this.ds.length + ' dòng).' };
+    this.kq = {
+      loai: 'tot',
+      html: 'Đã thêm <b>' + esc(f.ky_hieu || M.moTa(f)) + '</b> (' + M.ghi(f.rong) + '×' + M.ghi(f.cao) + ') vào loạt cửa (' + this.ds.length + ' dòng).',
+      nut: [
+        h('button', { class: 'nut nho luu-ngay', title: 'Tự động vẽ và lưu toàn bộ danh sách vào đơn hàng trên WindoorCraft', text: '⚡ Lưu cả loạt (' + this.ds.length + ' bộ) vào đơn WindoorCraft', onclick: () => self.chayLoNgay(false) }),
+        h('button', { class: 'nut nho', text: 'Xem Danh sách', onclick: () => self.doiThe('ds') }),
+      ],
+    };
     if (!tu_dong) {
       const ke = M.kyHieuKe(f.ky_hieu);
       if (ke && ke !== f.ky_hieu) { this.f.ky_hieu = ke; this.e.ky_hieu.value = ke; ghi(KHO.f, this.f); }
@@ -1102,6 +1267,149 @@ tr.dang td{background:#eef3f9}
   U.heCuaDong = function (d) { return d.cau_hinh.he_nhom || this.cd.he_nhom_theo_mau[d.cau_hinh.ma_mau] || null; };
   U.tenHe = function (id) { const p = (this.he || []).filter((x) => Number(x.id) === Number(id))[0]; return p ? p.ten : ''; };
 
+  /** Thanh trạng thái & nút đồng bộ 2 chiều với Đơn hàng WindoorCraft ở đầu thẻ Danh sách */
+  U.veThanhDonWc = function (ban) {
+    const self = this;
+    let tt = null;
+    try { tt = this.dr.sanSang().ok ? this.dr.trangThai() : this.tt; } catch (e) { tt = this.tt; }
+    const ma_don_wc = (tt && tt.ma_don) || '';
+    let ds_bo_wc = [];
+    try { ds_bo_wc = ma_don_wc ? this.dr.dsBoCuaDon(ma_don_wc) : []; } catch (e) { ds_bo_wc = []; }
+    const ds_ve = (this.ds || []).filter((d) => !d.can_chon_mau);
+    const da_luu = ds_ve.filter((d) => d.trang_thai === 'da_luu');
+    const con = ds_ve.filter((d) => d.trang_thai !== 'da_luu');
+    const ds_ma_don = Array.from(new Set(da_luu.map((d) => d.ma_don).filter(Boolean)));
+    const ma_don_hien = ma_don_wc || (ds_ma_don.length ? ds_ma_don[ds_ma_don.length - 1] : '');
+    const bo_wc_chua_co = ds_bo_wc.filter((b) => !this.ds.some((d) => String(d.ma_bo || '') === String(b.id)));
+    const co_ban_ve_tay = !!(tt && !tt.trong && !tt.ma_bo && !this.ds.length);
+
+    if (!this.ds.length) {
+      if (!ds_bo_wc.length && !co_ban_ve_tay) return null;
+      return h('div', { class: 'thanh-don-wc chua-luu' }, [
+        h('span', { html: ds_bo_wc.length
+          ? '📦 <b>Đơn hàng WindoorCraft #' + esc(ma_don_wc) + '</b> đang mở có <b>' + ds_bo_wc.length + ' bộ cửa</b> trên phần mềm.'
+          : '📐 Đang có <b>1 bộ cửa (' + esc(tt.ky_hieu || 'C1') + ')</b> trên khung vẽ WindoorCraft.' }),
+        h('div', { class: 'nuts-don' }, [
+          h('button', { class: 'nut nho chinh', disabled: ban, text: ds_bo_wc.length ? '📥 Đồng bộ ' + ds_bo_wc.length + ' bộ từ đơn #' + ma_don_wc + ' về Danh sách' : '📥 Lấy bộ cửa đang vẽ về Danh sách', onclick: () => self.dongBoTuWindoor() }),
+        ]),
+      ]);
+    }
+
+    if (con.length > 0) {
+      const chu = ma_don_hien
+        ? '🔄 <b>Đơn WindoorCraft #' + esc(ma_don_hien) + ':</b> Đã lưu <b>' + da_luu.length + '/' + ds_ve.length + '</b> bộ · Còn <b style="color:#b45309">' + con.length + ' bộ chưa lưu</b> vào đơn'
+        : '⚠️ <b>Chưa đồng bộ đơn WindoorCraft:</b> Có <b>' + con.length + ' bộ cửa</b> trong danh sách chưa tạo/lưu đơn trên phần mềm';
+      return h('div', { class: 'thanh-don-wc chua-luu' }, [
+        h('span', { html: chu }),
+        h('div', { class: 'nuts-don' }, [
+          ma_don_hien && da_luu.length > 0
+            ? h('button', { class: 'nut nho luu-ngay', disabled: ban, title: 'Vẽ và lưu tiếp các bộ cửa mới thêm vào đơn #' + ma_don_hien, text: '💾 Lưu tiếp ' + con.length + ' bộ vào đơn #' + ma_don_hien, onclick: () => self.chayLoNgay(false) })
+            : h('button', { class: 'nut nho luu-ngay', disabled: ban, title: 'Tự động tạo đơn hàng trên WindoorCraft và vẽ lưu toàn bộ ' + ds_ve.length + ' bộ cửa', text: '⚡ Tạo đơn & Lưu ngay ' + ds_ve.length + ' bộ lên WindoorCraft', onclick: () => self.chayLoNgay(true) }),
+          ma_don_hien && da_luu.length > 0
+            ? h('button', { class: 'nut nho', disabled: ban, title: 'Tạo một đơn hàng mới hoàn toàn trên WindoorCraft cho cả ' + ds_ve.length + ' bộ', text: '🆕 Tạo đơn mới (' + ds_ve.length + ' bộ)', onclick: () => self.chayLoNgay(true, true) })
+            : null,
+          bo_wc_chua_co.length > 0
+            ? h('button', { class: 'nut nho', disabled: ban, title: 'Lấy thêm ' + bo_wc_chua_co.length + ' bộ cửa có sẵn trong đơn #' + ma_don_wc + ' trên WindoorCraft về Danh sách', text: '📥 Hút ' + bo_wc_chua_co.length + ' bộ từ đơn #' + ma_don_wc, onclick: () => self.dongBoTuWindoor() })
+            : null,
+          ma_don_hien ? h('button', { class: 'nut nho', disabled: ban, text: '↗ Mở đơn #' + ma_don_hien, onclick: () => self.dr.moDon(ma_don_hien) }) : null,
+        ].filter(Boolean)),
+      ]);
+    }
+
+    return h('div', { class: 'thanh-don-wc da-luu' }, [
+      h('span', { html: '✅ <b>Đã đồng bộ Đơn hàng WindoorCraft' + (ma_don_hien ? ' #' + esc(ma_don_hien) : '') + ':</b> Đủ <b>' + da_luu.length + ' bộ cửa</b> đã lưu trên phần mềm' + (bo_wc_chua_co.length ? ' · <b>+' + bo_wc_chua_co.length + ' bộ</b> trên WindoorCraft chưa lấy về' : '') }),
+      h('div', { class: 'nuts-don' }, [
+        bo_wc_chua_co.length > 0
+          ? h('button', { class: 'nut nho chinh', disabled: ban, text: '📥 Hút thêm ' + bo_wc_chua_co.length + ' bộ từ đơn #' + ma_don_wc, onclick: () => self.dongBoTuWindoor() })
+          : null,
+        ma_don_hien ? h('button', { class: 'nut nho', disabled: ban, text: '↗ Mở đơn #' + ma_don_hien, onclick: () => self.dr.moDon(ma_don_hien) }) : null,
+        h('button', { class: 'nut nho', disabled: ban, title: 'Vẽ và lưu lại toàn bộ danh sách sang một đơn hàng mới trên WindoorCraft', text: '🆕 Lưu sang đơn mới', onclick: () => self.chayLoNgay(true, true) }),
+      ].filter(Boolean)),
+    ]);
+  };
+  /** Đồng bộ (hút) các bộ cửa từ đơn hàng đang mở trên WindoorCraft (hoặc bản vẽ đang mở) về Danh sách */
+  U.dongBoTuWindoor = async function () {
+    if (!this.dr.sanSang().ok) await this.damBaoTrangVe('dongBoTuWindoor');
+    const ss = this.dr.sanSang();
+    if (!ss.ok) { this.kq_lo = { loai: 'loi', html: esc(ss.ly_do) }; return this.veDs(); }
+    const tt = this.dr.trangThai();
+    const ma_don = (tt && tt.ma_don) || '';
+    const ds_bo = ma_don ? this.dr.dsBoCuaDon(ma_don) : [];
+    this.kq_lo = null; this.hoi = null;
+
+    // Trường hợp chưa lưu đơn nhưng trên khung vẽ đang có bộ cửa
+    if (!ds_bo.length) {
+      const info = typeof this.dr.docBanVeHienTai === 'function' ? this.dr.docBanVeHienTai(this.cd) : null;
+      if (!info) {
+        this.kq_lo = { loai: 'cb', html: 'Trên WindoorCraft hiện chưa có đơn hàng hay bản vẽ nào đang mở để đồng bộ.' };
+        return this.veDs();
+      }
+      let g = null;
+      try { g = this._goiGia(await this.dr.tinhGia(), { kinh: { ten: info.kinh } }); } catch (e) { g = null; }
+      if (!g && M.uocTinhBo) g = M.uocTinhBo(info.cau_hinh, this.cd, info.ten_he);
+      const id = this._idMoi();
+      if (info.anh) this.anh[id] = info.anh;
+      this.ds.push({
+        id: id,
+        cau_hinh: info.cau_hinh,
+        trang_thai: info.ma_bo ? 'da_luu' : 'da_ve',
+        ma_bo: info.ma_bo || '',
+        ma_don: info.ma_don || '',
+        gia: g,
+      });
+      this.dang_mo = info.ma_bo ? null : id;
+      this.luuDs(); this.demDs();
+      this.kq_lo = { loai: 'tot', html: '📥 Đã lấy bộ <b>' + esc(info.ky_hieu) + '</b> (' + M.ghi(info.rong) + ' × ' + M.ghi(info.cao) + ') từ khung vẽ WindoorCraft vào Danh sách.' };
+      return this.veDs();
+    }
+
+    const bo_dau = (tt && tt.ma_bo) || '';
+    this.lo = { i: 0, tong: ds_bo.length, dung: false, ten: '', viec: 'dong_bo' };
+    let them = 0, cap_nhat = 0;
+    try {
+      for (let i = 0; i < ds_bo.length; i++) {
+        if (this.lo.dung) break;
+        const b = ds_bo[i];
+        this.lo.i = i; this.lo.ten = b.ky_hieu || ('Bộ #' + b.id);
+        this.veDs();
+        if (typeof this.dr.moBoTrongDon === 'function') await this.dr.moBoTrongDon(b.id, ma_don);
+        const info = typeof this.dr.docBanVeHienTai === 'function' ? this.dr.docBanVeHienTai(this.cd) : null;
+        let d = this.ds.filter((x) => String(x.ma_bo || '') === String(b.id))[0]
+          || this.ds.filter((x) => !x.ma_bo && String((x.cau_hinh && x.cau_hinh.ky_hieu) || '').toUpperCase() === String(b.ky_hieu || '').toUpperCase())[0]
+          || null;
+        const cau_hinh = info ? info.cau_hinh : M.chuanHoa({ ma_mau: 'D2Q', loai: 'cua_di', rong: 1200, cao: 2200, ky_hieu: b.ky_hieu, so_luong: b.so_luong }, this.cd);
+        cau_hinh.ky_hieu = b.ky_hieu || cau_hinh.ky_hieu;
+        cau_hinh.so_luong = b.so_luong || cau_hinh.so_luong || 1;
+        let g = null;
+        try { g = this._goiGia(await this.dr.tinhGia(), { kinh: { ten: cau_hinh.kinh } }); } catch (e) { g = null; }
+        if (!g && M.uocTinhBo) g = M.uocTinhBo(cau_hinh, this.cd, (info && info.ten_he) || '');
+        if (!d) {
+          d = { id: this._idMoi(), cau_hinh: cau_hinh, trang_thai: 'da_luu', ma_bo: String(b.id), ma_don: String(ma_don), gia: g };
+          this.ds.push(d);
+          them += 1;
+        } else {
+          d.cau_hinh = cau_hinh;
+          d.trang_thai = 'da_luu';
+          d.ma_bo = String(b.id);
+          d.ma_don = String(ma_don);
+          if (g) d.gia = g;
+          delete d.can_chon_mau;
+          cap_nhat += 1;
+        }
+        if (info && info.anh) this.anh[d.id] = info.anh;
+      }
+      if (bo_dau && typeof this.dr.moBoTrongDon === 'function') await this.dr.moBoTrongDon(bo_dau, ma_don);
+    } finally {
+      this.lo = null;
+    }
+    this.luuDs(); this.demDs(); this.nhip();
+    this.kq_lo = {
+      loai: 'tot',
+      html: '✅ Đã đồng bộ <b>' + (them + cap_nhat) + ' bộ cửa</b> từ Đơn hàng WindoorCraft <b>#' + esc(ma_don) + '</b> về Danh sách' + (them ? ' (thêm mới ' + them + ' bộ)' : '') + (cap_nhat ? ' (cập nhật ' + cap_nhat + ' bộ)' : '') + '.',
+      nut: this.nutSauLuu(ma_don),
+    };
+    return this.veDs();
+  };
   U.dungDs = function () { this.demDs(); };
   U.veDs = function () {
     const self = this, s = this.e.s.ds;
@@ -1112,15 +1420,19 @@ tr.dang td{background:#eef3f9}
     s.appendChild(h('div', { class: 'viec', style: 'margin:0 0 8px' }, [
       h('button', { class: 'nut nho chinh', disabled: ban, title: 'Nhập nhanh 1 loạt cửa (nhiều kích thước cùng lúc) rồi vẽ 1 lần', text: '+ Thêm loạt cửa', onclick: () => self.moThemLo() }),
       h('button', { class: 'nut nho', disabled: ban, text: 'Dán từ Excel', onclick: () => self.moDan() }),
+      h('button', { class: 'nut nho', disabled: ban, title: 'Đồng bộ / Lấy các bộ cửa từ đơn hàng đang mở trên WindoorCraft về Danh sách', text: '🔄 Đồng bộ từ Windoor', onclick: () => self.dongBoTuWindoor() }),
       h('button', { class: 'nut nho', disabled: !this.ds.length, text: 'Xuất CSV', onclick: () => self.xuatCsv() }),
       h('span', { style: 'flex:1' }),
       h('button', { class: 'nut nho nguy', disabled: ban || !this.ds.length, text: 'Xoá hết', onclick: () => { self.hoi = { html: 'Xoá cả <b>' + self.ds.length + '</b> dòng trong danh sách? (Không đụng tới đơn đã lưu trong WindoorCraft.)', nut: [{ ten: 'Xoá hết', chinh: true, lam: () => { self.ds = []; self.dang_mo = null; self.luuDs(); self.demDs(); } }, { ten: 'Thôi', lam: () => {} }] }; self.veDs(); } }),
     ]));
+    const thanh_don = this.veThanhDonWc(ban);
+    if (thanh_don) s.appendChild(thanh_don);
     if (this._them_lo) s.appendChild(this._them_lo);
     if (this._dan) s.appendChild(this._dan);
     if (this.hoi) s.appendChild(this.veHoi(this.hoi));
     if (!this.ds.length) {
-      s.appendChild(h('div', { class: 'chua-co', html: 'Chưa có bộ cửa nào.<br>Bấm <b>+ Thêm loạt cửa</b> để nhập nhanh nhiều bộ, hoặc điền ở thẻ <b>Vẽ nhanh</b> rồi bấm <b>+ Danh sách</b>, hoặc <b>Dán từ Excel</b>.' }));
+      if (this.kq_lo) s.appendChild(h('div', { class: 'tb ' + this.kq_lo.loai, html: this.kq_lo.html }, this.kq_lo.nut ? [h('div', { class: 'nuts' }, this.kq_lo.nut)] : []));
+      s.appendChild(h('div', { class: 'chua-co', html: 'Chưa có bộ cửa nào.<br>Bấm <b>+ Thêm loạt cửa</b> để nhập nhanh nhiều bộ, hoặc bấm <b>🔄 Đồng bộ từ Windoor</b> để lấy các bộ cửa từ đơn hàng đang mở trên phần mềm.' }));
       return;
     }
     const tb = h('table');
@@ -1279,7 +1591,7 @@ tr.dang td{background:#eef3f9}
     ]));
     if (this.lo) {
       s.appendChild(h('div', { class: 'tb hoi' }, [
-        h('div', { html: (this.lo.viec === 'gia' ? 'Đang tính giá ' : 'Đang vẽ và lưu ') + '<b>' + (this.lo.i + 1) + ' / ' + this.lo.tong + '</b>: ' + esc(this.lo.ten || '') + '…' }),
+        h('div', { html: (this.lo.viec === 'gia' ? 'Đang tính giá ' : this.lo.viec === 'dong_bo' ? 'Đang đồng bộ từ WindoorCraft ' : 'Đang vẽ và lưu ') + '<b>' + (this.lo.i + 1) + ' / ' + this.lo.tong + '</b>: ' + esc(this.lo.ten || '') + '…' }),
         h('div', { class: 'tien' }, [h('i', { style: 'width:' + Math.round((this.lo.i / Math.max(1, this.lo.tong)) * 100) + '%' })]),
         h('div', { class: 'nuts' }, [h('button', { class: 'nut nho', disabled: this.lo.dung, text: this.lo.dung ? 'Sẽ dừng sau bộ này…' : 'Dừng', onclick: () => { self.lo.dung = true; self.veDs(); } })]),
       ]));
@@ -1294,11 +1606,11 @@ tr.dang td{background:#eef3f9}
   };
 
   /** Chạy vẽ & lưu cả loạt ngay lập tức (1-click, tự mở trang Thiết kế nếu cần). tat_ca=true sẽ vẽ đủ toàn bộ danh sách vào 1 đơn. */
-  U.chayLoNgay = async function (tat_ca) {
+  U.chayLoNgay = async function (tat_ca, ep_don_moi) {
     const ds_ve = (this.ds || []).filter((d) => !d.can_chon_mau);
     const co_da_luu = ds_ve.some((d) => d.trang_thai === 'da_luu');
-    let don_moi = false;
-    if (tat_ca !== false && co_da_luu) {
+    let don_moi = !!ep_don_moi;
+    if (tat_ca !== false && (co_da_luu || ep_don_moi)) {
       ds_ve.forEach((d) => { d.trang_thai = 'cho'; d.loi = ''; });
       this.luuDs(); this.demDs();
       don_moi = true;
