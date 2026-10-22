@@ -121,6 +121,11 @@ T('Tem nhãn & Phiếu bàn giao: tách đủ SL chiếc (1/2, 2/2), tính đún
   const pg = M.htmlPhieuGiao(bo, { don: 'FG001', cong_trinh: 'Nhà anh Hùng', khach: 'Anh Hùng' });
   ok(pg.includes('BIÊN BẢN BÀN GIAO') && pg.includes('5,8') && pg.includes('KHÁCH HÀNG NGHIỆM THU'), 'tổng 2*(1.2*2)+1*(1*1) = 5,8 m² + chữ ký 3 bên');
   ok(pg.includes('&lt;S2&gt;') && !pg.includes('<S2>'), 'thoát HTML trong phiếu giao');
+  const dsBg = [{ cau_hinh: M.apMau({ ky_hieu: 'D1', rong: 1600, cao: 2700, so_luong: 2 }, M.timMau('D2QT')), gia: { tong: 18500000, dien_tich: 8.64, so_luong: 2, he_nhom: 'XINGFA-55 Cửa đi mở quay', kinh: 'KINH 8.38TS' } }];
+  const tbBg = M.trangBaoGia(dsBg, { cong_ty: 'CTG WINDOWS & DOOR', vat: 10 }, { khach: 'Anh Minh', cong_trinh: 'Mộc Châu' });
+  eq(tbBg.map((s) => s.ten), ['Bao gia cua nhom', 'Bang ke phu kien'], 'Excel báo giá có đủ 2 sheet');
+  ok(tbBg[0].dong.some((r) => r[1] === 'D1' && r[13] === 18500000), 'Sheet Báo giá có dòng cửa D1 và thành tiền kiểu số');
+  ok(M.xlsxBaoGia(dsBg, {}, { khach: 'Anh Minh' }).length > 500, 'xlsxBaoGia sinh mảng byte hợp lệ');
 });
 
 chay('Sản xuất');

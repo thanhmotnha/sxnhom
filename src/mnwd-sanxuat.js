@@ -175,6 +175,74 @@
   };
   M.xlsxCat = function (bo, tt) { return M.xlsx(M.trangCat(bo, tt)); };
 
+  /**
+   * File Excel Báo giá gửi khách (.xlsx): Sheet 1 "Bao gia cua nhom", Sheet 2 "Bang ke phu kien".
+   * ds = danh sách bộ cửa ; bg = cấu hình báo giá ; tt = {khach, cong_trinh, ngay, cai_dat}
+   */
+  M.trangBaoGia = function (ds, bg, tt) {
+    bg = Object.assign({ cong_ty: 'CTG WINDOWS & DOOR', dia_chi: '105C Tô Hiệu, TP Sơn La', dien_thoai: '0944.886.989', vat: 0, ghi_chu: '' }, bg || {});
+    tt = tt || {};
+    const cd = tt.cai_dat || { bao_gia: bg };
+    const kt = Object.assign({ website: 'Ctgdoors.vn', mau_nhom: 'Xám đá (Ghi sần)' }, cd.khung_ten || {});
+    const b = M.bangBaoGia ? M.bangBaoGia(ds || [], bg, cd) : { dong: [], dien_tich: 0, tong: 0, vat_pt: 0, vat: 0, tong_vat: 0 };
+    const th_pk = M.tongHopPhuKienVaNhom ? M.tongHopPhuKienVaNhom(ds || [], cd) : { phu_kien: [] };
+    const tong_sl = b.dong.reduce((a, x) => a + (x.sl || 1), 0);
+    const tong_cuoi = b.vat_pt > 0 ? b.tong_vat : b.tong;
+    const ngay = tt.ngay || new Date().toLocaleDateString('vi-VN');
+    const khach = tt.khach || cd.bao_gia_khach || 'Quý khách hàng';
+    const cong_trinh = tt.cong_trinh || cd.bao_gia_cong_trinh || '';
+    const t1 = [
+      [bg.cong_ty || 'CTG WINDOWS & DOOR', '', '', 'BẢNG BÁO GIÁ CỬA NHÔM KÍNH — ' + (bg.cong_ty || 'CTG WINDOWS & DOOR'), '', '', '', '', '', '', '', 'Ngày báo giá:', ngay, ''],
+      ['Địa chỉ: ' + (bg.dia_chi || ''), '', '', 'Khách hàng: ' + khach, '', '', 'Công trình: ' + cong_trinh, '', '', '', '', 'Hotline/Zalo:', bg.dien_thoai || '0944.886.989', 'Web: ' + (kt.website || 'Ctgdoors.vn')],
+      ['STT', 'Ký hiệu', 'Vị trí lắp đặt', 'Mô tả quy cách & Chiều mở', 'Hệ nhôm & Màu sắc', 'Loại kính', 'Phụ kiện khoá · bản lề đồng bộ', 'Rộng (mm)', 'Cao (mm)', 'SL (bộ)', 'Diện tích (m²)', 'Đơn giá / m² (đ)', 'Phụ kiện / bộ (đ)', 'Thành tiền (đ)'],
+    ];
+    b.dong.forEach((x) => {
+      const chieu = x.chieu_mo ? (' — ' + String(x.chieu_mo).replace(/\s*\(nhìn từ[^)]*\)/gi, '')) : '';
+      const he_dep = M.lamDepTenHe ? M.lamDepTenHe(x.he_nhom) : (x.he_nhom || '');
+      const kinh_dep = M.lamDepTenKinh ? M.lamDepTenKinh(x.kinh) : (x.kinh || '');
+      const sl = x.sl || 1;
+      const pk_bo = x.pk_chi_tiet && x.pk_chi_tiet.tien_ban ? Math.round(x.pk_chi_tiet.tien_ban / sl) : 0;
+      t1.push([
+        x.stt,
+        x.ky_hieu || '',
+        x.vi_tri || '',
+        (x.mo_ta || '') + chieu + (x.ghi_chu ? ' (' + x.ghi_chu + ')' : ''),
+        he_dep + (kt.mau_nhom ? ' · Màu: ' + kt.mau_nhom : ''),
+        kinh_dep,
+        x.phu_kien || '',
+        x.rong || 0,
+        x.cao || 0,
+        sl,
+        x.dien_tich || 0,
+        x.don_gia_m2 || 0,
+        pk_bo,
+        x.thanh_tien || 0,
+      ]);
+    });
+    t1.push(['', '', '', 'CỘNG TIỀN CỬA & PHỤ KIỆN ĐỒNG BỘ', '', '', '', '', '', tong_sl, b.dien_tich, '', '', b.tong]);
+    if (b.vat_pt > 0) {
+      t1.push(['', '', '', 'Thuế GTGT (VAT ' + b.vat_pt + '%)', '', '', '', '', '', '', '', '', '', b.vat]);
+    }
+    t1.push(['', '', '', 'TỔNG CỘNG THANH TOÁN (VNĐ)', '', '', '', '', '', tong_sl, b.dien_tich, '', '', tong_cuoi]);
+    if (M.docSoTien && tong_cuoi > 0) {
+      t1.push(['', '', '', 'Bằng chữ: ' + M.docSoTien(tong_cuoi)]);
+    }
+    if (bg.ghi_chu) {
+      t1.push(['', '', '', 'Ghi chú: ' + bg.ghi_chu]);
+    }
+    const t2 = [
+      ['STT', 'Mã PK', 'Tên Phụ kiện · Khoá · Bản lề · Vật tư đồng bộ', 'ĐVT', 'Số lượng', 'Dùng cho cửa', 'Đơn giá (đ)', 'Thành tiền (đ)'],
+    ];
+    (th_pk.phu_kien || []).forEach((p, idx) => {
+      t2.push([idx + 1, p.ma || '', p.ten || '', p.dvt || 'bộ', p.sl || 0, (p.cua || []).join(', '), p.gia_ban || 0, p.tien_ban || 0]);
+    });
+    return [
+      { ten: 'Bao gia cua nhom', dong: t1, rong: [6, 10, 16, 38, 28, 20, 36, 11, 11, 9, 13, 15, 15, 16], dau: 3 },
+      { ten: 'Bang ke phu kien', dong: t2, rong: [6, 12, 38, 10, 10, 22, 15, 16], dau: 1 },
+    ];
+  };
+  M.xlsxBaoGia = function (ds, bg, tt) { return M.xlsx(M.trangBaoGia(ds, bg, tt)); };
+
   // ------------------------------------------------------------------ bản vẽ kỹ thuật theo Khung tên & bản vẽ sản xuất (HTML in A4)
   /** Dịch tên màu nhôm tiếng Trung/Anh của WindoorCraft sang tiếng Việt thân thiện */
   M.dichMauNhom = function (s) {
