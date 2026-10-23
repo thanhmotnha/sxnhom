@@ -1,4 +1,4 @@
-/* Một Nhà · Vẽ cửa v0.5.0 — tiện ích vẽ cửa nhôm trong WindoorCraft. */
+/* Một Nhà · Vẽ cửa v0.5.1 — tiện ích vẽ cửa nhôm trong WindoorCraft. */
 // ===== src/mnwd-core.js =====
 /* Một Nhà · Vẽ cửa — LÕI TÍNH TOÁN
  * Không phụ thuộc trình duyệt: chạy được trong Node (phép thử) và trong trang WindoorCraft.
@@ -9,7 +9,7 @@
 (function (G) {
   'use strict';
   const M = G.MNWD = G.MNWD || {};
-  M.PHIEN_BAN = '0.5.0';
+  M.PHIEN_BAN = '0.5.1';
   M.LOGO_CTG_DATA = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAANwAAAB0CAMAAADZy6wwAAABIFBMVEX///////7//v/7/v/6+/74+f73+v73+f70/f/1+//1+v71+f34+P/4+Pz3+P31+Pzz+Pz0+Pr39/739/r29/zz9/zz9/r29vzz9vrz9frz8/nw9/ru8vbr7vLk5+rY2t3M09fIyszAwsS7ub2xuL6ur7B0vO6lp6mdo6qcnZ6UmqGUlZeOk5qLjZCEi5dXmdN7gpAgnvwIjPV3eoFueIxscX9oanFdaIBaX24Xbr4AbMpTVmFGUXE8RWE2PVIHT5oEQogNO3YAO4AtMT0TMF0JMmEJLFgFMGMFK1sEKVgAMWwBKlwAKVsBKVgAKFoBKFcNJUwBJ1gBJVMAJlkAJlUWHjoDHk4AHU4CFUkOEyMGBxUDAwMBAQEBAQABAAAAAACfxoESAAA2xUlEQVR42p2dB2PaWNb3tRG9mxKqKigghFjNCAsmAlKEC6640rzL9/8W7/9cCWwnmdk8742NMQhZP51zT7slXB2tilavVyrVerXysVSp4KFUyRaL2XK5mD06wpNiupgPF/BYxr9kMZstJpPhcDRTLIdTaOVSiOfZ03w4ny/jK5UKZ/DpDF5JRqKpcDIVwTspfGUi0Xw4U8wXo/liKlUs5pOZYjKaz2eypWyxhO9sCY8l1ursMVvKZYNXsniSy5WCtn+WzWWzcXoTv+fYQfRGpcQFcJVqhaAYWqWSK5ZxZdSAUSwns+l0kdjCKf/FZDKbCWei4Xw4moqHy2GOEyQxlE8lUtFIvpzJZ/BuPhwOZ8KReDidSkUi+KUYjsZT4Ti9HC3ituRTWXZ6+sqmwqlMsljO4oV8lkD9qwdWli6d8BhMzmfI5RhY8IMOSbKXs1n/brCvHFdnUqPHjx8r9AXEI7CVICL6kE9TTBeixUKhkKZLSUYihXImlc+EU4lYUqxxNdUwTVviy/EYxIl/eaDlI/QkDLFFI+FsHlINx+OpeCQVjSdKxXC+mEgkk/loKkOI2WwZh4QZbD6bSTExliEk/Mxms3tJQRq+pIJf/fdwAnqBrpOJ1n8TzwiuXq1X8EhYpY+V0hGDOyoCr0QqeQSgQiYcThfKBdLLTDSVSmdIAMlyiec+SIZt9qxBR6tkYrFEKkzamUmAPRJJZUAUjUagnNEo6W+UBBdnzxORfJHpdDEbj0eigMKnivkyu3v57FGOSZTpWYn9ZGLJHhFbrkhCy+IKs/loKRnFDaG7Usz6qpoLdJappd8gtBIJL5etfMRdKJeYZmazR2XqcmF0IjxAHQvhGF1mLFoOcZwImfX7w9lyNdJDpXIsnorF4vFEHJQZdDAIo4gf8Vgsmsd76Ty6XpjUNAIePIMyhpMJyBmdNZUBZiqKSyU5Ur9JMrnhQtEN0sUMdckik1Y2U2TqWsYdicaTiUQ2k2Cv5fZqWaQfe7VkdCS50lHpKPfxCHci6HX0p2AX0rAC6Ca4ReVoPBZNlnI8JzZN2+oPJqvl6ex+qPNhLhoBFlGkYtFSDDoXpT8PXtDhUzkILh+PpiLRRJgUOFyMZog0BWODOxFNJqGquNRknpkN0jEYHHAkk6k8xJNjKgypkPLmcslksZjI0LuJDD6Z3eswHvL0nGPaWCHFrNePoJGwjvRdykEby0VS63KxQDcYtxTXE4WJyKdydZ7jJdOxuoPxYnl+cnYyW450XlRDsKIQWhQtlgNnlDQxEY3mE7FEnAihjuh5KdjPYh7GJ8OUFphQXLxKypmHiBJQy2SS9cVsPlmEQkZ9KbKLh4AAFSXUst9JmdFhPAcjFM1kk1y1VmWeoEJeoAjRffwIPPCynlckzc+kYUvSARxULBfjOKltmmZvPHt+mC/vLy/PTgD3QdL4eozPJmIxklWCpJdIJUiCqVgESDHS5xhrqWi5DOZwJByBEIsZ8hMAzOfpgqPRLDxFPEuk4IKfYHA5JjAyJyApJv1elgtEBeDc3k0kE6TJCYKrwVYCjZwAtBV6CT6CJG/AOnWRAeL2knmvlnlOaLZtEx3t+f78YT4ZTh7OzgmOD3F5riFyoVIskYilkvFInI/EIiXoapw0GcoYi5B2QnHDMXS6BIDhTMJRdMVYnFiJDo4gCssCB5livyWBQJaVjCH6FbMymWwmCeBo8oj1yWwmMJvJJMFlkmjRTJ7zfdzHaq1y5HMdZXMfydVlYTerRTKXsJzU66KJUKgOGyLpx3ZvMFlAYrPJ0Orr3eeT0xMyKNV6SG07ZoOL59DFEokEbwh8HMYDgoQA0QTILM+rQozsDgwL8+swnzCqsXw+TVYrk48yOPYWBAiZ5bLRbIksBtyHr4Vl4k0kE3GmqEDKJRPUQTPkEbOICBJJnIGrosNRq1XJx8HbHX0kMX7MkXcrF46y7F4V0zDzMVHkRNJGa7xYLZen46HV01XFHMx9OL6c59Tup75jCBzTzHhMauCqk5FyLpLnJZvnDYerx2L4SoUBA7eBzkjWJgaFTyRgW6Lok6loHj6Z8DIkkoTf1XJJeprIMptSzJD9yLPjAJfIkSUKjAldOL0aTXAUmfj9rrIPU0iSZC6LxQoEx/ShmClHeS6iGbbdG85Wq+fTbwPL0sxjU+Y0Bge1DJVTvND68w8fLwHVR+eEzPgcx1USvGTxmboaT8ZifCyez0cSCWh5CrcgGYWjg4MEZiaSj0URy2SgVYjdopkk/HmyTFYGHREuIBNNkM5li4lkDnBJdD48LSZxFPVL9EcEVMliBg62mORqAKoGbJUjeEbYE7Ip1N/KFXL7OPKokuFCZPj7/fHzanUyHvc6bUWt2ZvdVtQHpycnrM+VExGh9cefwLPMZo2DhFpdMRSRXMMw+FwoFovEuGgsxEmxWJksS5Q8YjwwM4loOJZAp0PXBhrigCRMc5ZAsqShiG3RxYqpbAKhKImpVDqCkY1GESeF4e9gYpOZBNwdIjvcC+hEucgFOlllIvOFdlQofSyWjwosvswgCoQNqTVNi2zIajUbW4OWokFFi+Jot92JtrWHq5R8OMLr27rIJdRRi0uImmeIuSqUL1euJ0KiYkk883YQbSJPNjQMgxKL5QEKKxNBH0xmMghwMuUM82GI5qjFybNkor4Y8QQHwWhG4CpJrDgumiyTnyxS/A66PFep7GVXqSG0rBFdoXhUKByVy2EYkky1wIVFTbd6AyIbDvu6YRtt+5irCYq23u3hyImX4fw6DI5Jz2kmOb6eC+meobURzIwaHH6PqGtHC2Vi4ThCtDx5iAR8YpngmGaGYVwTUdgKpA9R8q6IAhCJkxsEHMUyuN+I5vAyZJWBuKKUbEDYEYTm5DkokENYmw9DckxefjtiwTMFl0CDplfLlRBXUPTjXn+8Wi3G1nHPMISmt93tbE03e7LjrguOLznAiVpI6QZwDK+tRrhYY72zHc8ZybajWxrHc22bgyaWEKPxvO/10DfRA8tRCsuiccqJ4mRg4FgBmIKU0f0gukSyFIVNgcWEsU8gMiBkGE8K3uCA4+UUbks+VWQuhcGVGB0J7KPfjsiLF8rFcLnGo6fBW/eHi/XzeNiz9GbbnXqe7G49BxHlYmhqHe6glpzjckLnz9f2x6eeY4smxIvmxaaObrTaLa1piHwiFoUVlaRYMhFKxIR2C32uVESCFEXHQ+RCyROuGfYT0Silgkx2AMNXmFgzURa74osCNiSNML04EEkVMrMovU5q+ZHirwCKLAm+yFJWqukQB3U0u8PpajXuDzpt0zZHU8fbbR2z26NX18dtrfVqLTlve9zpfvrzHV7fORZU2J2ta7X1p7Vs7nauUEdolimVeVmOlPl6IiIabQpJE/EwDAz0Mkq5QwThGcI42Bdyf+hDGcQCZGKiIIenII1FegQRU+BGtgVpY5ICqVTY5+Y+HlXIijC5UdCMnwVCQxwiGYYNlwYLAhdg6rq72e2meNq3yLAsF6erYaelce3Bc+AKPAho2vn0qpjMcnZM1VhDkXcmJ68dznla23UuD1WMkFpyx+a/aggNoqUI2c8UZUHobwg8o9lwGGEpyx0gxjDsId7MZONJsqFJJMKwmmDxpYRkMUIRVB6KCeNKr+Q51sso2vIBUVQoQGg8JzUNyxpOZuNBv6cX5Olmu9uYjuv0B0T2eH4+v5+vjq12i+BO93Db/65d1+x82sOhEZ5tGiN56omSYyicaWpSO86LZiOSi0myKyMIryMmzcQpaEMwSnws+ytGSSQRyq9w4XBj7NU8/ECEPDziuzCBwaIkUojXqZuFyU6i08FXFlMc08ojRnjEWq3ChRpKsz0YTiYgM9X2xnNZtxn14eZmyyWR3d09PM5Xg2Od1NKHMzh3t31B5zJlrfXvPwI21j51TZWPF6yNJzYsOcKZU0eoS3wCflGM8YIiIq2UYqEMF6fkATaU8KCHqTwF1pRFhMl5sctPsZwjDHePvCmf8lPBFMUElOlT/BuPsIAcEQrTx6Mj//FjtRLmikrLtAfj8RDdzN5O9emWGYS11x6fLu/PTk7O71iD5Aa23iS4k9PZctjkbLi9l+3O4fimybTzDV7HUEXJwHuWO3WObU074iU+Fg2FaqH2bq1ygieJvFRFz4sjsI6R7JiJZxaFUj/0PMgrw4SHqBRGA0Y1VYQdIa8QDTOPiQIOBfiUDyPp4lhA8pHJ7ugIEZaoadZwMBx2u3rbkKib7Xbbzcbxnpz+7Ork7Ozy8vLm7vH29vHx3IdrB3BS4WkHwe1eNp4hS5re/QlPb9jemjqm19RsQzPkWIjn4ACdqdMcHYuaaXMcrAQ5ujysBBLHMDKsJMtziQgvFyFVOHtYy7CfI0GoEaT6UUor4qlMGWYYtpQOI8lV9h4AWZykaL3eoD+wEF6YuBAmM1eDN9DctdObPVyydgW6x/dwp8uhDIf2svPb+niqqeZPeJbenkK2dFrB7XCugzKFMzqWOM6BLKWt48pcJEfpbSIfQ4IMa5kkTWWaB9HA3mfgQVCHopohkUN+KMagjyGjgKeDTiI7RuWBKhxhjriYL6jVqnyn3+p0LNv2NqMRE9mTY7uO3jru9zqm0Z/dPz8/X14R3N3j3e0PcFItgHuhnge7qjuO9emPtw2W07RJGV5erNbGW+8kcyrZZkOUhJEprTXVdUcfeR7uOc7EBoVDV0rAR6TxJI5iG4kPyRILPsEB9wFLCgeOyAtRV5QFc2Qp4Q+Se7hKoxGCStbVruNt3Paars5zHbWt2nB0w8nzU7dt9mer8+9fviwvb9Cur2/O3vc5ufYqOZ+vyyvAe8f3qWWsNz0nOHCqto84TlYUVWpJbkuNcU1HVBF5JiKkiKR+FERCLRGuJOO5SILUEHQlmNRoPANfjy4KwkSKFeUQoMVjrE/il3CKY4VKlEQ4WR09ud7h4hytoCoqyj/j2cNyfjsxDaP/5cvnz599uCt8E1z7FU5/A+fzPcErmJ79A57jtsTulkzPy1p0xGSO6/X4ttQUVEd0FI5rG3yeuhV8XCqSKMGkxkLIH1KoSKXCCXKDcBcJGNQMZFXOsFobbkGKgoA8grqEX0PED+bn6lnZdreHy3JHU9vQO1oHIrtfPZxdoELima7Z/fcfn78A7urh5gqC8yXXOhiUH+CCc3k7xzBbb/A+2U1v3YBLZG+7Ei/YlnIsovvtWtJOVHocn6D0FSlDIRXjylQs1JpCqByS2jxqlHCG6FCkj+SxEXciYoslylTji7FCTJRVpXIEhwDlqME57FbDEDx5jinKegeR47fZPVn+s/nz/cO4Y209XCJJbnV9d3tzi6/zd3AjPf0jHDMdL7bS2zqveJ9sxd2t/UO3O09w1s6RaLuGK1nruia5Oy1dQTwdD5XQc8hdlOKxRh1VCl7p8SXUrKk+AWBy9ck41aEosskx54HRBzKrlFyU8ikWfn0E3Hb78oJoWFA129TQy75dXp2hnd+vVvOvf/356UNruz7APd493N3dvjEocOKroSpt//Oj4GA5AAETsna7gXYCzt7fg+12am0h3bWEkHPbUlyAeyIXEwVeEOKpEt/atMUSLj4S5RtIHZiFiSVJaeHqobFxMjPAoMQwQeVuygvj5EpwEyJ7OKYljqmhyDr+dv7wcPHt28n8+fnh4stnCqQ+Cb3dbg9388ic+ONbyQFOUnY/wxHBf0mE7vFowPA+2bLNIpkDPxkv0Xmyp3pTbXEcrMu0Jbb1UKKGUObF/hdqgChSaLFWPY6sJ4kcj0JH1IXhEyBdOEaSX54ib6RFZEypepHPJTlycAxuu7HRycYnS3Syb9/Obu4vvzMwin7//NQwcWcPcI9v/ZxvUP4eji5/uzvmFIdJ75OtPb2qL5lV6MzOG3mcuB25rqNpTdlxXFdDeSsmxZoNKp5leUUM6ygsUSE7FqtSXakezZfKCSQYKJclkO5SxaKUKJVzFDcnY+V8koVfFc7brQ23szgD2bdvF5cPl4HEmA/24V4Ofe6K4O4OcMb/hGMUa88UdcKzHdbh3gqP/T7V/OcwmOZOdSQ+VK8jtQ0lwRSP8lRsokJFMeZIXDVWt7hYtVxOSGIkE+NiuXwJwoLTSJVhTPOpEoVxlM8xOE8cDVbfLi7O7/YiOwT2DK632/e55dXdLYu/Ajjnt+CYbbQc3ESPRaBbwnt5Y3tYF3QVRXbs2HonAAXfqhgp8lRCS3G8itJgFNFarDUyUa/wXJHjQhxDbtdjVKLhKbLmKKhhlcUoC7/qiOen4rG1hMzegB2SFoLrr2HxPvl+Dubk7v8C9+I3dv1MTCyCWb99b3+IrcO88FtPFCTbbrY3NseLbSlWamjuxh5J9VarGeOEliZLlt1oqmK71RJ5ZBQQXqwuxfMhXonx0QRGiGL5BHfE+py7e1J7kNzyy59//sjmw1keAv0AjrEd4Kb/DOeHkj+0tdHhZATjv7wXTqgribrXtEnYCQS5MrLakSlbLsoAKFfwXHfraW3teGemDXRXmRMaoqscCXKyIootSayXauVquRbjKIWrUp9r2oPVxerzz2xv4f7yIxTA7a1lkzsmV3D6azif7GWz2aw369f21PQ1St5u1z83Ge+YjuN4SCFczpmKHG+51Kbe1Nu6jt1WRVGyyL+0VG+NdNNz3fUUuorPTREMc34TyKDUczUPYd7xcHWx/PwzW2BQ1tMWwf3Jwq+HN3Auwf1ScqxPrV1damqowlumhS+TmqGhbymKqCCz/bnp7XZb1zS9rZttanhio8xh46FJ8aEtc/HQsT0yC6qu43i8bhi6abT9o/V20HSCq0TEzc5TOsPlO7hDwPTnH8yg7N7AIUL5CU750YlTxDM1VK2pGp2+/aYdHx9baH2j7bn0y48NUjumL/8ZHo/pM/RBx9m8vEhcA7UCSWtqRqfL3jh8zDk8oUZ+7mNEXO8sWQfc8+ef2QK4ly3B/eXDXd08HFIem6nlT+EXxOaZKjLerjVAXj9532az6XQCl9af/F/abNg1N1stFBUVvdcd/OK87xpzBREBdVPFGN+/hXsvuVpv999OAHd2dUVwb6ylD/cucMYzW2yZ3cFkhtEFtGXQVof21NH048Xyefl7jT7S11xU0QSlhZEmdt5fHXd4wlFJNg7JSUpv/PCPcC8M7g9fLa9fraXtJ6vv4ba7rSlpXYx1rZZzsJ/O5+fz+fyUHub3aIvFYtbTtcEM752fs5f/uZ3PofrN5saz1TY77/0lasF/+1GcdkGjPPUPygvgzPHD2f3fqSXgdu/grm/ufsjE38BBJZ80xN+4AmBRpewBDQ94+vB4H7SZZcqDxf38jl5H1PNAPylofUBsd3doj367ny+nHdWzJa03XGAM7XR+w1pwFPuofyJqd/enK4ujLJxTd4DrY/j3zof742c4c8uspQ9Henm9T3kOyWrhjeQ8td2brnC77w/XGVzxLV3oHk4B3P39A71zu4e5fWRP4UmhHsEH7x8h6lVf1V2UwCcrkNFBN6hVBXCUglF7fAzOP1+NTahllcHJsjW5O3n8lVYGcE4AtyI4Mphv1RIDIQZ37GegKO7JsmYtlie+UN4KgCB8uNvbAxxex3X5eOzibh8ZHPvGAx3+fLoaq4IgGv3FPYqLSJepHoDr8O8ESG8YGz5MRy+WUHoaNm5w2h7u/vM+nvzjn+DotNe3Z/vA+Y7B6empLznACZoFseEP+pnfHV2CD8du7f3j7fX8OoAD3iORsX8+2uMe95oe6WY8L1azlhQSdWt1fkLVRXZ/r5gK+THF9TX7+D1TYRxuoQJSo3QOqaIkW7P5+b2fBvwCzlrbnXdwyGaXAx0Db4eBkNrmAGcMVufEduvr1y18xy0VzHzxQTA3l+eAMxR7D3fnHx1w0Tfy/etrpiLEtlj15ILYtqCSN5e+xG5uryE/HHL3QEbgmqmlDwelVIQaJOfDtWR7Nj998FOcT7+AY+HXvxncHbFh8gkk17RhUAK4wr524KpdXAPJ7fGOkV35zuPB10hSTnSXK5JcAAdrcnN3dfWm29wyTfNV7+5+eboaKUJI6z7dz++D891AsMH7Dzevyo+T3Z9CKdVQjfwcg+tIg9n5+eWfbGDmV3AsKwjgGNstyumm1voR7mW3aXeny9N7ZrpI1W6okHv93q6fn8MI9X3JwWCyV8598/DAxAeTwHwEa6enz7OO3FA6sFEQ8w3dGr+zXc/9I5j1DzwNRbpWE+Mrvloa8IxSb3Y+v2Bo72txf+5dwQHuBmzX98/3qyFG/bm2FcBV1+QDNhhUPl6dB2kRZEKXgnLMnCq6foODfV4+P8OJq/bqeUHPn58h0mumbqSQYFv63p0ZE+pCLVXRh6vTZ3RXX3JkfM7Pzv3z7n23/wxja6prqwc4S+mengGOsf0S7mUPR8MFdEZIrgfF1vZwFZLc9kWR+guS2wMTAOnX+SnCi9kMMRe11/CoY8D/zF7bnBSCpEfKu2AR2iHuaokVvbe4gwrfXTNthc6fsvP+Iu4a99i41MGgmGbn+WR+4bP9Eu4/Adzy7PJuiRsNyQGu+grnS27bbI9Xp/fMEzO82/Pl82TQOz7uW37rB61n69rI6rPf8XK3M16e3zBTcQuLMOr2X4/s91xRMnFedE6/D19ezYE2HfQsOzjktfU6anOKvk/hF5Oca2OW0/0/wf3Xh/treen74APc4K3kPIyWsxv8sGebryZ9jKS0keYokiTLyHWoqU3UDYS20ZRVTVPwsqyOoc03zBsjvhiaLC1S8ZbaVPS1bPRWQVTCuvz8dDW1MHKED+Ogpqb6p1Vk+iXPiR5JrurDOQzu+9/BIeWhrODff/z72+rxLVztHRyyaNmBG0BE8RiY9Tkqmoqo68IIZVHH9Q5tPZJjAqYD4Bm+3bbYHbOuSoYCcMd6w/VGvIBPrLfrzUYzhquT+SWNw1AD2xjVBiGCcgqn0ilQkUDjRmvkuIUqpru4mKrBypa7kd5dnjz/Au5PH87cMGv55XT5GKAB7thgcOevcCMOhul5/rhvuMqBKqr4A0808PMu39tMbYWz978ppHbnfiR1MyfJiTu3mc7ZqJY59tNU687uri/37eYcUbQkZUKZaqPxL5MZaQHDOY2CPt14phDKETRTS+QRbrv/Cie/Y2NwlmehLPdtdXe5j3tpZPVHuO1abfepx935sRapV1tW8MaWil1bKmwfGpVIDPeFXtqupyJyrtU5uUAY4/nJcmxLG43LsXoXxzWbNmKT20sSG+nkOYIxsSZkUfLCAR4LHqg8ASKaf1fO8S3L8sMvBjdgcPLfwNme3f/01wr37PENXC+Ao0k2GrICOHDq9ve3fjB5e7qESYRObV9+HiNhBZbpaOcXxXpik8E97OFGbmvaVOrxMiYDoIApmvADt+QCiO70ftYVuWoGYyBS0/U227UzGskSOqeUi/GhaqpITOhz1Qbvw61Onr8e4D69h0M1yux//ev04fJmz/bMJNc4wMlIeXcbwxwvT31fxQTXl6XN31cyt0Fpdvti+HCEhssnOAcfXAuxPNUgk3yzM3k+9c0J/Byq90pL5yr5OhvDwd/F6Gyd/pD7r0atUa1FgLTlMKDaCE3xYmdIcJ9+gAsyoE+CuTatL3+dP1w+/BPcy7rdmz3OKYii3nP6POkr3PRlu/sf7SC5BxYNM7V00uttk8OcRKqfczac5+kVSwZub+ePs37b29lcqMqrG0tDk7kPvMp++k1ruS8wKLVG4QD35ZMs/wz35x+yYENyBHfz8L7PNRB++XAKSc4xRvNLFiBSMnC+HDote/3y8rtwZzg/QmHYeUguZDWPhDomBVAbWc+n82s4CgpfTlcT04ZS25iapr6g+GWZrPJElbBjG6Uheu6RWtaSIoaJXX28h5Pf9LkgtRs0LWEPd+hz59Tn3ktuLY2Gz+csI6WQ+fy573i732jbna+WZzd+iA+4scOLynpt8qKEJjj91cn9PgNawJbqNNqwxniz2+n3qO09OD2l7/YUalmpRHABezjysrL8ju3PPz6PVbsWwN3tQw+qoZDkzACuWVtvNQFe7oyiPnS6OVI2DBtvt78D1z2oJf7CLXMFIW/zAtXrwMZ6hguTcH/rJ00sKW9v2ViD3rTHz7PFguo0pwtq/jMUXEZco44A7J/hvnz+a6i4kmH5cIfsIpAczXFms/YKm60sIJM72afR8+Vk5P6GUhKcXVN8tbyjBJc5ccEQUZG2TRqAPZ4OERqwxPwOcAtbDdGUnu1WaR6PV5RX+KnBvf8MecRy7EJyjYiEOzQC3Omv4D5/v/z8eag4YmBQyGCx+4syw9A3KA/BTNnRVhKaQ/LE6HS3pFsTZ7P7DTYco3OKr5bI+25IcoDTe+zGwA96us3gWHp4hwRoJIcEjwwVHOCY5UHk4KG28zlz8ufny/GI1hVEJGivi1PPnv/awx3Gd75cXFwQnLGHIx9KIRCrfr2DQ5mhWVBZdEtJ5zVFSI738ltwL67mw1ESesNiS11c73xfj4hVAwJJjuBuAHcsFrjRC+ZLCBokR+nurV8Mo3SM0THJVX24qfMK98mHYyp58f0HuKCB7uytK7hndUsj1CIfDtGh9kdW4djdbX8LbteTqM/d+Dk7wRmsVMjgXry2zWKDW5aoAs5VPygYvZGwCEybLO/v/cydRZ1XezjnFe54vCQ4QpNFBvb5z89fL777cGoAd3X5SvcO7oGV9sxXuCsGZ7sv29+ylpag+pJ7hat6/iARHtymD3d3gEO9dDeVQ420pEyWcyon4XZeBQ2+EFpjUJ8Ly7A7rgO4B4KT5E/BfNDP38F2gGMG5fJNI7hG4QBncNPdqPAK59tzb/d7cJhp2vP7HDWylnrtCa8jdNsZo/VBLWkCjC857UXnGjWuCcmdY14Ma/5dJ4+xhwspkNzG9OFE+dPBSjKxBXA90RwQHNLwszdwonCAa6NuqTTUAI5iKDIoMOcvv6OWG5llBT4b63MG+tzOlac7V3HXljMM+hxJheBQjzT4GhUCkOMCCdWvPds7OBW2dtqdPJwC7tPBBXzxxfYqOcCdUTXk7OzsACcpgDu7OPn2MJSRvmCMd+jDUcqFKMl2f8+iIIQWzb3kmFoOHHkDeXKyzWMYT4crID9HUR25gp5Sa73Q1XOQ6YN/UefnLGm4plTeh0OYSVUGV7cmD+cPn19dwNfv3xncxVu1PMNcqbM9H9Ut5WOEXz4cZqfvWqI9YHcYwe3l+fxy0TXWv6OXSHp06Sc4DKw1W4qoyt5adiwGxxwsvdtpOnAfgCNTcx+M69yR2KgsdnvjwzVYwdnVOrOH+QHuj8/fv3/9Ac704dD2fATnENw3gqNpwC9NbfR87nduki1iS339G54OFr/tw10eDIopePsBo+1Gsin88stp9O7YxsQIMV2tcS17MBkH7fSBOQt0PiSz4y7gBM4iuO7s4f4mKFd++uvi60+Se4UL8C4AJ6kHOJ1rQ73Vwezmem+SyVxKwm/EKOhz5r7Pkadjfq7gseSWDWMKo/4zWUs22jA/vZ/03A2cdLFUKRiH8eZO4M7x96/PaSCE4GyC6y8eni99uE9/fA/YfoK7eG0E15VoFdZecvp2t0ZB9oH1b5aWnS76mrje/m+4ncciFPi5y5u9K2g87ecfvdicjerF4v7RN1WXZ88D1VSweAgLV0oiykKigPhanQAu8HbMiQdwU63/vIf7BP/2/Vdwf/118a4tB5ZYOcC1eQ/5nA2XcgI6KvOT0Rtrymb3RnTb7a9Q4aZbQYRytYfTpc3Ij94QeWJhnm+G7ygjuoJKdKQ0LW/HqhV7TRUmTCticDRdEl+nezhMXLVbFuDOAPcJbL8J9wA/VzvASazMgDEQBkfRJyVHqz4mqbHJUKyEst1PcvjJoHRk4+Dn6K4MbMHrhNiMO5y1JiHdOH288yt7VPsaNLG0Cn1OYan41pVCQmuyPJ2T2NDpcFtdZlBQwBQxhHj5zArOmEjz/wXHpgFvRL2/YJLzC8eL51lX5keb3d6qTKceq57sJegnRJSZqUE+R2N6zFqi9LheU2VpOxWnmt1FheX2huk7DfwsOhgZqVXaVHzaYqJNmFdseLy57+muoZZ+n2Nwx8/nzxdMJ9/CfQ/gmr+A+/YQVL9e4XZrTkEcd8ICdKr4P8+Xsy4W2x0jUnma6pipynHG+jC6vFdR9DlpH34FKc/Q+OBtg2lhU2k9bSLKmPvVZtKJxfOiJ0sFyZ9khRg5z7VH4+UZSS4wKOQKBB5wkoYMGsWvPxjb38J9ewd35cNZgVqyqffudNrHNV7f3gXDw+f3p4OeZjqeJgmFRkEUxZrcHrGyLLss2x8aAlzXzwoe9nCY1wRTQrmm5071iomxORoruWKVBoyULAZdDdOXacaJjtNivRhu6xxugMwlJGcEktvJzeHz2fN3Hw1wX9+ay1e47xffX+G+XwKuGsBdDWWs5WGCsGYYRLsPxhmvr88ulxMswjAN0x8qwCwio4uFnoY52tjeMcHRXG7Fhzs48WO7ALit5W48ycDQO6f1cN47f34PDZLPb1eT4THWKnR0vcvmJTWhltfk5q5YVuDDYc6xgLDp7Pnr38P1EKEwuEN7hbsA3OVQYXDbF48qjM8+3e3tFY1fPS7nPwzGYHbMeNodFaS9ScH0dD1Qy+uHhyBCYZNZbE+UWy3bk0xUMFiq6J/5+vzk4eFstj8dfSNpoSFWFh69wrkcffL/BvedwdUY3DfAaTTfFhF4U+kuaLQNTun22h+0QKz9GEyvCQIlaBWGGkyBOcHt2jRHog9Hw4pBhCKR2+Sx4qYjm7K8bjfNyf0p3bT74K5RoHvJlD846y1l4xRBM4Oyh5vyxju4Lwe6vbUM4N61S8uRigc4NpsB9XS+1hys5s9sJG2fPJLxZnNt/IZx1TNMF7MQ1LAalhyLYSyH4FiOfxPkc1Ov2WoiputIsm4IcsimSj2bCXEXJNwUKJ3QXBv/vKSPLCtgfo7gKkgtvIaFws7y6+e/hQv63E9wGdbnvrHwS4PdbnKNpABviiHQx0PyyC6YbLw/AYFdGLkqgy3c2r4gZ8aiDepzLK6/ufEjFEmayor7tDPstoWlaP9S+oHCs7j8Xbu+fWQxJb3OkrsgcI4osOASVa2WX34B9/2f4dK+QaFMnJN2/8Hcj2ItJHWwMuYxkJkfqdOsi8MVBWNQgKPS1pYseYjglmd+AYMlq0aVrxscFvl4suUo06lQR5jC7trd7Q9sDCeAI9lfH/pcVIbWqxhv/ke4X6nlxR7ugmXiH0SvzWEN38dqWunNlid+7shmUMAMXN/cvL0YqqwCbgQv9rJr8VWe/ByDo4vzayhHWqftwkLZsumst22u0TT7U/IHlz+0K5/OtyU+eACXUEjre6ya/k+S+wnu6wGOZeJY/F3ny+VKrVyKFDRMjjo58+Hu2IyZ2+urt9cSwOlMcjZXS9dY+OVX1vxMHKqqSSpMpqm4uiLXYzlL0PuT1cn5T3CB5FgeGfTGZaCWlFIYfw/3/aCWn32ot3C5AO5+2AxVMCWchsgwHGq7FOieEAcby3p8C8fqAAyuKlD09OKJoaTc9OHIXJJaHhvpjitxZE5bkoMJ6UcFjNNxOlasn5+c/YRGgrs9wMHMBGpJcGIL3v134L5+Pbz19QK2fD8+dz800lxX42mom2KPJ6c3WOAy2PxDZrvfwqH/M7jGh5bHlvR4bYGp5ZXfR1mfC3mtI1lB3mNh4ZvNVdKJuobSSd+arU58PCoJXb9vQXkngBOiCmpPkvk3cN99OEV/B+e3C8uGKzADOB014LV7GFec6lhhgrmD/vRKst/XAV4wjwlwOmoctEgeMeRUYvmcfyce7304x976EffUNPhGIyYe65j+a3dx3itaPHs+v923x2B63L4/+rGlEEF9yJD6P8F9fwdn/goOksPI2QEu3WtpGxoeZtHiFLO2u7TuevWMWZe0C8D7NoMTb3ysFjFcv2XhlzGmiZvsUExxhFgVFfsjTClfMjkdJemEK2A8DGuBbEzAxWwammT083mD9szgQhq6rGRN7k+e92yfv/4kOVc0+z/B9ZkT38Nh4wksMxr5VdiXF1OPqGan0x+Og4nAbxvClef1wJIidYxad6k+qSnd8fr1gDXO12EjiSQ9N+0+iVhH58/lhJLa3S7Wer+e+Pn59cTBCSjlEZLyFpGdDbj7v4UbKCNfcm/Zvn5/V5TVQ0VR5HnVX1b28jJtJLCnTxP7U3QxX8Z6Mwlm/7zliqFSNlnjaWB87R63rMM8nG5PQ5WZO6ph9HDqIlHfebW6IDrOli3zq0ktbDrQ7Xb982KK+GB/7v3JaX0+JNd8wTwJe3b3A9z3H+H6P8B9ARxmDmhWILkCZ2xcu+2vaKFxT74GWTYVFWsCHNs4NN1dP9HiCPRQvnaUrHCS4y+FcfX9IViFRQPsXazpwCYALeYvNM1z6hqtA1prGG2Ni0obB7Lzmg727fBXXHjm4e8IgKOypSEdAw7Tt9/Cff2fcP3jprKHwyhPYYSlOBh791gNfetwlYaqbjzHwaYUxVojaILg7FOBzodquMQLrJZAq+dFwT+EbwYT3D0hVohQGEOzpjc7o7V3i6VKNcxpIpepCWhHnLhfljpK+6fAoGqdYyWUndEcze5Oby6+f3mjlgdnQH2Owf359Qc4NoHbmvv7oXDKVOA6bq8jokCA4R1ViQnBFI1NHTsHVtkfrWIUmxUZthszGcIc5LZf2ERaTsU62umqSJkcZXm20QinayGTwSNF4Fyi3CiJGjb+KFWEerLMltFXqF+yxZuoc4Rp68hiMR2JBHC6isUB8B33ywfG9/UNnQ/n0Jg4Xv9yaK9w58HgI43Oy5pscrw2lVsox9kjgtjuRmo1T7urUCsFk4bg3Di+4q0NK1iaRWt+NA5bA1VCosXm3uwkLhYu86I/j/PFk5kt9nQuV8b+f0fYbSgeEyVF6T75y/H+S9N1ZES3tHfWUUH04V6w0HCyXM1PLs4elsub71+I4Z219MfEv7yF+7KHGwSS4wuJZB2CCKHITYXuUD1QFYf7UMC2ILJpY7URLT9yevaxrBlpabrzL4sizA3W3MDCYN+jaoQT/0NLec2PR7U0J22DxfV07PbF4hqFMnYqo92FQtJ6u18ayzZGYB2yVjqqHFU4hxMEf8Eq5gSwvUAQMt3dP/r66RP6yap1xOC+/AruYQ+XS/JSW6hBlWrZSDXdcBE7bdbtdOHDB07S/FrOeqoHU0WwNI48nL9Uy5UEUY3z1WI1EQmVGhUVSaoaavB82/W2bxcvrwXaEapWypdKuIHToGIIqCbXWtM0G8CXIjxfzAuAS07phmDhTRc7DWG3snO/Vn7xlfU/IHz//GXcNEO/hGP7oezHxGt8NCJgGZEoVOv0wEv6ZueoAl/DrDWUV11cxRR1IrFRFzAAExLltk3ET+7GFGC2OWxjkI2IkixgPhQnqahoSUozGEkBhDsyLU3KYs5TqSRKopjkNaqEYokZK0rjg4gbNuaHkiApEnZZIT/n+euoW9iqAKuKwPdIC1cxHkB8JLzPX7pil8P0qC9ffoAz2Bzn+2CbHnnEF2Lwdk05W6qqMidZHXdrdVTBsHSoj9dxYOm63aauiolGLaTqHRM79zx5HVPj5JbMFTB38kOzrenNRon2U6gWyHEcJrK4HWyco6sC2ARF1dSWku5gaNLTe/gz0P1WR9Vatq1xYlvrabZKriA8DWqj67WtNA1sqzGes3W5FxeXl9DPL18/f2kVjBFinh/63Nd/H5a7kFqGMJ2SL4UkTH/lP8oTrdTojGVXG3fspjXEfNLjQWvkdKk01MMSgZDaGaCq07G0Xn8oS8q4oyJGaRnqaDrF8ohGtVHhdHswHWvuiMpjDjb4w0DOsCs1Kg0cOZ1iIjMWftkdnLDf9RSVnoytnthQLZyiPxpBLRtSm217smWbTXhmU8f2SRMUlmiwAxMQL8++fOkI5g7TGLHlxr//egPXxyIyfxE8LXdJf2jZkWJWaE+8pDbYYFXRGAsd+quug/kbA1TyFuijw9V4OMHwmix2JushNv7stTvDp85xdzOwexPMqR3iVW/QgrOTFLv/1BlPzTbder1tL2YI5Z46Qq3ZfZoOh6tFR5q63dV4gJN2FH2AU49XA0Xsr8fWZDwigyI0+Ai27tgvl11jZxLD7tJWqlhYfYaJbJg5jiDYwfpBz0Co3+38mxF+heQ8q+lv00OrsDCPlKsd1XNSF5t/YG5EqzOzRK676Ezt4cOqP3Vnfb0znGE4cbDua9JwjSVm6vipPbWe+qgsjo3OouP0VsOW3lWKjaRoy/pgqg6nNo1CtUWtP0NI1ZpiVlJ3NlHaWgejVCiyD1Vdw6dMczhr653xoimMVy2z159OCQ6tymdlth8PK91jvaLSpM0QZ7SM6gy1nPVYb6OMgwnMbU3VoLoABOG/XVPZr+WBQWkIR7SviqCtLWk2WHS0575S66+0tTseD1Yda0FwC6yYlafjlj0bYxdCVQN1ZzYUZsNFu/ekGe3J+rjVkZINrtfm2q3JatbpuFMNtlXtzQbYeqO76kBaHaWIUuuiYw8WLYWXjMm47eJXqTWb9ITuetrrYOyHSnswVGgVviJbXrBke+MaJqZGD8i8wP1hIpVu7Lz2uq2YbT6EsbBWG0s1LewIZSGf28PlYgWsgC2J6mTcWsjTfm/WUbBap7XzhhNpNpEX/TaDq4rjSduZDUwxJLcWQ701ntDx6IM9WcUR60lLxpAoLIWFpE+x+hTf803Ataqqteh0Oou+HILK4P4NZ5jQGjLG0x6Wl07GkyfERy1rsnrq474LfriHL7LdWGDkBavvX1xDbrbNzmB8usLyCEPDNJ6uretqA5EGlr/iPdNbT21/iRmzlor9ofGx3qiLx4vJuEtFYLWhWIvWf6bDSau/Gi4sGWoJw9FZDO3jyRhWU+1g8YbYX4ynyngyO8Ya22O703uatGlEyuk+dftPwyermaZ4E3BtSe+tOtPOqtOUVH2wwP1ftVRaKjLRRtSdcS8KDWxm1Bqueibni81vIviSDcX09ubTbcqK0cOGL6uxruxGFmxR30QVkWbtY6B6Y2B+KgzK6hQbnFH4JaURNTR4LC9bd90+lnFoHFZQtHbOYGziMlaWBDitpYzXXfq9rzWpCzXFzmw90PpYtWlKdqejS0MPqVyNA1kLN2WiSiHAQS2tZruzGHfd3mTWMYwO5k830fFakjpYW00b3bk1nrYkrd/pNVtIhRlcY8/GGn5tMt9K3W+D8RVFM/tdDLC7Q6xNwf5t/b49XbttOEyRAhwtgDNCBR6bdBdq6B3TlTXtLVYdlceaMMANp6YkjzcDTR+uJ5OnJ0sTBdzcyRiTLsyCpI83Ldtae10IdbYYTNaDjqqmeQxBL4YT3COpUce0hP5iAbWbYpaj050tYBgnXSmtDrApJeyuXHBGq5bU2gyxzdx6OFxMuvqr5MRDkySMMGujdbBjgmfaKGFQhDRYzk6v7pfnk2FXw1BNWxTDtOmhDzfUEHQRHAI+7DLojrBtXVsMuZ1Ba+t2+1hE1Rl29HZvOBwew89xMkvSh522lK5q3UGrqQyxcMnFjN0J7p+1RoZQUdrDCeJCSxVKjQ/troXPWp3mMeZyYY/lcb/dUkIiVo/CzykC6mLDtioNLGPb78GA9dpF7o1OHtioiVDPg/nEJHJwukMMCKOuhCHVB9qmrttGF2wW0OfOaYW/UmnUaefPQgHiMlynpevIb9wRQoyNaRmhWtPQUVjutLA+SYAPdxUdS9ebajOdFrElWLHS0TFK7OkmtgQzN2szXC18RDwF46pEkpVCiG/qHaxjkXjJw7QZLKrHzjDrGvZ708yuIubqoaYuhBoayrhIYHEb0wXub9gweU9CNmH70YvvA91jjNGcw7d/o/1SlksA9nqm6Vp+hCIjHa1/rAIux2MPfCQGQqEQonNhOy+RLyJ3EXhRb6vNZi1UznyQ1ZoCCVYz4WKoIZbyRegLFjw4WMrf9rDTUi6Nj8PMRei0hbQ4wpIZVWzwNeyC5uEeoAqNQVOukMG1J7P1SqEh4hZohrNdu1gFwxUKfys5Nu0SgC1n7U+RB5wEDTilzWAuqLwE/758/jbsd/tsH2dsaoZGu+ej2wmhAnQUV1eguWdcA6qH/0AglOdbtmNCTNhbtMDhylWxgF0+0oV0CJtShngBu/R1LMVu2QJXx4fLlWgkW8WelNAGSVNQsWjghlU/SCN/Or8ni1K6UeVD5WqlUE6HCvlIC9umbTF40g5V3sC96XTiAQ/FNUneR2dYCCVicHf4bY7Y5ZINHn27uHqYfWP7Sw2VGnMrmFVcOUpXytgjn/XAQqZWS8PSYN9kwEawdzfPpdOJfOHoCFl0qFBO0f8VUEhnY6VCCBt/oPegVWNJ9nHaEBZ5J7aPj7BcNxzChrC1DFIGVW1qTb6B0a9I0v9ThaM4dt1GIRQ797X5yFvJ/R0glkFJKCJDM0dSq6XKeEdly+uXc4o+EWCDjUmuJuzLF9iBt+DTYSfogDJo2GIM3TIdDge/x7FFNNFhv+lSEttGYz0HdtjEUgIcVcZ/k+CfJc2u/ehwlo9+Vs8dRbDVYiFRYH+pEKMnyG4xZsTRSz/A/RJRpqVhmO4xkjSVFnJBF0SF9iWYXwZTpS7PYVBk9lkGh2UmhfJRmV0QwWGeD7tG9kgmNZ2m/dgTxcPVYoPDfDidZaKmFs4nC+/b6y3yz0LtKB3L0SuJdIQOj8dw5kShgd1Q8EfShf8HPBPc6CK94swAAAAASUVORK5CYII=";
 
   // ------------------------------------------------------------------ số
@@ -1258,6 +1258,188 @@
     if (m.mo === 'trong') return { ten: 'Mở quay vào trong (nhìn từ ngoài — nét liền)', ngan: '↙ Mở quay vào trong', kieu_mo: 'trong' };
     return { ten: 'Mở quay ra ngoài (nhìn từ ngoài — nét đứt)', ngan: '↗ Mở quay ra ngoài', kieu_mo: 'ngoai' };
   };
+
+  /**
+   * Thước Lỗ Ban Phong Thủy 52.2cm (522mm) — Đo kích thước thông thủy (lọt sáng) cửa đi, cửa sổ.
+   * Chu kỳ 522mm chia làm 8 cung lớn (mỗi cung 65.25mm) và 32 cung nhỏ (mỗi cung 16.3125mm):
+   * 4 cung Đỏ (Tốt): Quý Nhân, Thiên Tài, Nhân Lộc, Tể Tướng.
+   * 4 cung Đen (Xấu): Hiểm Họa, Thiên Tai, Cô Độc, Thiên Tặc.
+   */
+  M.CUNG_LO_BAN_522 = [
+    { ten: 'Quý Nhân', tot: true, cung_nho: ['Quyền Lộc', 'Trung Tín', 'Tác Quan', 'Phát Đạt'], y_nghia: 'Gặp quý nhân phù trợ, gia đạo thịnh vượng, làm ăn phát đạt' },
+    { ten: 'Hiểm Họa', tot: false, cung_nho: ['Án Thành', 'Hỗn Nhân', 'Thất Hiếu', 'Tai Họa'], y_nghia: 'Cung xấu, dễ hao tán tiền của và bất hòa' },
+    { ten: 'Thiên Tai', tot: false, cung_nho: ['Trường Bệnh', 'Quan Tài', 'Quan Quỷ', 'Kiếp Tài'], y_nghia: 'Cung xấu, cần tránh đau ốm hoặc mất mát' },
+    { ten: 'Thiên Tài', tot: true, cung_nho: ['Thi Thơ', 'Văn Học', 'Thanh Quý', 'Tác Lộc'], y_nghia: 'Tài lộc trời ban, con cái học hành đỗ đạt, phúc lộc dồi dào' },
+    { ten: 'Nhân Lộc', tot: true, cung_nho: ['Trí Tồn', 'Phú Quý', 'Tiến Bửu', 'Thập Thiện'], y_nghia: 'Con cháu hiếu thảo, phú quý bình an, của cải sung túc' },
+    { ten: 'Cô Độc', tot: false, cung_nho: ['Bạc Nghịch', 'Vô Vọng', 'Ly Tán', 'Tửu Thục'], y_nghia: 'Cung xấu, hao người tốn của, chia ly' },
+    { ten: 'Thiên Tặc', tot: false, cung_nho: ['Phong Bệnh', 'Chiêu Ôn', 'Ôn Tài', 'Ngục Tù'], y_nghia: 'Cung xấu, đề phòng tai ương bệnh tật bất ngờ' },
+    { ten: 'Tể Tướng', tot: true, cung_nho: ['Đại Tài', 'Thi Thơ', 'Hoạch Tài', 'Hiếu Tử'], y_nghia: 'Hanh thông công danh, đại tài đại lộc, gia đình hưng vượng' },
+  ];
+
+  /** Tra kích thước thông thủy `mm` trên Thước Lỗ Ban 52.2cm (522mm) */
+  M.traLoBan = function (mm) {
+    const n = Math.max(0, Math.round(Number(mm) || 0));
+    const du = ((n % 522) + 522) % 522;
+    const idx = Math.min(7, Math.floor(du / 65.25));
+    const idx_nho = Math.min(3, Math.floor(Math.max(0, du - idx * 65.25) / 16.3125));
+    const cung = M.CUNG_LO_BAN_522[idx];
+    const nho = cung.cung_nho[idx_nho] || cung.cung_nho[0];
+    return {
+      mm: n,
+      tot: cung.tot,
+      mau: cung.tot ? 'do' : 'den',
+      cung_lon: cung.ten,
+      cung_nho: nho,
+      y_nghia: cung.y_nghia,
+      nhan: (cung.tot ? '★ ' : '⚠ ') + cung.ten + ' · ' + nho,
+    };
+  };
+
+  /**
+   * Tính kích thước Thông thủy (lọt sáng thực tế sau khi trừ khung bao & ô cố định) và tra Lỗ Ban 52.2cm cho bộ cửa `f`.
+   */
+  M.thongThuyBo = function (f, bd) {
+    const m = M.chuanHoa(f || {});
+    const day_khung = (bd && Number(bd.khung) > 0) ? Number(bd.khung) : (m.loai === 'cua_so' ? 50 : 55);
+    const r_pb = Math.max(200, Number(m.rong) || 1200);
+    const c_pb = Math.max(200, Number(m.cao) || 2200);
+    const v_trai = (m.trai && Number(m.trai.rong) > 0) ? Number(m.trai.rong) : 0;
+    const v_phai = (m.phai && Number(m.phai.rong) > 0) ? Number(m.phai.rong) : 0;
+    const o_tren = (m.tren && Number(m.tren.cao) > 0) ? Number(m.tren.cao) : 0;
+    const o_duoi = (m.duoi && Number(m.duoi.cao) > 0) ? Number(m.duoi.cao) : 0;
+    const tru_rong = v_trai + v_phai + day_khung * 2;
+    const tru_cao = o_tren + o_duoi + ((m.loai === 'cua_di' && m.khung !== 4) ? day_khung : day_khung * 2);
+    const rong_tt = Math.max(80, Math.round(r_pb - tru_rong));
+    const cao_tt = Math.max(80, Math.round(c_pb - tru_cao));
+    const lb_rong = M.traLoBan(rong_tt);
+    const lb_cao = M.traLoBan(cao_tt);
+    return {
+      rong_pb: r_pb,
+      cao_pb: c_pb,
+      rong_tt: rong_tt,
+      cao_tt: cao_tt,
+      day_khung: day_khung,
+      tru_rong: tru_rong,
+      tru_cao: tru_cao,
+      lb_rong: lb_rong,
+      lb_cao: lb_cao,
+      ca_hai_tot: lb_rong.tot && lb_cao.tot,
+      tom_tat: 'Thông thủy: ' + rong_tt + '×' + cao_tt + 'mm — Rộng: ' + lb_rong.cung_lon + ' (' + lb_rong.cung_nho + ') · Cao: ' + lb_cao.cung_lon + ' (' + lb_cao.cung_nho + ')',
+    };
+  };
+
+  /**
+   * Gợi ý chỉnh kích thước phủ bì `rong × cao` gần nhất để cả Rộng thông thủy và Cao thông thủy đều rơi gọn vào Cung Đỏ (Tốt) Lỗ Ban 52.2cm.
+   */
+  M.goiYLoBanDep = function (f, bd) {
+    const tt0 = M.thongThuyBo(f, bd);
+    const laCungDoAnToan = (mm) => {
+      const du = ((mm % 522) + 522) % 522;
+      const idx = Math.min(7, Math.floor(du / 65.25));
+      if (!M.CUNG_LO_BAN_522[idx].tot) return false;
+      const le_trai = du - idx * 65.25;
+      const le_phai = (idx + 1) * 65.25 - du;
+      return le_trai >= 4 && le_phai >= 4;
+    };
+    const timPbDep = (pb, tru, da_tot) => {
+      if (da_tot) return pb;
+      let tot_nhat = pb, kc_min = 99999;
+      for (let d = -140; d <= 140; d++) {
+        const pb_thu = pb + d;
+        const tt_thu = pb_thu - tru;
+        if (tt_thu < 150) continue;
+        if (!laCungDoAnToan(tt_thu)) continue;
+        const uu_tien_chan = (pb_thu % 10 === 0) ? 0 : ((pb_thu % 5 === 0) ? 2 : 6);
+        const diem = Math.abs(d) + uu_tien_chan;
+        if (diem < kc_min) { kc_min = diem; tot_nhat = pb_thu; }
+      }
+      return tot_nhat;
+    };
+    const rong_moi = timPbDep(tt0.rong_pb, tt0.tru_rong, tt0.lb_rong.tot);
+    const cao_moi = timPbDep(tt0.cao_pb, tt0.tru_cao, tt0.lb_cao.tot);
+    const tt_moi = M.thongThuyBo(Object.assign({}, f, { rong: rong_moi, cao: cao_moi }), bd);
+    return {
+      rong: rong_moi,
+      cao: cao_moi,
+      lech_rong: rong_moi - tt0.rong_pb,
+      lech_cao: cao_moi - tt0.cao_pb,
+      thong_thuy: tt_moi,
+    };
+  };
+
+  /**
+   * So sánh nhanh 3 Phương án Giá (Tiết kiệm · Tiêu chuẩn · Cao cấp) cho danh sách cửa `ds`
+   * để tư vấn chốt khách (Draho / 3H-Kinlong / Cmech + Kính tương ứng).
+   */
+  M.soSanh3PhuongAn = function (ds, cd, lay_ten_he) {
+    cd = cd || M.CAI_DAT;
+    const ds_hop_le = (ds || []).filter((d) => d && !d.can_chon_mau && d.cau_hinh);
+    const cac_goi = [
+      { ma: 'tiet_kiem', ten: 'Phương án 1 — TIẾT KIỆM (Kinh tế)', nhan: 'Tiết kiệm', hang_pk: 'DRAHO', ten_hang_pk: 'Draho chính hãng đồng bộ', kinh_mac_dinh: 'Kính dán an toàn 6.38mm', hs_nhom: 0.94, mo_ta: 'Nhôm tiêu chuẩn + Phụ kiện Draho đồng bộ + Kính an toàn 6.38mm (Tối ưu chi phí đầu tư)' },
+      { ma: 'tieu_chuan', ten: 'Phương án 2 — TIÊU CHUẨN (Khuyên dùng ★)', nhan: 'Tiêu chuẩn ★', hang_pk: '3H', ten_hang_pk: '3H / Kinlong chính hãng loại 1', kinh_mac_dinh: 'Kính dán an toàn 6.38mm / Cường lực 8mm', hs_nhom: 1.0, mo_ta: 'Nhôm Xingfa dày chuẩn + Phụ kiện 3H/Kinlong chính hãng + Kính tiêu chuẩn (Đầm chắc, bền bỉ nhất tầm giá)' },
+      { ma: 'cao_cap', ten: 'Phương án 3 — CAO CẤP (Hạng sang / Biệt thự)', nhan: 'Cao cấp 💎', hang_pk: 'CMECH', ten_hang_pk: 'Cmech (Mỹ — Công nghệ M-Treatment)', kinh_mac_dinh: 'Kính an toàn 8.38mm / Cường lực 10mm', hs_nhom: 1.08, mo_ta: 'Nhôm Xingfa dày + Phụ kiện Cmech (Mỹ) chống muối biển 10 năm + Kính dày 8.38mm/10mm cách âm' },
+    ];
+    let tong_m2 = 0, tong_bo = 0;
+    const kq = cac_goi.map((g) => {
+      let tong_ban = 0, tong_von = 0;
+      const dong = ds_hop_le.map((d, i) => {
+        const c0 = d.cau_hinh || {};
+        const kinh_goi = g.ma === 'cao_cap'
+          ? (c0.loai === 'cua_di' ? 'Kính cường lực 10mm' : 'Kính dán an toàn 8.38mm')
+          : (g.ma === 'tiet_kiem' ? 'Kính dán an toàn 6.38mm' : (c0.kinh || 'Kính dán an toàn 6.38mm'));
+        const c_thu = Object.assign({}, c0, { hang_pk: g.hang_pk, kinh: kinh_goi });
+        const ten_he = (d.gia && d.gia.he_nhom) || (typeof lay_ten_he === 'function' ? lay_ten_he(d) : '') || c0.he_nhom_ten || '';
+        const ut = M.uocTinhBo(c_thu, cd, ten_he);
+        const pk_cu = M.tinhPhuKienBo(c0, cd);
+        const pk_moi = ut.pk;
+        let ban_bo = Math.round((ut.tong - pk_moi.tong_ban) * g.hs_nhom + pk_moi.tong_ban);
+        if (d.gia && d.gia.tong > 0 && !d.gia.uoc_tinh) {
+          const than_thuc = Math.max(0, d.gia.tong - pk_cu.tong_ban);
+          const chenh_kinh = g.ma === 'cao_cap' ? Math.round(ut.dien_tich * 60000) : (g.ma === 'tiet_kiem' ? -Math.round(ut.dien_tich * 30000) : 0);
+          ban_bo = Math.round(than_thuc * g.hs_nhom + chenh_kinh + pk_moi.tong_ban);
+        }
+        const von_bo = Math.round(ut.von_nhom * (g.ma === 'tiet_kiem' ? 0.95 : 1) + ut.von_kinh + pk_moi.tong_von);
+        tong_ban += ban_bo;
+        tong_von += von_bo;
+        if (g.ma === 'tieu_chuan') { tong_m2 = Math.round((tong_m2 + ut.dien_tich) * 100) / 100; tong_bo += ut.so_luong; }
+        return { stt: i + 1, id: d.id, ky_hieu: c0.ky_hieu || ('C' + (i + 1)), mo_ta: M.moTa(M.chuanHoa(c0)), dien_tich: ut.dien_tich, so_luong: ut.so_luong, kinh: kinh_goi, hang_pk: g.hang_pk, thanh_tien: ban_bo, gia_von: von_bo };
+      });
+      return {
+        ma: g.ma,
+        ten: g.ten,
+        nhan: g.nhan,
+        hang_pk: g.hang_pk,
+        ten_hang_pk: g.ten_hang_pk,
+        kinh_mac_dinh: g.kinh_mac_dinh,
+        mo_ta: g.mo_ta,
+        tong_ban: tong_ban,
+        tong_von: tong_von,
+        tong_lai: tong_ban - tong_von,
+        ty_le_lai: tong_ban > 0 ? Math.round(((tong_ban - tong_von) / tong_ban) * 1000) / 10 : 0,
+        don_gia_tb_m2: tong_m2 > 0 ? Math.round(tong_ban / tong_m2) : 0,
+        dong: dong,
+      };
+    });
+    const chuan_ban = (kq[1] && kq[1].tong_ban) || 0;
+    kq.forEach((g) => { g.chenh_lech = g.tong_ban - chuan_ban; });
+    const so2 = (v) => String(Math.round(v * 100) / 100).replace('.', ',');
+    const cty = (cd && cd.bao_gia && cd.bao_gia.cong_ty) || 'CTG WINDOWS & DOOR';
+    const sdt = (cd && cd.bao_gia && cd.bao_gia.dien_thoai) || '0944.886.989';
+    const kh = (cd && cd.bao_gia_khach) || 'Quý khách';
+    const tin_zalo = '⚖️ SO SÁNH 3 PHƯƠNG ÁN ĐẦU TƯ CỬA NHÔM KÍNH — ' + cty +
+      '\n👤 Khách hàng: ' + kh + ' · Khối lượng: ' + tong_bo + ' bộ (' + so2(tong_m2) + ' m²)' +
+      '\n--------------------------------\n' +
+      kq.map((g, idx) =>
+        (idx + 1) + '️⃣ ' + g.ten +
+        '\n   • Cấu hình: ' + g.mo_ta +
+        '\n   • Đơn giá TB: ~' + M.tien(g.don_gia_tb_m2) + ' đ/m²' +
+        '\n   👉 Tổng trọn gói: ' + M.tien(g.tong_ban) + ' đ'
+      ).join('\n\n') +
+      '\n--------------------------------' +
+      '\n💡 Cả 3 phương án đều thi công chuẩn kỹ thuật ép góc, keo trung tính, bảo hành chính hãng dài hạn.' +
+      '\n📞 Tư vấn & Chốt phương án: ' + sdt + ' (Web: Ctgdoors.vn)';
+    return { goi: kq, tong_bo: tong_bo, tong_m2: tong_m2, tin_zalo: tin_zalo };
+  };
   /**
    * Bảng số liệu báo giá từ danh sách (chỉ các dòng đã có giá).
    * Trả {dong:[{stt, ky_hieu, mo_ta, chieu_mo, chieu_mo_ngan, kieu_mo, he_nhom, kinh, phu_kien, rong, cao, sl, dien_tich, don_gia_m2, thanh_tien, cau_hinh}], tong, vat, tong_vat, thieu:[ky_hieu…]}
@@ -1354,6 +1536,7 @@
       const co_anh_wc = /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(String(anh_wc || ''));
       if (co_anh_wc) co_bat_ky_anh_wc = true;
       const loai_nhan = x.cau_hinh && x.cau_hinh.loai === 'cua_so' ? 'Cửa sổ' : (x.cau_hinh && x.cau_hinh.loai === 'vach' ? 'Vách kính' : 'Cửa đi');
+      const tt_lb = M.thongThuyBo(x.cau_hinh);
       return '<tr class="dong-cua" data-dt1="' + (Math.round(dt_1bo * 10000) / 10000) + '">' +
         '<td class="c stt">' + x.stt + '</td>' +
         '<td class="c cot-kh"><span class="badge-kh"' + ce + '>' + e(x.ky_hieu || ('C' + x.stt)) + '</span><div class="tag-loai">' + loai_nhan + '</div>' + (x.vi_tri ? '<div class="nho vi-tri"' + ce + '>' + e(x.vi_tri) + '</div>' : '<div class="nho vi-tri"' + ce + '>Theo TK</div>') + '</td>' +
@@ -1368,7 +1551,7 @@
           '<div class="pk-dong"' + ce + '>🔑 Phụ kiện: ' + e(x.phu_kien) + '</div>' +
           (x.ghi_chu ? '<div class="nho" style="color:#475569;font-style:italic;margin-top:2px"' + ce + '>Ghi chú: ' + e(x.ghi_chu) + '</div>' : '') +
         '</td>' +
-        '<td class="c kt-rc"' + ce + '><b>' + M.ghi(x.rong) + ' × ' + M.ghi(x.cao) + '</b><div class="nho-kt">Phủ bì (mm)</div></td>' +
+        '<td class="c kt-rc"' + ce + '><b>' + M.ghi(x.rong) + ' × ' + M.ghi(x.cao) + '</b><div class="nho-kt">Phủ bì (mm)</div><div class="nho-tt" title="' + e(tt_lb.tom_tat) + '">TT: ' + tt_lb.rong_tt + '×' + tt_lb.cao_tt + (tt_lb.ca_hai_tot ? ' <span class="lb-do">★ Đỏ</span>' : '') + '</div></td>' +
         '<td class="c o-sl" data-sl="1"' + ce + '>' + x.sl + '</td>' +
         '<td class="r o-dt" data-dt="1">' + so2(x.dien_tich) + '</td>' +
         '<td class="r o-dg" data-dg="1"' + ce + '>' + M.tien(x.don_gia_m2) + '</td>' +
@@ -1436,12 +1619,15 @@
       '.luoi-ts{display:grid;grid-template-columns:1.18fr .82fr;gap:1.5px 8px;font-size:11px;color:#1e293b}' +
       '.dong-ts{line-height:1.34}.cham-ts{color:#0052cc;font-size:10px}' +
       '.pk-dong{color:#0f4c81;font-size:11px;font-weight:600;margin-top:3px;background:#eff6ff!important;padding:2.5px 6px;border-radius:3px;border-left:2.5px solid #0052cc;line-height:1.3}' +
-      'td.kt-rc{font-size:11.5px;color:#0a2540}.nho-kt{font-size:9.5px;color:#64748b;margin-top:1px}td.o-sl{font-weight:700;font-size:12px}td.o-dt,td.o-dg{font-size:11.5px}.o-tt{font-size:12.5px;color:#0a2540}' +
+      'td.kt-rc{font-size:11.5px;color:#0a2540}.nho-kt{font-size:9.5px;color:#64748b;margin-top:1px}.nho-tt{font-size:9px;color:#475569;margin-top:1.5px}.lb-do{color:#dc2626;font-weight:700}td.o-sl{font-weight:700;font-size:12px}td.o-dt,td.o-dg{font-size:11.5px}.o-tt{font-size:12.5px;color:#0a2540}' +
       'tr{page-break-inside:avoid}' +
       '.khung-tong{display:grid;grid-template-columns:1fr 310px;gap:12px;align-items:start;margin-top:6px;page-break-inside:avoid}' +
       '.chan-trai{display:flex;flex-direction:column;gap:4px}' +
       '.bang-chu-box{background:#eff6ff!important;border:1px solid #93c5fd;border-left:3.5px solid #0052cc;border-radius:5px;padding:5px 10px;font-size:11.5px;color:#0a2540;line-height:1.35}' +
       '.cam-ket{padding:5px 10px;background:#f8fafc!important;border:1px solid #cbd5e1;border-left:3.5px solid #0a2540;border-radius:4px;font-size:10.5px;color:#334155;line-height:1.4}' +
+      '.khung-qr-coc{display:none;align-items:center;gap:10px;padding:6px 10px;background:#f0fdf4!important;border:1px solid #86efac;border-left:4px solid #16a34a;border-radius:5px;font-size:11px;color:#064e3b;margin-top:2px}' +
+      '.khung-qr-coc.hien{display:flex}' +
+      '.khung-qr-coc img{width:84px;height:84px;object-fit:contain;border:1px solid #bbf7d0;border-radius:5px;background:#fff;padding:2px;flex:none}' +
       '.ghi{font-size:10.5px;color:#475569;font-style:italic;line-height:1.3}' +
       '.tong{border-collapse:collapse;width:100%;border:1.5px solid #0a2540;background:#fff}.tong td{border:1px solid #cbd5e1;padding:4px 8px;font-size:11.5px}.tong tr.dong-tong-cuoi td{background:#0a2540!important;color:#fff!important;border-color:#0a2540;padding:6.5px 8px}.tong tr.dong-tong-cuoi b{color:#fde047!important;font-size:14px!important}.tong tr.dong-tong-cuoi td:first-child b{color:#fff!important;font-size:12px!important}' +
       '.ky{display:grid;grid-template-columns:1fr 1fr;margin-top:8px;padding-bottom:18px;text-align:center;page-break-inside:avoid;font-size:11.5px;color:#0a2540}' +
@@ -1509,6 +1695,7 @@
             '<button onclick="document.body.classList.toggle(\'hinh-lon\')" title="Phóng to hoặc thu vừa cột hình vẽ cửa">🔍 Cỡ hình: Vừa / Lớn</button>' +
             '<button onclick="document.body.classList.toggle(\'kho-doc\')" title="Chuyển đổi khung nhìn Ngang (Landscape) hoặc Dọc">📐 Khổ: Ngang / Dọc</button>' +
             '<button onclick="document.body.classList.toggle(\'an-bang-pk\')" title="Hiện hoặc ẩn thêm bảng tổng hợp phụ kiện khoá riêng ở cuối trang">🔑 Hiện/Ẩn bảng PK rời</button>' +
+            '<button onclick="moCauHinhQr()" title="Hiện hoặc cài đặt Mã QR Chuyển khoản Đặt cọc (VietQR) ngay trên tờ Báo giá">💳 QR Đặt cọc</button>' +
             '<button onclick="chonLogo()" title="Đổi logo công ty trên đầu báo giá">🏷 Đổi Logo</button>' +
             '<button class="nut-anh-zalo" onclick="copyAnhZalo(true)" title="Chụp toàn bộ tờ Báo giá kèm Hình vẽ cửa thành Ảnh nét căng vào bộ nhớ tạm — qua Zalo bấm Ctrl+V là gửi ngay hình báo giá!">📸 Copy Ảnh Báo Giá gửi Zalo</button>' +
             '<button class="nut-zalo" onclick="copyZalo()" title="Mở bảng Copy Ảnh Báo giá / Tin nhắn chữ / Link Online gửi qua Zalo">📋 Copy gửi Zalo</button>' +
@@ -1561,6 +1748,24 @@
           '</div>' +
         '</div>' +
       '</div>' +
+      '<div id="hop-qr-bg" class="hop-zalo" onclick="if(event.target===this)this.classList.remove(\'mo\')">' +
+        '<div class="hop-zalo-Hop" style="max-width:460px">' +
+          '<div class="hop-zalo-dau"><span>💳 Cài đặt Mã QR Chuyển khoản Đặt cọc (VietQR)</span><button onclick="document.getElementById(\'hop-qr-bg\').classList.remove(\'mo\')" style="background:none;border:0;color:#fff;font-size:18px;cursor:pointer">✕</button></div>' +
+          '<div class="hop-zalo-than">' +
+            '<div class="nho" style="margin-bottom:8px">Mã QR VietQR sẽ in trực tiếp trên tờ Báo giá kèm đúng <b>số tiền tạm ứng</b> và <b>nội dung chuyển khoản</b> để khách quét 1 chạm trên app ngân hàng:</div>' +
+            '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">' +
+              '<label style="display:flex;flex-direction:column;gap:3px;font-weight:600">Ngân hàng:<select id="qr-ngan-hang" style="height:30px;border:1px solid #cbd5e1;border-radius:5px;padding:0 6px"><option value="MB">MB Bank (Quân Đội)</option><option value="VCB">Vietcombank</option><option value="TCB">Techcombank</option><option value="CTG">VietinBank</option><option value="BIDV">BIDV</option><option value="ACB">ACB</option><option value="VPB">VPBank</option><option value="TPB">TPBank</option><option value="STB">Sacombank</option><option value="VBA">Agribank</option></select></label>' +
+              '<label style="display:flex;flex-direction:column;gap:3px;font-weight:600">Tỷ lệ đặt cọc (%):<select id="qr-ty-le" style="height:30px;border:1px solid #cbd5e1;border-radius:5px;padding:0 6px"><option value="30">30% giá trị đơn</option><option value="40" selected>40% giá trị đơn</option><option value="50">50% giá trị đơn</option><option value="100">100% (Thanh toán đủ)</option></select></label>' +
+            '</div>' +
+            '<label style="display:flex;flex-direction:column;gap:3px;font-weight:600;margin-bottom:8px">Số tài khoản nhận cọc:<input id="qr-stk" type="text" placeholder="VD: 0944886989 hoặc 1903..." style="height:30px;border:1px solid #cbd5e1;border-radius:5px;padding:0 8px;font-weight:700"></label>' +
+            '<label style="display:flex;flex-direction:column;gap:3px;font-weight:600;margin-bottom:4px">Tên chủ tài khoản:<input id="qr-chu-tk" type="text" placeholder="VD: CONG TY CTG WINDOWS / NGUYEN VAN A" style="height:30px;border:1px solid #cbd5e1;border-radius:5px;padding:0 8px"></label>' +
+          '</div>' +
+          '<div class="hop-zalo-chan">' +
+            '<button onclick="tatQrCoc()">Ẩn QR trên báo giá</button>' +
+            '<button class="chinh" onclick="luuCauHinhQr()">✅ Hiện Mã QR Đặt cọc</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
       '<div class="to-bg">' +
         '<div class="dau">' +
           '<div class="dau-trai">' +
@@ -1599,6 +1804,7 @@
               '<div class="nho" style="margin-top:2px;color:#1e3a5f"' + ce + '>* Đơn giá đã bao gồm thanh nhôm định hình, kính, bộ phụ kiện khoá đồng bộ, gioăng EPDM, keo Silicone trung tính và lắp đặt hoàn thiện.</div>' +
             '</div>' +
             '<div class="cam-ket"' + ce + '><b>🛡 CAM KẾT BẢO HÀNH &amp; TIẾN ĐỘ THANH TOÁN:</b><br>• <b>Bảo hành:</b> Thanh nhôm chính hãng bảo hành màu sơn 05–10 năm · Phụ kiện đồng bộ bảo hành đổi mới 24–36 tháng.<br>• <b>Thanh toán:</b> Đợt 1 tạm ứng 40% khi xác nhận đặt hàng — Đợt 2 thanh toán 40% khi tập kết cửa tới công trình — Đợt 3 thanh toán 20% khi nghiệm thu bàn giao.</div>' +
+            '<div id="khung-qr-coc" class="khung-qr-coc"><img id="img-vietqr-bg" alt="VietQR Đặt cọc"><div><b style="color:#065f46;font-size:11.5px">💳 QUÉT MÃ QR CHUYỂN KHOẢN TẠM ỨNG / ĐẶT CỌC (<span id="qr-pt-txt">40</span>%): <span id="qr-tien-coc-txt" style="color:#dc2626">0 đ</span></b><div id="qr-tk-txt" style="margin-top:2px;font-weight:600;color:#0f172a">Ngân hàng: — · STK: —</div><div class="nho" id="qr-nd-txt">Nội dung CK: Đặt cọc cửa nhôm CTG</div></div></div>' +
             (b.thieu.length ? '<div class="ghi" style="color:#8a2219">Chưa có giá: ' + e(b.thieu.join(', ')) + '</div>' : '') +
             '<div class="ghi"' + ce + '>' + e(bg.ghi_chu) + '</div>' +
           '</div>' +
@@ -1692,7 +1898,52 @@
         'var cuoi=sauCk+vat;' +
         'if(eCuoi)eCuoi.textContent=ghiTien(cuoi);' +
         'if(eChu)eChu.textContent=docBangChu(cuoi);' +
+        'capNhatQrCoc();' +
       '}' +
+      'function docCauHinhQr(){try{return JSON.parse(localStorage.getItem("mnwd_vietqr_ctg")||"{}");}catch(e){return {};}}' +
+      'function capNhatQrCoc(){' +
+        'var q=docCauHinhQr();' +
+        'var box=document.getElementById("khung-qr-coc");if(!box)return;' +
+        'if(!q||!q.stk||q.an){box.classList.remove("hien");return;}' +
+        'var cuoi=docSo((document.getElementById("bg-tong-cuoi")||{}).textContent);' +
+        'var pt=Number(q.ty_le)||40;' +
+        'var tienCoc=Math.round((cuoi*pt)/100);' +
+        'var kh=String((document.getElementById("khach-bg")||{}).textContent||"").replace(/^[…\\.\\s]+|[…\\.\\s]+$/g,"")||"Khach";' +
+        'var nd="Dat coc cua nhom CTG "+kh;' +
+        'var nh=q.ngan_hang||"MB";' +
+        'var url="https://img.vietqr.io/image/"+encodeURIComponent(nh)+"-"+encodeURIComponent(q.stk)+"-compact2.png?amount="+tienCoc+"&addInfo="+encodeURIComponent(nd)+(q.chu_tk?"&accountName="+encodeURIComponent(q.chu_tk):"");' +
+        'var im=document.getElementById("img-vietqr-bg");if(im)im.src=url;' +
+        'var ePt=document.getElementById("qr-pt-txt");if(ePt)ePt.textContent=pt;' +
+        'var eTc=document.getElementById("qr-tien-coc-txt");if(eTc)eTc.textContent=ghiTien(tienCoc)+" đ";' +
+        'var eTk=document.getElementById("qr-tk-txt");if(eTk)eTk.textContent="Ngân hàng: "+nh+" · STK: "+q.stk+(q.chu_tk?" ("+q.chu_tk+")":"");' +
+        'var eNd=document.getElementById("qr-nd-txt");if(eNd)eNd.textContent="Nội dung CK: "+nd;' +
+        'box.classList.add("hien");' +
+      '}' +
+      'function moCauHinhQr(){' +
+        'var q=docCauHinhQr();' +
+        'var nh=document.getElementById("qr-ngan-hang"),tl=document.getElementById("qr-ty-le"),stk=document.getElementById("qr-stk"),ctk=document.getElementById("qr-chu-tk");' +
+        'if(nh&&q.ngan_hang)nh.value=q.ngan_hang;' +
+        'if(tl&&q.ty_le)tl.value=String(q.ty_le);' +
+        'if(stk)stk.value=q.stk||"0944886989";' +
+        'if(ctk)ctk.value=q.chu_tk||"CTG WINDOWS AND DOOR";' +
+        'var hop=document.getElementById("hop-qr-bg");if(hop)hop.classList.add("mo");' +
+      '}' +
+      'function luuCauHinhQr(){' +
+        'var nh=(document.getElementById("qr-ngan-hang")||{}).value||"MB";' +
+        'var tl=Number((document.getElementById("qr-ty-le")||{}).value)||40;' +
+        'var stk=String((document.getElementById("qr-stk")||{}).value||"").trim();' +
+        'var ctk=String((document.getElementById("qr-chu-tk")||{}).value||"").trim();' +
+        'try{localStorage.setItem("mnwd_vietqr_ctg",JSON.stringify({ngan_hang:nh,ty_le:tl,stk:stk,chu_tk:ctk,an:false}));}catch(e){}' +
+        'var hop=document.getElementById("hop-qr-bg");if(hop)hop.classList.remove("mo");' +
+        'capNhatQrCoc();' +
+      '}' +
+      'function tatQrCoc(){' +
+        'var q=docCauHinhQr();q.an=true;' +
+        'try{localStorage.setItem("mnwd_vietqr_ctg",JSON.stringify(q));}catch(e){}' +
+        'var hop=document.getElementById("hop-qr-bg");if(hop)hop.classList.remove("mo");' +
+        'capNhatQrCoc();' +
+      '}' +
+      'try{capNhatQrCoc();}catch(e){}' +
       'document.addEventListener("input",function(ev){var t=ev.target;if(t&&(t.hasAttribute("data-sl")||t.hasAttribute("data-dg")||t.hasAttribute("data-tt")||t.id==="bg-ck"))tinhLai(t);if(t&&t.getAttribute&&t.getAttribute("data-sync")==="mau"){var v=t.textContent;var ms=document.querySelectorAll("[data-sync=\\"mau\\"]");for(var i=0;i<ms.length;i++)if(ms[i]!==t)ms[i].textContent=v;}if(t&&(t.id==="khach-bg"||t.id==="ctr-bg")){try{var cd1=JSON.parse(localStorage.getItem("mnwd.caidat")||"{}");var v1=String(t.textContent||"").replace(/^[…\\.\\s]+|[…\\.\\s]+$/g,"");if(t.id==="khach-bg")cd1.bao_gia_khach=v1;if(t.id==="ctr-bg")cd1.bao_gia_cong_trinh=v1;localStorage.setItem("mnwd.caidat",JSON.stringify(cd1));}catch(e){}}});' +
       'function chonLogo(){var inp=document.getElementById("inp-logo");if(inp)inp.click();}' +
       'try{var lgLuu=localStorage.getItem("mnwd_logo_ctg");if(lgLuu&&/^data:image\\//.test(lgLuu)){var imL=document.getElementById("img-logo-bg"),hpL=document.getElementById("hop-logo-bg");if(imL)imL.src=lgLuu;if(hpL)hpL.classList.add("logo-rieng");}}catch(e){}' +
@@ -2960,6 +3211,158 @@
       '</div></body></html>';
   };
 
+  /**
+   * Xuất Hợp đồng Thi công & Đặt cọc Cửa Nhôm Kính (in A4 chuẩn pháp lý, cho phép sửa trực tiếp & chọn % tạm ứng).
+   * `ds`: danh sách cửa trong tiện ích, `bg`: cài đặt báo giá, `tt`: {khach, cong_trinh, ngay, ty_le_coc, cai_dat}
+   */
+  M.htmlHopDong = function (ds, bg, tt) {
+    bg = Object.assign({}, (M.CAI_DAT && M.CAI_DAT.bao_gia) || {}, bg || {});
+    if (!bg.dien_thoai || /09xx|\[điền/i.test(bg.dien_thoai)) bg.dien_thoai = '0944.886.989';
+    if (!bg.dia_chi || /\[điền/i.test(bg.dia_chi)) bg.dia_chi = '105C Tô Hiệu, TP Sơn La';
+    tt = tt || {};
+    const cd = tt.cai_dat || M.CAI_DAT || {};
+    const kt = cd.khung_ten || {};
+    const b = M.bangBaoGia ? M.bangBaoGia(ds || [], bg, cd) : { dong: [], tong: 0, vat: 0, tong_vat: 0, vat_pt: 0, dien_tich: 0 };
+    const e = (s) => String(s === undefined || s === null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const so2 = (v) => String(Math.round((Number(v) || 0) * 100) / 100).replace('.', ',');
+    const tien = M.tien || ((v) => String(Math.round(Number(v) || 0)));
+    const docSo = M.docSoTien || ((v) => tien(v) + ' đồng.');
+    const ngay_ht = new Date();
+    const ngay_str = tt.ngay || ('ngày ' + String(ngay_ht.getDate()).padStart(2, '0') + ' tháng ' + String(ngay_ht.getMonth() + 1).padStart(2, '0') + ' năm ' + ngay_ht.getFullYear());
+    const so_hd = tt.so_hd || ('HĐ-' + ngay_ht.toISOString().slice(2, 10).replace(/-/g, '') + '/CTG');
+    const tong_bo = b.dong.reduce((a, x) => a + (Number(x.sl) || 1), 0);
+    const tong_hd = b.vat_pt > 0 ? b.tong_vat : b.tong;
+    const ty_le_coc = Number(tt.ty_le_coc) > 0 ? Number(tt.ty_le_coc) : 40;
+    const tien_coc = Math.round((tong_hd * ty_le_coc) / 100);
+    const ty_le_dot2 = Math.max(0, 80 - ty_le_coc);
+    const tien_dot2 = Math.round((tong_hd * ty_le_dot2) / 100);
+    const tien_dot3 = Math.max(0, tong_hd - tien_coc - tien_dot2);
+    const mau_nhom = kt.mau_nhom || 'Xám đá (Ghi sần)';
+    const hang = b.dong.map((x) => {
+      return '<tr>' +
+        '<td class="c">' + x.stt + '</td>' +
+        '<td class="c"><b contenteditable="true">' + e(x.ky_hieu || ('C' + x.stt)) + '</b></td>' +
+        '<td contenteditable="true"><b>' + e(x.mo_ta) + '</b><div class="phu">• Hệ nhôm: ' + e(x.he_nhom) + ' (' + e(mau_nhom) + ') · Kính: ' + e(x.kinh) + '</div><div class="phu">• Chiều mở: ' + e(x.chieu_mo_ngan) + ' · PK: ' + e(x.phu_kien) + '</div></td>' +
+        '<td class="c" contenteditable="true"><b>' + (M.ghi ? M.ghi(x.rong) : x.rong) + ' × ' + (M.ghi ? M.ghi(x.cao) : x.cao) + '</b></td>' +
+        '<td class="c" contenteditable="true"><b>' + x.sl + '</b></td>' +
+        '<td class="r">' + so2(x.dien_tich) + '</td>' +
+        '<td class="r" contenteditable="true">' + tien(x.don_gia_m2) + '</td>' +
+        '<td class="r"><b contenteditable="true">' + tien(x.thanh_tien) + '</b></td>' +
+      '</tr>';
+    }).join('');
+    return '<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>Hợp đồng thi công cửa nhôm kính — ' + e(tt.khach || bg.cong_ty) + '</title><style>' +
+      '@page{size:A4 portrait;margin:12mm 14mm}' +
+      '*{box-sizing:border-box;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}' +
+      'body{font:12.5px/1.48 "Times New Roman",Times,serif;color:#0f172a;margin:0;padding:52px 12px 24px;background:#cbd5e1}' +
+      '.in{position:fixed;top:0;left:0;right:0;z-index:99;background:#0a2540;color:#fff;padding:7px 14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font:600 12px "Segoe UI",sans-serif;box-shadow:0 2px 10px rgba(0,0,0,.22)}' +
+      '.in b.tieu{color:#38bdf8;font-size:13px}.in .gian{flex:1}' +
+      '.in button,.in select{height:28px;padding:0 10px;border:1px solid rgba(255,255,255,.3);border-radius:5px;background:rgba(255,255,255,.12);color:#fff;font:600 11.5px "Segoe UI",sans-serif;cursor:pointer}' +
+      '.in select option{background:#0a2540;color:#fff}' +
+      '.in button.chinh{background:#16a34a;border-color:#16a34a;color:#fff;padding:0 14px}' +
+      '.to-hd{max-width:190mm;margin:0 auto;background:#fff;padding:12mm 14mm;box-shadow:0 6px 24px rgba(10,37,64,.16);border-radius:4px}' +
+      '[contenteditable="true"]:hover{outline:1px dashed #0284c7;background:rgba(224,242,254,.35)}[contenteditable="true"]:focus{outline:2px solid #0a2540;background:#fffef0}' +
+      '.qh{display:grid;grid-template-columns:1fr 1.25fr;gap:10px;align-items:start;border-bottom:1.5px solid #0a2540;padding-bottom:8px;margin-bottom:10px}' +
+      '.qh-trai{display:flex;align-items:center;gap:8px;font-family:"Segoe UI",Arial,sans-serif}' +
+      '.qh-trai img{height:42px;width:auto;object-fit:contain}' +
+      '.qh-trai b{font-size:13px;color:#0a2540;display:block}.qh-trai small{font-size:9.5px;color:#0052cc;font-weight:700;display:block}' +
+      '.qh-phai{text-align:center;font-weight:700;font-size:12.5px;line-height:1.35}' +
+      'h1{text-align:center;font-size:17px;margin:8px 0 2px;color:#0a2540;text-transform:uppercase;letter-spacing:.3px}' +
+      '.so-hd{text-align:center;font-style:italic;margin-bottom:8px;font-size:12.5px}' +
+      '.ben{background:#f8fafc;border:1px solid #cbd5e1;border-left:3.5px solid #0a2540;border-radius:4px;padding:7px 10px;margin-bottom:8px}' +
+      '.ben b.tieu-ben{color:#0a2540;text-transform:uppercase;display:block;margin-bottom:3px;font-size:12.5px}' +
+      '.luoi-ben{display:grid;grid-template-columns:1.2fr .8fr;gap:3px 12px}' +
+      'h2{font-size:13px;color:#0a2540;text-transform:uppercase;margin:10px 0 4px}' +
+      'table.bang-hd{border-collapse:collapse;width:100%;margin:6px 0;font-family:"Segoe UI",Arial,sans-serif;font-size:11px}' +
+      'table.bang-hd th{background:#0a2540!important;color:#fff!important;padding:5px 4px;border:1px solid #0a2540;font-weight:700}' +
+      'table.bang-hd td{border:1px solid #94a3b8;padding:4px 6px;vertical-align:middle}' +
+      'table.bang-hd td.c{text-align:center}table.bang-hd td.r{text-align:right;white-space:nowrap}' +
+      '.phu{font-size:10px;color:#475569;line-height:1.3;margin-top:1px}' +
+      '.hop-coc{background:#eff6ff;border:1px solid #93c5fd;border-left:4px solid #0052cc;border-radius:4px;padding:7px 10px;margin:6px 0}' +
+      '.ky-hd{display:grid;grid-template-columns:1fr 1fr;text-align:center;margin-top:16px;padding-bottom:65px;page-break-inside:avoid}' +
+      '@media print{.in{display:none!important}html,body{margin:0!important;padding:0!important;background:#fff!important}.to-hd{max-width:none!important;padding:0!important;box-shadow:none!important}[contenteditable="true"]:hover,[contenteditable="true"]:focus{outline:none!important;background:transparent!important}}' +
+      '</style></head><body>' +
+      '<div class="in">' +
+        '<b class="tieu">📝 HỢP ĐỒNG THI CÔNG &amp; ĐẶT CỌC — ' + e(bg.cong_ty) + '</b>' +
+        '<span>💡 Bấm vào chữ bất kỳ trên hợp đồng để chỉnh sửa trực tiếp trước khi in</span>' +
+        '<span class="gian"></span>' +
+        '<label>Tạm ứng Đợt 1: <select id="sel-coc-hd" onchange="doiTyLeCocHd(this.value)"><option value="30"' + (ty_le_coc === 30 ? ' selected' : '') + '>30% giá trị HĐ</option><option value="40"' + (ty_le_coc === 40 ? ' selected' : '') + '>40% giá trị HĐ</option><option value="50"' + (ty_le_coc === 50 ? ' selected' : '') + '>50% giá trị HĐ</option></select></label>' +
+        '<button onclick="taiWordHd()">📘 Xuất Word (.doc)</button>' +
+        '<button class="chinh" onclick="window.print()">🖨 In Hợp đồng / Lưu PDF</button>' +
+      '</div>' +
+      '<div class="to-hd">' +
+        '<div class="qh">' +
+          '<div class="qh-trai"><img src="' + (kt.logo || M.LOGO_CTG_DATA || '') + '" alt="CTG"><div><b contenteditable="true">' + e(bg.cong_ty || 'CTG WINDOWS & DOOR') + '</b><small contenteditable="true">KIẾN TẠO KHÔNG GIAN · VỮNG BỀN CÙNG THỜI GIAN</small><div style="font-size:10px;color:#475569" contenteditable="true">Đ/c: ' + e(bg.dia_chi) + ' · ĐT: ' + e(bg.dien_thoai) + '</div></div></div>' +
+          '<div class="qh-phai">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM<br>Độc lập - Tự do - Hạnh phúc<br>───────────────</div>' +
+        '</div>' +
+        '<h1 contenteditable="true">HỢP ĐỒNG THI CÔNG &amp; LẮP ĐẶT CỬA NHÔM KÍNH</h1>' +
+        '<div class="so-hd" contenteditable="true">Số: <b>' + e(so_hd) + '</b> — Hôm nay, ' + e(ngay_str) + ', chúng tôi gồm có:</div>' +
+        '<div class="ben">' +
+          '<b class="tieu-ben">I. BÊN GIAO THẦU (BÊN A — CHỦ ĐẦU TƯ / KHÁCH HÀNG):</b>' +
+          '<div class="luoi-ben">' +
+            '<div>Ông / Bà (Đơn vị): <b id="hd-khach" contenteditable="true">' + e(tt.khach || '………………………………………………') + '</b></div>' +
+            '<div>Điện thoại / Zalo: <b contenteditable="true">' + e(tt.sdt_khach || '…………………………') + '</b></div>' +
+            '<div style="grid-column:1/3">Địa chỉ công trình thi công: <b id="hd-ctr" contenteditable="true">' + e(tt.cong_trinh || '…………………………………………………………………………') + '</b></div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="ben">' +
+          '<b class="tieu-ben">II. BÊN NHẬN THẦU (BÊN B — ĐƠN VỊ SẢN XUẤT &amp; THI CÔNG):</b>' +
+          '<div class="luoi-ben">' +
+            '<div>Đơn vị: <b contenteditable="true">' + e(bg.cong_ty || 'CTG WINDOWS & DOOR') + '</b></div>' +
+            '<div>Hotline / Zalo: <b contenteditable="true">' + e(bg.dien_thoai) + '</b></div>' +
+            '<div>Địa chỉ xưởng / Showroom: <span contenteditable="true">' + e(bg.dia_chi) + '</span></div>' +
+            '<div>Website: <b contenteditable="true">' + e(kt.website || 'Ctgdoors.vn') + '</b></div>' +
+          '</div>' +
+        '</div>' +
+        '<div contenteditable="true">Hai bên thống nhất ký kết Hợp đồng sản xuất, cung cấp và thi công lắp đặt hoàn thiện hạng mục Cửa nhôm kính cao cấp với các điều khoản cụ thể sau:</div>' +
+        '<h2 contenteditable="true">ĐIỀU 1: KHỐI LƯỢNG, QUY CÁCH KỸ THUẬT &amp; GIÁ TRỊ HỢP ĐỒNG</h2>' +
+        '<table class="bang-hd">' +
+          '<thead><tr><th style="width:28px">STT</th><th style="width:48px">Ký hiệu</th><th>Quy cách cửa · Hệ nhôm · Kính · Phụ kiện đồng bộ</th><th style="width:74px">Rộng × Cao<br>(mm)</th><th style="width:32px">SL</th><th style="width:46px">m²</th><th style="width:72px">Đơn giá/m²</th><th style="width:84px">Thành tiền (đ)</th></tr></thead>' +
+          '<tbody>' + hang +
+            '<tr style="background:#f1f5f9;font-weight:700"><td colspan="4" class="r">TỔNG CỘNG KHỐI LƯỢNG &amp; GIÁ TRỊ HỢP ĐỒNG:</td><td class="c">' + tong_bo + '</td><td class="r">' + so2(b.dien_tich) + '</td><td></td><td class="r" style="color:#0a2540;font-size:12.5px"><b id="hd-tong-so" data-tong="' + tong_hd + '" contenteditable="true">' + tien(tong_hd) + '</b></td></tr>' +
+          '</tbody>' +
+        '</table>' +
+        '<div contenteditable="true">• <b>Tổng giá trị hợp đồng bằng chữ:</b> <i id="hd-tong-chu">' + e(docSo(tong_hd)) + '</i><br>• Đơn giá trên đã bao gồm thanh nhôm định hình theo thiết kế, kính, phụ kiện kim khí đồng bộ, vật tư phụ (gioăng EPDM, keo Silicone trung tính, vít Inox) và nhân công lắp đặt hoàn thiện tại công trình. Khối lượng thanh toán quyết toán theo kích thước nghiệm thu thực tế.</div>' +
+        '<h2 contenteditable="true">ĐIỀU 2: TẠM ỨNG ĐẶT CỌC &amp; PHƯƠNG THỨC THANH TOÁN</h2>' +
+        '<div class="hop-coc" contenteditable="true">' +
+          '• <b>Đợt 1 (Tạm ứng đặt cọc sản xuất — <span id="hd-pt-dot1">' + ty_le_coc + '</span>%):</b> Ngay sau khi ký hợp đồng, Bên A tạm ứng cho Bên B số tiền: <b id="hd-tien-dot1" style="color:#b91c1c">' + tien(tien_coc) + ' đ</b> (<i>Bằng chữ: <span id="hd-chu-dot1">' + e(docSo(tien_coc)) + '</span></i>) để Bên B nhập vật tư và gia công sản xuất.<br>' +
+          '• <b>Đợt 2 (Tập kết cửa tới công trình — <span id="hd-pt-dot2">' + ty_le_dot2 + '</span>%):</b> Ngay khi Bên B vận chuyển toàn bộ khung cánh cửa nhôm kính tập kết tới công trình, Bên A thanh toán tiếp số tiền: <b id="hd-tien-dot2">' + tien(tien_dot2) + ' đ</b>.<br>' +
+          '• <b>Đợt 3 (Nghiệm thu &amp; Bàn giao — 20% còn lại):</b> Trong vòng 03 ngày sau khi lắp đặt hoàn thiện và ký Biên bản nghiệm thu bàn giao, Bên A thanh toán hết giá trị quyết toán còn lại (<b id="hd-tien-dot3">' + tien(tien_dot3) + ' đ</b>).' +
+        '</div>' +
+        '<h2 contenteditable="true">ĐIỀU 3: TIẾN ĐỘ THI CÔNG &amp; CAM KẾT BẢO HÀNH</h2>' +
+        '<div contenteditable="true">' +
+          '1. <b>Thời gian sản xuất &amp; lắp đặt:</b> Từ <b>07 – 15 ngày làm việc</b> kể từ ngày Bên B nhận được tiền tạm ứng Đợt 1 và hai bên chốt kích thước thông thủy / ô chờ thực tế tại công trình.<br>' +
+          '2. <b>Cam kết chất lượng &amp; Bảo hành:</b> Bên B cam kết sử dụng đúng chủng loại thanh nhôm, độ dày kính và phụ kiện chính hãng như Điều 1. Bảo hành màu sơn tĩnh điện thanh nhôm <b>05 – 10 năm</b>; bảo hành cơ khí phụ kiện kim khí đồng bộ <b>24 – 36 tháng</b>; bảo hành kỹ thuật kín nước keo Silicone trung tính <b>24 tháng</b>. Hỗ trợ xử lý kỹ thuật trong vòng 24–48h khi nhận thông báo từ Bên A.' +
+        '</div>' +
+        '<h2 contenteditable="true">ĐIỀU 4: ĐIỀU KHOẢN CHUNG</h2>' +
+        '<div contenteditable="true">Hợp đồng này được lập thành 02 bản có giá trị pháp lý như nhau, mỗi bên giữ 01 bản để làm căn cứ thực hiện và có hiệu lực kể từ ngày ký.</div>' +
+        '<div class="ky-hd">' +
+          '<div><b>ĐẠI DIỆN BÊN A (CHỦ ĐẦU TƯ)</b><br><small>(Ký, ghi rõ họ tên &amp; xác nhận tạm ứng)</small></div>' +
+          '<div><b>ĐẠI DIỆN BÊN B (' + e(bg.cong_ty || 'CTG WINDOWS & DOOR') + ')</b><br><small>(Ký, đóng dấu &amp; ghi rõ họ tên)</small></div>' +
+        '</div>' +
+      '</div>' +
+      '<script>' +
+      'function docSo(s){return Number(String(s||"").replace(/[^0-9-]/g,""))||0;}' +
+      'function ghiTien(n){n=Math.round(Number(n)||0);return (n<0?"-":"")+String(Math.abs(n)).replace(/\\B(?=(\\d{3})+(?!\\d))/g,".");}' +
+      'function docBangChu(so){var n=Math.round(Math.abs(Number(so)||0));if(!n)return "Không đồng";var c=["không","một","hai","ba","bốn","năm","sáu","bảy","tám","chín"],dv=["","nghìn","triệu","tỷ"];function d3(b,dd){var tr=Math.floor(b/100),ch=Math.floor((b%100)/10),d=b%10,s="";if(dd||tr>0){s+=c[tr]+" trăm ";if(ch===0&&d>0)s+="lẻ ";}if(ch>1){s+=c[ch]+" mươi ";if(d===1)s+="mốt ";else if(d===5)s+="lăm ";else if(d>0)s+=c[d]+" ";}else if(ch===1){s+="mười ";if(d===5)s+="lăm ";else if(d>0)s+=c[d]+" ";}else if(d>0)s+=c[d]+" ";return s.trim();}var nh=[],i,kq=[];while(n>0){nh.push(n%1000);n=Math.floor(n/1000);}for(i=nh.length-1;i>=0;i--)if(nh[i]>0)kq.push(d3(nh[i],i<nh.length-1)+(dv[i]?" "+dv[i]:""));var o=kq.join(" ").replace(/\\s+/g," ").trim();return o.charAt(0).toUpperCase()+o.slice(1)+" đồng chẵn.";}' +
+      'function doiTyLeCocHd(pt){' +
+        'pt=Number(pt)||40;' +
+        'var elTong=document.getElementById("hd-tong-so");' +
+        'var tong=docSo(elTong?elTong.textContent:0);' +
+        'var d1=Math.round((tong*pt)/100);' +
+        'var pt2=Math.max(0,80-pt);' +
+        'var d2=Math.round((tong*pt2)/100);' +
+        'var d3=Math.max(0,tong-d1-d2);' +
+        'document.getElementById("hd-pt-dot1").textContent=pt;' +
+        'document.getElementById("hd-tien-dot1").textContent=ghiTien(d1)+" đ";' +
+        'document.getElementById("hd-chu-dot1").textContent=docBangChu(d1);' +
+        'document.getElementById("hd-pt-dot2").textContent=pt2;' +
+        'document.getElementById("hd-tien-dot2").textContent=ghiTien(d2)+" đ";' +
+        'document.getElementById("hd-tien-dot3").textContent=ghiTien(d3)+" đ";' +
+      '}' +
+      'function taiWordHd(){var nd=document.querySelector(".to-hd").outerHTML;var st=document.querySelector("style").innerHTML;var html="<html xmlns:o=\\"urn:schemas-microsoft-com:office:office\\" xmlns:w=\\"urn:schemas-microsoft-com:office:word\\" xmlns=\\"http://www.w3.org/TR/REC-html40\\"><head><meta charset=\\"utf-8\\"><style>"+st+"</style></head><body>"+nd+"</body></html>";var a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\\ufeff",html],{type:"application/msword;charset=utf-8"}));a.download="Hop-dong-cua-nhom-CTG.doc";a.click();}' +
+      '</script></body></html>';
+  };
+
   if (typeof module !== 'undefined' && module.exports) module.exports = M;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
@@ -4119,6 +4522,17 @@ tr.dang td{background:#eef3f9}
 .sua-nhanh-o{cursor:pointer;border-bottom:1px dashed transparent;transition:background .12s}
 .sua-nhanh-o:hover{background:#eef4fb;border-bottom-color:#0052cc;color:#0052cc}
 .o-sua-nhanh{height:22px!important;width:82px!important;padding:0 4px!important;font:700 11.5px/20px "Segoe UI",sans-serif!important;text-align:right!important;border:1.5px solid #0052cc!important;border-radius:4px!important;background:#fffef2!important}
+.lo-ban-xem{margin-top:4px;padding:4px 7px;border-radius:6px;background:#fffaf5;border:1px solid #fed7aa;font-size:11px;color:#431407;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;text-align:left}
+.lo-ban-xem.tot{background:#fef2f2;border-color:#fecaca;color:#7f1d1d}
+.lb-tag{display:inline-block;padding:0 5px;border-radius:4px;font-weight:700;font-size:10.5px}
+.lb-tag.do{background:#fee2e2;color:#dc2626;border:1px solid #fca5a5}
+.lb-tag.den{background:#e2e8f0;color:#334155;border:1px solid #cbd5e1}
+.nut-loban{height:21px;padding:0 7px;border-radius:4px;border:1px solid #dc2626;background:#dc2626;color:#fff;font:700 10.5px "Segoe UI",sans-serif;cursor:pointer;white-space:nowrap}
+.nut-loban:hover{background:#b91c1c}
+.hop-sosanh{margin:6px 0 8px;padding:8px 10px;border-radius:7px;background:#f8fafc;border:1.5px solid #0a2540;font-size:12px}
+.luoi-3goi{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0}
+.the-goi{background:#fff;border:1px solid #cbd5e1;border-radius:6px;padding:7px 8px;display:flex;flex-direction:column;gap:4px}
+.the-goi.chuan{border:1.5px solid #0052cc;background:#f0f7ff}
 `;
 
   const h = (the, tt, con) => {
@@ -4784,8 +5198,31 @@ tr.dang td{background:#eef3f9}
       const ut = M.uocTinhBo(f, this.cd, ten_he_xem);
       pk_html = '<div class="pk-xem">🔑 <b>' + esc(ut.pk.tom_tat_ngan || ut.pk.tom_tat) + '</b> · ~' + String(ut.kg_nhom).replace('.', ',') + 'kg nhôm · 💰 <b>' + M.tien(ut.tong) + ' đ</b></div>';
     }
+    let lb_html = '';
+    if (!kh.loi.length && M.thongThuyBo) {
+      const tt_lb = M.thongThuyBo(f, this.thamSo(f).bd);
+      const goi_lb = !tt_lb.ca_hai_tot && M.goiYLoBanDep ? M.goiYLoBanDep(f, this.thamSo(f).bd) : null;
+      lb_html = '<div class="lo-ban-xem' + (tt_lb.ca_hai_tot ? ' tot' : '') + '">' +
+        '<span>🧭 Thông thủy <b>' + tt_lb.rong_tt + '×' + tt_lb.cao_tt + '</b>: ' +
+        'R <span class="lb-tag ' + (tt_lb.lb_rong.tot ? 'do' : 'den') + '" title="' + esc(tt_lb.lb_rong.y_nghia) + '">' + esc(tt_lb.lb_rong.nhan) + '</span> · ' +
+        'C <span class="lb-tag ' + (tt_lb.lb_cao.tot ? 'do' : 'den') + '" title="' + esc(tt_lb.lb_cao.y_nghia) + '">' + esc(tt_lb.lb_cao.nhan) + '</span></span>' +
+        (goi_lb && (goi_lb.rong !== f.rong || goi_lb.cao !== f.cao)
+          ? '<button type="button" class="nut-loban" data-r="' + goi_lb.rong + '" data-c="' + goi_lb.cao + '" title="Chỉnh kích thước phủ bì sang ' + goi_lb.rong + '×' + goi_lb.cao + 'mm để cả Rộng & Cao thông thủy đều vào cung Đỏ (Tốt) trên thước Lỗ Ban 52.2cm">✨ Chỉnh số Đỏ (' + goi_lb.rong + '×' + goi_lb.cao + ')</button>'
+          : '<b style="color:#dc2626;font-size:10.5px">★ Chuẩn cung Đỏ Lỗ Ban</b>') +
+      '</div>';
+    }
     e.xem_svg.innerHTML = M.veSvg(kh, { rong: 396, cao_max: this.rong_bang ? 310 : 240, bam: !!f.tu_do, chon: chon });
-    e.xem_chan.innerHTML = kh.loi.length ? '' : '<div class="mt"><b>' + esc(M.moTa(f)) + '</b> · Khung ' + M.ghi(kh.rong) + ' × ' + M.ghi(kh.cao) + (kh.khung === '3_canh' ? ' · 3 cạnh' : '') + (tk ? ' · ' + tk.so_o + ' ô · ' + tk.so_canh + ' cánh' : '') + '</div>' + pk_html;
+    e.xem_chan.innerHTML = kh.loi.length ? '' : '<div class="mt"><b>' + esc(M.moTa(f)) + '</b> · Khung ' + M.ghi(kh.rong) + ' × ' + M.ghi(kh.cao) + (kh.khung === '3_canh' ? ' · 3 cạnh' : '') + (tk ? ' · ' + tk.so_o + ' ô · ' + tk.so_canh + ' cánh' : '') + '</div>' + pk_html + lb_html;
+    const nut_lb = e.xem_chan.querySelector('.nut-loban');
+    if (nut_lb) {
+      const self = this;
+      nut_lb.addEventListener('click', () => {
+        e.rong.value = nut_lb.getAttribute('data-r');
+        e.cao.value = nut_lb.getAttribute('data-c');
+        self._da_go_kt = true;
+        self.docForm();
+      });
+    }
     let t = '';
     if (kh.loi.length) t += '<div class="tb loi"><ul>' + kh.loi.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul></div>';
     // loại kính: soát sớm theo danh mục của hệ đang mở (dòng dùng hệ khác thì tới lúc vẽ, đổi hệ xong mới soát được)
@@ -5639,6 +6076,120 @@ tr.dang td{background:#eef3f9}
     const dl = M.xlsxBaoGia(ds_xuat, this.cd.bao_gia, { khach: kh, cong_trinh: ct, cai_dat: this.cd });
     this.taiVe('bao-gia-cua-' + ten_kh + '.xlsx', dl, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
   };
+  /** Mở trang Hợp đồng Thi công & Đặt cọc Cửa Nhôm Kính (A4 in được / xuất Word) */
+  U.moHopDong = function () {
+    const self = this;
+    (this.ds || []).forEach((d) => {
+      if (d.can_chon_mau) return;
+      if (!d.gia || !(d.gia.tong > 0)) {
+        const f = self.cauHinhDong(d);
+        const ten_he = self.tenHe(f.he_nhom) || (self.tt && self.tt.he_nhom && self.tt.he_nhom.ten) || '';
+        d.gia = M.uocTinhBo(f, self.cd, ten_he);
+      }
+    });
+    this.luuDs();
+    const kh = this.cd.bao_gia_khach || '';
+    const ct = this.cd.bao_gia_cong_trinh || '';
+    const html = M.htmlHopDong(this.ds, this.cd.bao_gia, { khach: kh, cong_trinh: ct, cai_dat: this.cd, ty_le_coc: 40 });
+    return this.moTrang(html, 'hop-dong-cua-nhom-CTG.html');
+  };
+  /** Bật/tắt bảng So sánh nhanh 3 Phương án Giá (Tiết kiệm · Tiêu chuẩn · Cao cấp) ngay trong thẻ Danh sách */
+  U.moSoSanhGia = function () {
+    this._mo_so_sanh = !this._mo_so_sanh;
+    this.veDs();
+  };
+  /** Dựng hộp So sánh 3 Phương án Giá (Draho · 3H/Kinlong · Cmech) kèm 1-Click Áp dụng hoặc Copy gửi Zalo */
+  U.veHopSoSanh = function (ban) {
+    if (!this._mo_so_sanh || !M.soSanh3PhuongAn) return null;
+    const self = this;
+    const an_von = this.anVon();
+    const ss = M.soSanh3PhuongAn(this.ds, this.cd, (d) => self.tenHe(self.heCuaDong(d)) || (self.tt && self.tt.he_nhom && self.tt.he_nhom.ten) || '');
+    const apGoi = (g) => {
+      self.cd.gia_von = self.cd.gia_von || {};
+      self.cd.gia_von.hang_pk = g.hang_pk;
+      ghi(KHO.cd, self.cd);
+      (self.ds || []).forEach((d) => {
+        if (d.can_chon_mau || !d.cau_hinh) return;
+        d.cau_hinh.hang_pk = g.hang_pk;
+        if (g.ma === 'cao_cap') d.cau_hinh.kinh = d.cau_hinh.loai === 'cua_di' ? 'Kính cường lực 10mm' : 'Kính dán an toàn 8.38mm';
+        else if (g.ma === 'tiet_kiem') d.cau_hinh.kinh = 'Kính dán an toàn 6.38mm';
+        const f = self.cauHinhDong(d);
+        const ten_he = self.tenHe(f.he_nhom) || (self.tt && self.tt.he_nhom && self.tt.he_nhom.ten) || '';
+        const ut = M.uocTinhBo(f, self.cd, ten_he);
+        const dong_g = g.dong.find((x) => x.id === d.id);
+        if (dong_g) ut.tong = dong_g.thanh_tien;
+        d.gia = ut;
+      });
+      self.luuDs();
+      self._mo_so_sanh = false;
+      self.kq_lo = { loai: 'tot', html: '✅ Đã áp dụng <b>' + esc(g.ten) + '</b> (' + esc(g.ten_hang_pk) + ') — Tổng đơn: <b>' + M.tien(g.tong_ban) + ' đ</b>.' };
+      self.veDs();
+    };
+    return h('div', { class: 'hop-sosanh' }, [
+      h('div', { style: 'display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap' }, [
+        h('b', { style: 'color:#0a2540', text: '⚖️ So sánh 3 Phương án Đầu tư Cửa Nhôm Kính (' + ss.tong_bo + ' bộ · ' + String(ss.tong_m2).replace('.', ',') + ' m²)' }),
+        h('div', { style: 'display:flex;gap:5px' }, [
+          h('button', { type: 'button', class: 'nut nho chinh', style: 'background:#0068ff;border-color:#0068ff', text: '📋 Copy 3 phương án gửi Zalo', onclick: (ev) => { self.chepChu(ss.tin_zalo); if (ev && ev.target) ev.target.textContent = '✅ Đã Copy! Qua Zalo bấm Ctrl+V'; } }),
+          h('button', { type: 'button', class: 'nut nho', text: 'Đóng ✕', onclick: () => { self._mo_so_sanh = false; self.veDs(); } }),
+        ]),
+      ]),
+      h('div', { class: 'luoi-3goi' }, ss.goi.map((g) => h('div', { class: 'the-goi' + (g.ma === 'tieu_chuan' ? ' chuan' : '') }, [
+        h('b', { style: 'color:#0a2540;font-size:12px', text: g.nhan + ' — ' + g.ten_hang_pk }),
+        h('div', { class: 'nho2', text: g.mo_ta }),
+        h('div', { style: 'font-size:14px;font-weight:800;color:#0052cc;margin-top:2px', text: M.tien(g.tong_ban) + ' đ' }),
+        h('div', { class: 'nho2', text: '~' + M.tien(g.don_gia_tb_m2) + ' đ/m²' + (g.chenh_lech === 0 ? ' (Gói chuẩn)' : (g.chenh_lech > 0 ? ' (+' + M.tien(g.chenh_lech) + ' đ)' : ' (' + M.tien(g.chenh_lech) + ' đ)')) }),
+        an_von ? null : h('div', { class: 'nho2', style: 'color:#15803d;font-weight:600', text: 'Vốn: ' + M.tien(g.tong_von) + ' · Lãi: ' + M.tien(g.tong_lai) + ' (' + String(g.ty_le_lai).replace('.', ',') + '%)' }),
+        h('button', { type: 'button', class: 'nut nho' + (g.ma === 'tieu_chuan' ? ' chinh' : ''), disabled: ban, style: 'margin-top:auto', text: '✅ Áp dụng gói ' + g.nhan, onclick: () => apGoi(g) }),
+      ]))),
+    ]);
+  };
+  /** Hộp Đổi đồng loạt (Chiều mở · Loại kính · Hãng phụ kiện · Tăng/giảm giá %) cho toàn bộ cửa trong Danh sách */
+  U.moDoiDongLoat = function () {
+    const self = this;
+    if (this._doi_lo) { this._doi_lo = null; return this.veDs(); }
+    const sel_mo = h('select', { style: 'height:25px;font-size:12px;width:auto' }, [
+      h('option', { value: '', text: '— Giữ nguyên chiều mở —' }),
+      h('option', { value: 'ngoai', text: '↗ Đổi tất cả sang Mở ra ngoài' }),
+      h('option', { value: 'trong', text: '↙ Đổi tất cả sang Mở vào trong' }),
+    ]);
+    const sel_pk = h('select', { style: 'height:25px;font-size:12px;width:auto' }, [
+      h('option', { value: '', text: '— Giữ nguyên hãng PK —' }),
+    ].concat((M.HANG_PK || []).map((x) => h('option', { value: x.ma, text: '🔑 Đổi sang ' + x.ten }))));
+    const inp_kinh = h('input', { type: 'text', placeholder: 'VD: Kính dán an toàn 6.38mm (để trống = giữ nguyên)', style: 'height:25px;font-size:12px;width:230px' });
+    const inp_pt = h('input', { type: 'text', placeholder: 'VD: +5 hoặc -3 (%)', style: 'height:25px;font-size:12px;width:90px;text-align:right' });
+    this._doi_lo = h('div', { class: 'tb hoi' }, [
+      h('b', { text: '⚙️ Đổi đồng loạt cho toàn bộ ' + this.ds.length + ' dòng cửa trong Danh sách:' }),
+      h('div', { style: 'display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px' }, [
+        sel_mo,
+        sel_pk,
+        h('span', { class: 'nho2', text: 'Kính:' }), inp_kinh,
+        h('span', { class: 'nho2', text: 'Chỉnh giá (%):' }), inp_pt,
+      ]),
+      h('div', { class: 'nuts' }, [
+        h('button', { type: 'button', class: 'nut nho chinh', text: '⚡ Áp dụng đồng loạt', onclick: () => {
+          const mo_moi = sel_mo.value;
+          const pk_moi = sel_pk.value;
+          const kinh_moi = inp_kinh.value.trim();
+          const pt_moi = parseFloat(String(inp_pt.value || '').replace(',', '.')) || 0;
+          if (pk_moi) { self.cd.gia_von = self.cd.gia_von || {}; self.cd.gia_von.hang_pk = pk_moi; ghi(KHO.cd, self.cd); }
+          (self.ds || []).forEach((d) => {
+            if (!d || d.can_chon_mau || !d.cau_hinh) return;
+            if (mo_moi) d.cau_hinh.mo = mo_moi;
+            if (pk_moi) d.cau_hinh.hang_pk = pk_moi;
+            if (kinh_moi) d.cau_hinh.kinh = kinh_moi;
+            const f = self.cauHinhDong(d);
+            const ten_he = self.tenHe(f.he_nhom) || (self.tt && self.tt.he_nhom && self.tt.he_nhom.ten) || '';
+            if (!d.gia || d.gia.uoc_tinh || pk_moi || kinh_moi) d.gia = M.uocTinhBo(f, self.cd, ten_he);
+            if (pt_moi !== 0 && d.gia && d.gia.tong > 0) d.gia.tong = Math.round(d.gia.tong * (1 + pt_moi / 100));
+          });
+          self._doi_lo = null;
+          self.luuDs(); self.veDs();
+        } }),
+        h('button', { type: 'button', class: 'nut nho', text: 'Đóng', onclick: () => { self._doi_lo = null; self.veDs(); } }),
+      ]),
+    ]);
+    this.veDs();
+  };
   U.veDs = function () {
     const self = this, s = this.e.s.ds;
     try { this.he = this.dr.dsHeNhom(); } catch (e) { this.he = this.he || []; }
@@ -5652,6 +6203,7 @@ tr.dang td{background:#eef3f9}
       h('button', { class: 'nut nho chinh', disabled: ban, title: 'Nhập nhanh 1 loạt cửa (nhiều kích thước cùng lúc) rồi vẽ 1 lần', text: '+ Thêm loạt cửa', onclick: () => self.moThemLo() }),
       h('button', { class: 'nut nho', disabled: ban, text: 'Dán từ Excel', onclick: () => self.moDan() }),
       h('button', { class: 'nut nho', disabled: ban, title: 'Đồng bộ / Lấy các bộ cửa từ đơn hàng đang mở trên WindoorCraft về Danh sách', text: '🔄 Đồng bộ từ Windoor', onclick: () => self.dongBoTuWindoor() }),
+      h('button', { class: 'nut nho', disabled: ban || !this.ds.length, title: 'Đổi đồng loạt Chiều mở (Mở ra ngoài / vào trong), Loại kính, Hãng phụ kiện hoặc % đơn giá cho cả đơn', text: '⚙️ Đổi đồng loạt', onclick: () => self.moDoiDongLoat() }),
       h('button', { class: 'nut nho', disabled: !this.ds.length, title: 'Xuất Bảng báo giá ra file Excel (.xlsx) đầy đủ quy cách, phụ kiện, đơn giá & thành tiền', text: '📊 Báo giá Excel', onclick: () => self.xuatExcelBaoGia() }),
       h('button', { class: 'nut nho', disabled: !this.ds.length, text: 'Xuất CSV', onclick: () => self.xuatCsv() }),
       h('span', { style: 'flex:1' }),
@@ -5659,6 +6211,7 @@ tr.dang td{background:#eef3f9}
     ]));
     const thanh_don = this.veThanhDonWc(ban);
     if (thanh_don) s.appendChild(thanh_don);
+    if (this._doi_lo) s.appendChild(this._doi_lo);
     if (this._them_lo) s.appendChild(this._them_lo);
     if (this._dan) s.appendChild(this._dan);
     if (this.hoi) s.appendChild(this.veHoi(this.hoi));
@@ -5746,11 +6299,14 @@ tr.dang td{background:#eef3f9}
         });
         return chon_h;
       })(),
+      h('button', { class: 'nut nho', disabled: ban || !ds_ve.length, title: 'So sánh nhanh 3 Phương án Giá (Tiết kiệm Draho · Tiêu chuẩn 3H/Kinlong · Cao cấp Cmech) để tư vấn chốt khách', text: '⚖️ 3 Phương án giá', onclick: () => self.moSoSanhGia() }),
       h('button', { class: 'nut nho', disabled: ban || !ds_ve.length, title: 'Tính nhanh 1 giây theo định mức Hệ nhôm · Kính · Phụ kiện khoá của xưởng (không cần chờ vẽ trong WindoorCraft)', text: '⚡ Tính nhanh 1 giây', onclick: () => self.tinhNhanhDs() }),
       h('button', { class: 'nut nho', disabled: ban || !chua_gia.length, title: 'Vẽ lần lượt từng dòng chưa có giá và hỏi giá WindoorCraft. Không lưu đơn hàng.', text: 'Tính giá' + (chua_gia.length ? ' ' + chua_gia.length + ' dòng' : ''), onclick: () => self.hoiTinhGia() }),
       h('button', { class: 'nut nho', disabled: ban || !ds_ve.length, style: 'background:#0068ff;border-color:#0068ff;color:#fff', title: 'Copy ngay nội dung Báo giá kèm Link xem Online (có hình vẽ cửa) để dán thẳng vào Zalo gửi khách', text: '📋 Copy Zalo + Link Online', onclick: () => self.copyZaloNhanh() }),
       h('button', { class: 'nut nho chinh', disabled: ban || !ds_ve.length, title: 'Mở trang Báo giá gửi khách (có hình từng bộ cửa) — in A4, lưu PDF, tải file hoặc copy gửi Zalo', text: 'Báo giá', onclick: () => self.moBaoGia() }),
     ]));
+    const hop_ss = this.veHopSoSanh(ban);
+    if (hop_ss) s.appendChild(hop_ss);
 
     // Bảng tổng hợp Phụ kiện Khoá · Bản lề & Giá vốn Nhôm các hệ (dùng div grid để không ảnh hưởng selector tbody tr của bảng cửa)
     if (ds_ve.length && M.tongHopPhuKienVaNhom) {
@@ -5817,6 +6373,7 @@ tr.dang td{background:#eef3f9}
       h('span', { style: 'flex:1' }),
       h('button', { class: 'nut nho', disabled: ban || !co_sx, style: 'background:#0068ff;border-color:#0068ff;color:#fff', title: 'Copy ngay nội dung Báo giá kèm Link xem Online (có hình vẽ cửa) để dán thẳng vào Zalo gửi khách', text: '🌐 Link Báo giá Online / Copy Zalo', onclick: () => self.copyZaloNhanh() }),
       h('button', { class: 'nut nho chinh', disabled: ban || !co_sx, title: 'Mở trang Báo giá có hình vẽ từng bộ cửa (in A4, lưu PDF, xuất file Word/HTML hoặc copy gửi Zalo cho khách)', text: '📄 Báo giá gửi khách (có hình)', onclick: () => self.moBaoGia() }),
+      h('button', { class: 'nut nho', disabled: ban || !co_sx, title: 'Xuất Hợp đồng Thi công & Đặt cọc Cửa Nhôm Kính (in A4 chuẩn pháp lý, chọn % đặt cọc, xuất Word/PDF)', text: '📝 Hợp đồng', onclick: () => self.moHopDong() }),
       h('button', { class: 'nut nho', disabled: ban || !co_sx, title: 'Xuất Bảng báo giá ra file Excel (.xlsx) đầy đủ quy cách, phụ kiện, đơn giá & thành tiền', text: '📊 Báo giá Excel', onclick: () => self.xuatExcelBaoGia() }),
       h('button', { class: 'nut nho chinh', disabled: ban || !co_sx, title: 'Mở ngay Bản vẽ kỹ thuật theo Khung tên riêng của xưởng (A4 Ngang, 100% tiếng Việt, sửa trực tiếp chữ & logo trên trang)', text: '📐 Bản vẽ Khung tên', onclick: () => self.sanXuat('khung_ten') }),
       h('button', { class: 'nut nho', disabled: ban || !co_sx, title: 'Bản vẽ sản xuất tiếng Việt: mỗi bộ một trang A4 — hình, thanh nhôm (dài cắt, góc, vị trí), kính, phụ kiện', text: 'Bản vẽ SX', onclick: () => self.sanXuat('ban_ve') }),

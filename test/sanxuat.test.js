@@ -126,6 +126,8 @@ T('Tem nhãn & Phiếu bàn giao: tách đủ SL chiếc (1/2, 2/2), tính đún
   eq(tbBg.map((s) => s.ten), ['Bao gia cua nhom', 'Bang ke phu kien'], 'Excel báo giá có đủ 2 sheet');
   ok(tbBg[0].dong.some((r) => r[1] === 'D1' && r[13] === 18500000), 'Sheet Báo giá có dòng cửa D1 và thành tiền kiểu số');
   ok(M.xlsxBaoGia(dsBg, {}, { khach: 'Anh Minh' }).length > 500, 'xlsxBaoGia sinh mảng byte hợp lệ');
+  const hd = M.htmlHopDong(dsBg, { cong_ty: 'CTG WINDOWS & DOOR' }, { khach: 'Anh Minh', cong_trinh: 'Biệt thự Mộc Châu', ty_le_coc: 40 });
+  ok(hd.includes('HỢP ĐỒNG THI CÔNG') && hd.includes('Anh Minh') && hd.includes('Biệt thự Mộc Châu') && hd.includes('7.400.000 đ') && hd.includes('doiTyLeCocHd'), 'M.htmlHopDong sinh hợp đồng thi công & đặt cọc 40% chính xác');
 });
 
 chay('Sản xuất');

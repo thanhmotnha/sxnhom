@@ -282,6 +282,15 @@ T('Phụ kiện Khoá · Bản lề · Chốt · Bánh xe và Giá vốn Nhôm c
   // 12. Làm đẹp mã kính/hệ nhôm, sửa lỗi dính chữ Phủ bì (mm)mm, Copy Ảnh Báo Giá gửi Zalo & giao diện Mobile (v0.4.7)
   eq([M.lamDepTenKinh('KINH 6.38TS'), M.lamDepTenKinh('KINH 8CL'), M.lamDepTenHe('XINGFA-55-CỬA SỔ LÙA 55(LÙA 3 CÂY)')], ['Kính dán an toàn 6.38mm', 'Kính cường lực 8mm', 'Nhôm Xingfa hệ 55 — Cửa sổ lùa (3 ray)'], 'làm đẹp mã kính kỹ thuật và tên hệ cửa sổ lùa 3 ray');
   ok(!/Phủ bì \(mm\)mm/.test(tinZalo) && !/nhìn từ ngoài — nét đứt/.test(tinZalo) && /copyAnhZalo/.test(htmlBg) && /veBaoGiaCanvas/.test(htmlBg) && /og:title/.test(htmlBg) && /max-width:820px/.test(htmlBg), 'tin nhắn Zalo sạch đẹp, hỗ trợ Copy Ảnh Báo Giá PNG vào Zalo và giao diện Mobile Card');
+  // 13. Thước Lỗ Ban 52.2cm, Gợi ý chỉnh số Đỏ, VietQR Đặt cọc & So sánh 3 Phương án Giá (v0.5.1)
+  eq([M.traLoBan(522 * 2 + 20).tot, M.traLoBan(522 * 2 + 20).cung_lon, M.traLoBan(522 * 2 + 90).tot, M.traLoBan(522 * 2 + 90).cung_lon], [true, 'Quý Nhân', false, 'Hiểm Họa'], 'tra thước Lỗ Ban 52.2cm đúng cung Quý Nhân (Đỏ) và Hiểm Họa (Đen)');
+  const cXau = M.apMau({ rong: 1250, cao: 2220 }, M.timMau('D2Q'));
+  const goiDep = M.goiYLoBanDep(cXau);
+  ok(goiDep.thong_thuy.ca_hai_tot && goiDep.thong_thuy.lb_rong.tot && goiDep.thong_thuy.lb_cao.tot, 'M.goiYLoBanDep tự động tìm kích thước phủ bì gần nhất để cả Rộng & Cao thông thủy vào cung Đỏ');
+  const ss3 = M.soSanh3PhuongAn(dsGia, { bao_gia_khach: 'Anh Bảo' });
+  eq(ss3.goi.map((g) => g.ma), ['tiet_kiem', 'tieu_chuan', 'cao_cap'], 'M.soSanh3PhuongAn trả đủ 3 gói Tiết kiệm, Tiêu chuẩn, Cao cấp');
+  ok(ss3.goi[0].tong_ban < ss3.goi[1].tong_ban && ss3.goi[2].tong_ban > ss3.goi[1].tong_ban && /SO SÁNH 3 PHƯƠNG ÁN/.test(ss3.tin_zalo), 'giá 3 phương án tăng dần hợp lý và có tin nhắn Zalo so sánh');
+  ok(/khung-qr-coc/.test(htmlBg) && /moCauHinhQr/.test(htmlBg) && /TT:/.test(htmlBg), 'báo giá tích hợp VietQR đặt cọc và kích thước Thông thủy Lỗ Ban');
 });
 
 chay('lõi');
