@@ -136,6 +136,12 @@ T('Tem nhãn & Phiếu bàn giao: tách đủ SL chiếc (1/2, 2/2), tính đún
   ok(htmlDk.includes('PHIẾU ĐẶT HÀNG GIA CÔNG KÍNH NHÀ MÁY') && htmlDk.includes('copyZaloKinh') && M.xlsxDatKinh([{ ky_hieu: 'D1', so_luong: 1, cau_hinh: M.apMau({ ky_hieu: 'D1' }, M.timMau('D2Q')) }]).length > 500, 'M.htmlPhieuDatKinh & M.xlsxDatKinh hoạt động chuẩn');
   const htmlKs = M.htmlPhieuKhaoSat([{ ky_hieu: 'D1', so_luong: 1, cau_hinh: M.apMau({ ky_hieu: 'D1', rong: 1600, cao: 2700 }, M.timMau('D2QT')) }], { khach: 'Anh Minh' });
   ok(htmlKs.includes('BIÊN BẢN KHẢO SÁT') && htmlKs.includes('Rộng ô chờ') && htmlKs.includes('themDongKs'), 'M.htmlPhieuKhaoSat xuất biên bản khảo sát công trình kèm Lỗ Ban');
+  const htmlMd = M.htmlBangMatDung([{ ky_hieu: 'D1', vi_tri: 'Tầng 1 — Mặt tiền', rong: 2800, cao: 2700, so_luong: 1, cau_hinh: M.apMau({ ky_hieu: 'D1', rong: 2800, cao: 2700 }, M.timMau('D4QT')) }], { khach: 'Anh Minh', cong_trinh: 'Biệt thự Sơn La' });
+  ok(htmlMd.includes('BẢNG PHỐI CẢNH MẶT ĐỨNG') && htmlMd.includes('1.70m') && htmlMd.includes('Tầng 1'), 'M.htmlBangMatDung vẽ phối cảnh mặt đứng toàn công trình theo tỷ lệ kèm người mẫu 1.70m');
+  const htmlQt = M.htmlQuyetToan(dsBg, { cong_ty: 'CTG WINDOWS & DOOR' }, { khach: 'Anh Minh', da_tam_ung: 7000000 });
+  ok(htmlQt.includes('QUYẾT TOÁN') && htmlQt.includes('CÒN PHẢI THANH TOÁN') && htmlQt.includes('11.500.000 đ') && htmlQt.includes('tinhLaiQuyetToan'), 'M.htmlQuyetToan tính đúng chênh lệch nghiệm thu thực tế và trừ tiền đặt cọc');
+  const temCad = M.htmlTem([{ id: 'b1', ky_hieu: 'D1', rong: 1600, cao: 2700, so_luong: 1, cau_hinh: M.apMau({ ky_hieu: 'D1', rong: 1600, cao: 2700 }, M.timMau('D2QT')) }], { ma: '261015-001', don: 'FG001' });
+  ok(temCad.includes('hinh-tem') && temCad.includes('qr-tem') && temCad.includes('TT:'), 'Tem nhãn v0.5.3 tích hợp hình vẽ CAD thu nhỏ, mã QR và thông thủy Lỗ Ban');
   const htmlVt = M.htmlBangVatTu([{ ky_hieu: 'D1', so_luong: 2, cau_hinh: M.apMau({ ky_hieu: 'D1', rong: 1600, cao: 2700, so_luong: 2 }, M.timMau('D2QT')), gia: { tong: 18500000, dien_tich: 8.64 } }], { khach: 'Anh Minh' });
   ok(htmlVt.includes('PHIẾU TỔNG HỢP VẬT TƯ SẢN XUẤT') && htmlVt.includes('thanh-cay') && htmlVt.includes('doan-cat'), 'M.htmlBangVatTu vẽ sơ đồ cắt thanh nhôm trực quan và phiếu soạn kho');
 });

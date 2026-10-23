@@ -291,6 +291,12 @@ T('Phụ kiện Khoá · Bản lề · Chốt · Bánh xe và Giá vốn Nhôm c
   eq(ss3.goi.map((g) => g.ma), ['tiet_kiem', 'tieu_chuan', 'cao_cap'], 'M.soSanh3PhuongAn trả đủ 3 gói Tiết kiệm, Tiêu chuẩn, Cao cấp');
   ok(ss3.goi[0].tong_ban < ss3.goi[1].tong_ban && ss3.goi[2].tong_ban > ss3.goi[1].tong_ban && /SO SÁNH 3 PHƯƠNG ÁN/.test(ss3.tin_zalo), 'giá 3 phương án tăng dần hợp lý và có tin nhắn Zalo so sánh');
   ok(/khung-qr-coc/.test(htmlBg) && /moCauHinhQr/.test(htmlBg) && /TT:/.test(htmlBg), 'báo giá tích hợp VietQR đặt cọc và kích thước Thông thủy Lỗ Ban');
+  // 14. Thư viện Combo Cửa Mẫu theo Công trình & Cảnh báo Kỹ thuật Chống Xệ Cánh / Áp Lực Gió (v0.5.3)
+  eq(M.COMBO_CONG_TRINH.map((c) => c.ma), ['NHA_ONG_3T', 'BIET_THU_2T', 'CAP4_HOMESTAY'], 'có đủ 3 gói Combo công trình mẫu');
+  const cbNhaOng = M.taoComboCongTrinh('NHA_ONG_3T', {});
+  ok(cbNhaOng.length === 7 && cbNhaOng[0].ky_hieu === 'D1' && cbNhaOng.every((c) => c.rong > 0 && c.cao > 0), 'M.taoComboCongTrinh tạo trọn bộ 7 hạng mục cửa Nhà ống 3 tầng hợp lệ');
+  const ktNang = M.kiemTraKyThuatBo(M.apMau({ rong: 1950, cao: 2450, kinh: 'KINH 6.38TS' }, M.timMau('D2Q'), {}, true));
+  ok(ktNang.kg_canh > 40 && ktNang.can_4_ban_le && ktNang.goi_y_kinh.indexOf('8.38') >= 0 && ktNang.canh_bao.length >= 2, 'M.kiemTraKyThuatBo phát hiện cánh nặng cần 4 bản lề 4D và gợi ý nâng độ dày kính an toàn');
 });
 
 chay('lõi');
