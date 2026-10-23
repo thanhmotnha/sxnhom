@@ -1,4 +1,4 @@
-/* Một Nhà · Vẽ cửa v0.5.4 — tiện ích vẽ cửa nhôm trong WindoorCraft. */
+/* Một Nhà · Vẽ cửa v0.5.5 — tiện ích vẽ cửa nhôm trong WindoorCraft. */
 // ===== src/mnwd-core.js =====
 /* Một Nhà · Vẽ cửa — LÕI TÍNH TOÁN
  * Không phụ thuộc trình duyệt: chạy được trong Node (phép thử) và trong trang WindoorCraft.
@@ -9,7 +9,7 @@
 (function (G) {
   'use strict';
   const M = G.MNWD = G.MNWD || {};
-  M.PHIEN_BAN = '0.5.4';
+  M.PHIEN_BAN = '0.5.5';
   M.LOGO_CTG_DATA = "data:image/png;base64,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";
 
   // ------------------------------------------------------------------ số
@@ -5812,7 +5812,34 @@ tr.dang td{background:#eef3f9}
 .nut-loc-ds.chon{background:#0a2540;border-color:#0a2540;color:#fff}
 .nhom-sx-luoi{display:flex;flex-direction:column;gap:5px;width:100%}
 .nhom-sx-hang{display:flex;align-items:center;gap:5px;flex-wrap:wrap;padding:4px 6px;background:rgba(255,255,255,.72);border:1px solid #d4e2ce;border-radius:6px}
-.nhom-sx-hang .nhan-nhom{font-size:11px;font-weight:700;color:#0a2540;min-width:118px}
+.nhom-sx-hang .nhan-nhom,.nhom-sx-hang .nhan-sx{font-size:11px;font-weight:700;color:#0a2540;min-width:118px}
+.dai-mau-lo{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:5px;max-height:146px;overflow-y:auto;padding:5px;background:#fff;border:1px solid #cbd5e1;border-radius:6px;margin:4px 0}
+.the-mau-lo{display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 3px;border:1.5px solid #dbe4f0;border-radius:6px;background:#f8fafc;cursor:pointer;text-align:center;font-size:10.5px;line-height:1.15;color:#1e293b;transition:all .12s}
+.the-mau-lo:hover{border-color:#60a5fa;background:#eff6ff;transform:translateY(-1px)}
+.the-mau-lo.chon{border-color:#0052cc;background:#e0f2fe;box-shadow:0 0 0 1px #0052cc;font-weight:700;color:#0a2540}
+.the-mau-lo .hinh-m{width:56px;height:44px;display:flex;align-items:center;justify-content:center;background:#fff;border-radius:4px;border:1px solid #e2e8f0;overflow:hidden}
+.the-mau-lo .hinh-m svg{max-width:54px;max-height:42px;width:auto;height:auto;display:block}
+.thanh-nhap-1bo{display:flex;align-items:center;gap:8px;padding:7px 9px;background:#fff;border:1.5px solid #60a5fa;border-radius:7px;margin:5px 0;flex-wrap:wrap;box-shadow:0 2px 6px rgba(0,82,204,.07)}
+.hinh-xem-1bo{width:78px;height:68px;display:flex;align-items:center;justify-content:center;background:#f8fafc;border:1px solid #cbd5e1;border-radius:6px;flex:none;overflow:hidden;padding:2px}
+.hinh-xem-1bo svg{max-width:74px;max-height:64px;width:auto;height:auto;display:block}
+.cum-o-1bo{display:flex;flex-direction:column;gap:5px;flex:1;min-width:220px}
+.hang-o-1bo{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.o-nho-1bo{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:600;color:#334155}
+.o-nho-1bo input{height:25px!important;padding:0 5px!important;border:1.5px solid #94a3b8!important;border-radius:5px!important;font:700 12px "Segoe UI",sans-serif!important;background:#fffef5!important}
+.o-nho-1bo input:focus{border-color:#0052cc!important;outline:none;background:#fff!important}
+.chip-vt{height:20px;padding:0 6px;border-radius:10px;border:1px solid #cbd5e1;background:#f1f5f9;color:#334155;font:600 10.5px "Segoe UI",sans-serif;cursor:pointer}
+.chip-vt:hover{background:#e0f2fe;border-color:#38bdf8;color:#0369a1}
+.luoi-the-lo{display:grid;grid-template-columns:repeat(auto-fill,minmax(142px,1fr));gap:6px;margin:5px 0;max-height:228px;overflow-y:auto;padding:2px}
+.the-cua-lo{display:flex;flex-direction:column;gap:3px;padding:6px;background:#fff;border:1px solid #93c5fd;border-radius:6px;position:relative;font-size:11px;box-shadow:0 1px 4px rgba(15,23,42,.05)}
+.the-cua-lo .hinh-lo{height:60px;display:flex;align-items:center;justify-content:center;background:#f8fafc;border:1px solid #e2e8f0;border-radius:4px;overflow:hidden;padding:2px}
+.the-cua-lo .hinh-lo svg{max-width:100%;max-height:56px;width:auto;height:auto;display:block}
+.the-cua-lo .hang-kt-lo,.the-cua-combo .hang-kt-lo{display:flex;align-items:center;gap:2px;justify-content:space-between}
+.the-cua-lo .hang-kt-lo input,.the-cua-combo .hang-kt-lo input{height:21px!important;padding:0 3px!important;font:700 11px "Segoe UI",sans-serif!important;text-align:center!important;border:1px solid #94a3b8!important;border-radius:3px!important;background:#fffef5!important}
+.luoi-the-combo{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:6px;margin:5px 0}
+.the-cua-combo{display:flex;flex-direction:column;gap:3px;padding:6px;background:#f8fafc;border:1px solid #86efac;border-radius:6px;font-size:11px;transition:opacity .12s}
+.the-cua-combo.bo-chon{opacity:.42;background:#f1f5f9;border-color:#cbd5e1}
+.the-cua-combo .hinh-cb{height:64px;display:flex;align-items:center;justify-content:center;background:#fff;border:1px solid #dcfce7;border-radius:4px;overflow:hidden;padding:2px}
+.the-cua-combo .hinh-cb svg{max-width:100%;max-height:60px;width:auto;height:auto;display:block}
 `;
 
   const h = (the, tt, con) => {
@@ -7830,61 +7857,282 @@ tr.dang td{background:#eef3f9}
     return ket_qua;
   };
 
-  /** Hộp nhập nhanh 1 loạt cửa và vẽ/lưu 1 lần */
+  /** Hộp nhập nhanh 1 loạt cửa (v0.5.5: Chọn mẫu có hình vẽ SVG + Thanh bấm nhập nhanh Rộng×Cao×SL + Danh sách thẻ hình cửa sửa trực tiếp + Gõ/dán chữ) */
   U.moThemLo = function () {
     const self = this;
     if (this._them_lo) { this._them_lo = null; return this.veDs(); }
     this._dan = null;
-    const mau_ht = this.f.ma_mau || 'D2QT';
-    const chon_mau = h('select', { style: 'height:26px;font-size:12px;max-width:240px' }, this.dsMau().map((x) => h('option', { value: x.ma, selected: x.ma === mau_ht, text: x.ma + ' — ' + x.ten })));
-    const ta = h('textarea', { rows: '4', placeholder: 'Gõ nhiều bộ (cách nhau bằng dấu phẩy hoặc xuống dòng):\n900x2200, 810x2150x2, D2QT 1600x2700+500 Phòng khách\nS2L 1400x1200x4 Phòng ngủ, S1H 600x600x2 WC' });
-    const xem_truoc = h('div', { class: 'lo-ds-mini', style: 'flex-wrap:wrap' });
-    const tbao = h('div', { class: 'nho2', style: 'margin:4px 0' });
+    const ds_mau_all = this.dsMau();
+    let mau_ht = this.f.ma_mau || 'D2QT';
+    let loc_nhom = 'tat_ca';
     let ds_tam = [];
-    const cap_nhat = () => {
-      ds_tam = self.docLoNhanh(ta.value, chon_mau.value);
-      xem_truoc.textContent = '';
-      if (!ds_tam.length) {
-        tbao.textContent = ta.value.trim() ? 'Chưa nhận được kích thước hợp lệ (ví dụ: 900x2200 hoặc D2QT 1600x2700x2).' : 'Mỗi cụm gồm Rộng×Cao (thêm ×SL nếu nhiều bộ, thêm mã mẫu nếu khác mẫu mặc định).';
-        return;
+    let dang_dong_bo_ta = false;
+
+    const chon_mau = h('select', { style: 'height:25px;font-size:11.5px;max-width:220px;font-weight:700;color:#0a2540' }, ds_mau_all.map((x) => h('option', { value: x.ma, selected: x.ma === mau_ht, text: x.ma + ' — ' + x.ten })));
+    const luoi_mau = h('div', { class: 'dai-mau-lo' });
+
+    const hinh_1bo = h('div', { class: 'hinh-xem-1bo', title: 'Hình xem trước bộ cửa đang nhập' });
+    const inp_kh = h('input', { type: 'text', style: 'width:50px!important;text-align:center', placeholder: 'D1', title: 'Ký hiệu bộ cửa (để trống sẽ tự đánh D1, D2, S1...)' });
+    const inp_r = h('input', { type: 'text', inputmode: 'numeric', style: 'width:62px!important;text-align:right', value: '1400', title: 'Chiều rộng (mm) — nhấn Enter để thêm ngay vào loạt' });
+    const inp_c = h('input', { type: 'text', inputmode: 'numeric', style: 'width:62px!important;text-align:right', value: '2700', title: 'Chiều cao phủ bì (mm) — nhấn Enter để thêm ngay vào loạt' });
+    const inp_tren = h('input', { type: 'text', inputmode: 'numeric', style: 'width:52px!important;text-align:right', value: '500', placeholder: '0', title: 'Chiều cao ô thoáng trên (mm, nhập 0 nếu không có ô thoáng)' });
+    const inp_sl = h('input', { type: 'text', inputmode: 'numeric', style: 'width:40px!important;text-align:center', value: '1', title: 'Số lượng bộ' });
+    const inp_vt = h('input', { type: 'text', style: 'width:135px!important', placeholder: 'VD: Tầng 1 - Phòng khách' });
+    const lb_1bo = h('span', { class: 'nho2', style: 'font-size:10.5px' });
+
+    const ta = h('textarea', { rows: '2', style: 'font:11.5px/1.4 Consolas,monospace;margin-top:4px', placeholder: 'Gõ hoặc dán nhiều bộ (cách nhau dấu phẩy / xuống dòng): 900x2200, 810x2150x2 WC, D2QT 1600x2700+500 Phòng khách, S2L 1400x1200x4 Phòng ngủ' });
+    const tbao = h('div', { class: 'nho2', style: 'margin:4px 0;font-weight:600;color:#0a2540' });
+    const xem_truoc = h('div', { class: 'luoi-the-lo' });
+
+    const taoConfig1Bo = () => {
+      const m_chon = M.timMau(chon_mau.value, self.cd.mau_rieng) || ds_mau_all[0];
+      const r_v = Math.max(200, Math.round(M.so(inp_r.value) || m_chon.rong || 1400));
+      const c_v = Math.max(200, Math.round(M.so(inp_c.value) || m_chon.cao || 2200));
+      const tr_v = Math.max(0, Math.round(M.so(inp_tren.value) || 0));
+      const sl_v = Math.max(1, Math.round(M.so(inp_sl.value) || 1));
+      const goc = { ky_hieu: inp_kh.value.trim().toUpperCase(), so_luong: sl_v, vi_tri: inp_vt.value.trim(), rong: r_v, cao: c_v, kieu_so: self.cd.kieu_so, mau_nhom: (self.f && self.f.mau_nhom) || 'xam_da' };
+      const cfg = M.apMau(goc, m_chon, self.cd, true);
+      if (cfg.tren) cfg.tren.cao = tr_v;
+      return cfg;
+    };
+
+    const capNhatXem1Bo = () => {
+      const cfg = taoConfig1Bo();
+      let svg = '';
+      try { const kd = self.keHoach(cfg); if (kd && !kd.loi.length) svg = M.veSvg(kd, { rong: 74, cao_max: 64, co_kt: false }); } catch (e) { svg = ''; }
+      hinh_1bo.innerHTML = svg;
+      if (M.thongThuyBo && M.goiYLoBanDep) {
+        const tt = M.thongThuyBo(cfg);
+        lb_1bo.innerHTML = '';
+        lb_1bo.appendChild(h('span', { class: 'lb-tag ' + (tt.ca_hai_tot ? 'do' : 'den'), text: '🧭 Lỗ Ban TT ' + tt.rong_tt + '×' + tt.cao_tt + ': ' + (tt.ca_hai_tot ? '★ Số Đỏ (' + tt.lb_rong.cung_lon + ' · ' + tt.lb_cao.cung_lon + ')' : tt.lb_rong.cung_lon + ' / ' + tt.lb_cao.cung_lon) }));
+        if (!tt.ca_hai_tot) {
+          const gy = M.goiYLoBanDep(cfg);
+          if (gy && (gy.rong !== cfg.rong || gy.cao !== cfg.cao)) {
+            lb_1bo.appendChild(h('button', { type: 'button', class: 'nut-loban', style: 'margin-left:4px;height:19px;font-size:10px', text: '✨ Chỉnh số Đỏ (' + gy.rong + '×' + gy.cao + ')', onclick: () => { inp_r.value = String(gy.rong); inp_c.value = String(gy.cao); capNhatXem1Bo(); } }));
+          }
+        }
       }
-      const tong_sl = ds_tam.reduce((a, c) => a + (c.so_luong || 1), 0);
-      tbao.innerHTML = 'Nhận <b>' + ds_tam.length + '</b> dòng (tổng <b>' + tong_sl + '</b> bộ cửa) — xem trước hình bên dưới:';
-      ds_tam.forEach((c, idx) => {
-        let svg = '';
-        try { const kd = self.keHoach(c); if (kd && !kd.loi.length) svg = M.veSvg(kd, { rong: 38, cao_max: 32, co_kt: false }); } catch (e) { svg = ''; }
-        xem_truoc.appendChild(h('div', { class: 'lo-item-mini' }, [
-          svg ? h('span', { class: 'h-mini', style: 'width:38px;height:32px', html: svg }) : null,
-          h('span', { html: '<b>' + esc(c.ky_hieu || ('#' + (idx + 1))) + '</b> ' + esc(c.ma_mau) + ' · ' + M.ghi(c.rong) + '×' + M.ghi(c.cao) + (c.so_luong > 1 ? ' ×' + c.so_luong : '') }),
+    };
+
+    const chonMau = (ma, doi_kt) => {
+      const m_chon = M.timMau(ma, self.cd.mau_rieng);
+      if (!m_chon) return;
+      mau_ht = m_chon.ma;
+      chon_mau.value = m_chon.ma;
+      if (doi_kt !== false) {
+        inp_r.value = String(m_chon.rong || 1400);
+        inp_c.value = String(m_chon.cao || 2200);
+        const tr_md = (m_chon.cau_hinh && m_chon.cau_hinh.tren && m_chon.cau_hinh.tren.cao) || 0;
+        inp_tren.value = String(tr_md);
+      }
+      Array.from(luoi_mau.querySelectorAll('.the-mau-lo')).forEach((el) => {
+        el.classList.toggle('chon', el.getAttribute('data-ma') === m_chon.ma);
+      });
+      capNhatXem1Bo();
+    };
+
+    const veLuoiMau = () => {
+      luoi_mau.textContent = '';
+      ds_mau_all.filter((x) => loc_nhom === 'tat_ca' || x.nhom === loc_nhom).forEach((x) => {
+        let svg_m = '';
+        try {
+          const c_m = M.apMau({ mau_nhom: (self.f && self.f.mau_nhom) || 'xam_da' }, x, self.cd);
+          const kh_m = self.keHoach(c_m);
+          if (kh_m && !kh_m.loi.length) svg_m = M.veSvg(kh_m, { rong: 54, cao_max: 42, co_kt: false });
+        } catch (e) { svg_m = ''; }
+        const ten_ngan = String(x.ten || '').replace(/^Cửa (đi|sổ)\s+/i, '').replace(/^Vách kính\s+/i, 'Vách ');
+        luoi_mau.appendChild(h('div', {
+          class: 'the-mau-lo' + (x.ma === mau_ht ? ' chon' : ''),
+          'data-ma': x.ma,
+          title: x.ma + ' — ' + x.ten + ' (' + x.rong + '×' + x.cao + 'mm) — Bấm để chọn mẫu',
+          onclick: () => { chonMau(x.ma, true); inp_r.focus(); inp_r.select(); },
+        }, [
+          h('div', { class: 'hinh-m', html: svg_m }),
+          h('b', { text: x.ma }),
+          h('span', { style: 'color:#475569;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:68px', text: ten_ngan }),
         ]));
       });
     };
-    ta.addEventListener('input', cap_nhat);
-    chon_mau.addEventListener('change', cap_nhat);
-    cap_nhat();
+
+    const dongBoChuoiTuDs = () => {
+      dang_dong_bo_ta = true;
+      ta.value = ds_tam.map((c) => {
+        const kh_p = c.ky_hieu ? c.ky_hieu + ' ' : '';
+        const tr_p = c.tren && c.tren.cao > 0 ? '+' + c.tren.cao : '';
+        const sl_p = (c.so_luong || 1) > 1 ? 'x' + c.so_luong : '';
+        const vt_p = c.vi_tri ? ' ' + c.vi_tri : '';
+        return kh_p + (c.ma_mau || mau_ht) + ' ' + c.rong + 'x' + c.cao + tr_p + sl_p + vt_p;
+      }).join('\n');
+      dang_dong_bo_ta = false;
+    };
+
+    const veDsTam = () => {
+      xem_truoc.textContent = '';
+      if (!ds_tam.length) {
+        tbao.innerHTML = '💡 <b>Cách nhập nhanh:</b> Bấm chọn <b>hình mẫu cửa</b> ở trên → gõ <b>Rộng × Cao × SL</b> rồi nhấn <b>Enter</b> (hoặc bấm <b>➕ Chèn vào loạt</b>).';
+        return;
+      }
+      const ten_he = (self.tt && self.tt.he_nhom && self.tt.he_nhom.ten) || '';
+      let tong_sl = 0, tong_m2 = 0, tong_tien = 0;
+      ds_tam.forEach((c, idx) => {
+        const sl = Math.max(1, Number(c.so_luong) || 1);
+        tong_sl += sl;
+        tong_m2 += (c.rong * c.cao * sl) / 1e6;
+        const ut = M.uocTinhBo ? M.uocTinhBo(c, self.cd, ten_he) : null;
+        if (ut) tong_tien += ut.tong;
+        let svg = '';
+        try { const kd = self.keHoach(c); if (kd && !kd.loi.length) svg = M.veSvg(kd, { rong: 118, cao_max: 56, co_kt: false }); } catch (e) { svg = ''; }
+        const hinh_box = h('div', { class: 'hinh-lo', title: M.moTa(c), html: svg });
+        const gia_box = h('div', { class: 'nho2', style: 'text-align:center;color:#0052cc;font-weight:700', text: ut ? '~' + M.tien(ut.tong) + ' đ' : '' });
+        const capNhatThe = () => {
+          try { const kd2 = self.keHoach(c); hinh_box.innerHTML = (kd2 && !kd2.loi.length) ? M.veSvg(kd2, { rong: 118, cao_max: 56, co_kt: false }) : ''; } catch (e) {}
+          const ut2 = M.uocTinhBo ? M.uocTinhBo(c, self.cd, ten_he) : null;
+          gia_box.textContent = ut2 ? '~' + M.tien(ut2.tong) + ' đ' : '';
+          dongBoChuoiTuDs();
+          const t_sl = ds_tam.reduce((a, x) => a + (x.so_luong || 1), 0);
+          const t_m2 = Math.round(ds_tam.reduce((a, x) => a + (x.rong * x.cao * (x.so_luong || 1)) / 1e6, 0) * 100) / 100;
+          const t_tien = ds_tam.reduce((a, x) => a + ((M.uocTinhBo ? M.uocTinhBo(x, self.cd, ten_he).tong : 0) || 0), 0);
+          tbao.innerHTML = '✅ Đã lên danh sách <b>' + ds_tam.length + ' hạng mục</b> (tổng <b>' + t_sl + ' bộ</b> · <b>' + String(t_m2).replace('.', ',') + ' m²</b> · dự toán <b style="color:#0052cc">~' + M.tien(t_tien) + ' đ</b>) — sửa trực tiếp Rộng×Cao×SL trên từng hình:';
+        };
+        const sel_m = h('select', { style: 'height:20px;font-size:10.5px;font-weight:700;padding:0 2px;width:62px', onchange: (ev) => {
+          const m_moi = M.timMau(ev.target.value, self.cd.mau_rieng);
+          if (m_moi) {
+            const c_moi = M.apMau(c, m_moi, self.cd, true);
+            Object.assign(c, c_moi);
+            capNhatThe();
+          }
+        } }, ds_mau_all.map((m) => h('option', { value: m.ma, selected: m.ma === c.ma_mau, text: m.ma })));
+        const o_r = h('input', { type: 'text', inputmode: 'numeric', style: 'width:46px!important', value: String(c.rong), title: 'Rộng (mm)', oninput: () => { const v = Math.round(M.so(o_r.value) || 0); if (v >= 200) { c.rong = v; capNhatThe(); } } });
+        const o_c = h('input', { type: 'text', inputmode: 'numeric', style: 'width:46px!important', value: String(c.cao), title: 'Cao (mm)', oninput: () => { const v = Math.round(M.so(o_c.value) || 0); if (v >= 200) { c.cao = v; capNhatThe(); } } });
+        const o_sl = h('input', { type: 'text', inputmode: 'numeric', style: 'width:28px!important', value: String(c.so_luong || 1), title: 'Số lượng bộ', oninput: () => { const v = Math.max(1, Math.round(M.so(o_sl.value) || 1)); c.so_luong = v; capNhatThe(); } });
+        const o_vt = h('input', { type: 'text', style: 'height:20px!important;font-size:10.5px!important;padding:0 4px!important;width:100%!important;border:1px dashed #cbd5e1!important', value: c.vi_tri || '', placeholder: 'Vị trí lắp đặt...', oninput: () => { c.vi_tri = o_vt.value.trim(); dongBoChuoiTuDs(); } });
+        xem_truoc.appendChild(h('div', { class: 'the-cua-lo' }, [
+          h('div', { style: 'display:flex;align-items:center;justify-content:space-between;gap:3px' }, [
+            h('b', { style: 'color:#0a2540', text: c.ky_hieu || ('#' + (idx + 1)) }),
+            sel_m,
+            h('button', { type: 'button', class: 'lien xoa', style: 'font-size:11px;padding:0 3px', title: 'Xoá bộ này khỏi loạt', text: '✕', onclick: () => { ds_tam.splice(idx, 1); dongBoChuoiTuDs(); veDsTam(); } }),
+          ]),
+          hinh_box,
+          h('div', { class: 'hang-kt-lo' }, [o_r, h('span', { text: '×' }), o_c, h('span', { text: '×' }), o_sl]),
+          o_vt,
+          gia_box,
+        ]));
+      });
+      tbao.innerHTML = '✅ Đã lên danh sách <b>' + ds_tam.length + ' hạng mục</b> (tổng <b>' + tong_sl + ' bộ</b> · <b>' + String(Math.round(tong_m2 * 100) / 100).replace('.', ',') + ' m²</b> · dự toán <b style="color:#0052cc">~' + M.tien(tong_tien) + ' đ</b>) — sửa trực tiếp Rộng×Cao×SL trên từng hình:';
+    };
+
+    const chen1BoVaoLo = () => {
+      const cfg = taoConfig1Bo();
+      const da_co = new Set(self.ds.concat(ds_tam.map((x) => ({ cau_hinh: x }))).map((d) => String((d.cau_hinh && d.cau_hinh.ky_hieu) || '').toUpperCase()).filter(Boolean));
+      if (!cfg.ky_hieu) {
+        const tien_to = cfg.loai === 'cua_di' ? 'D' : cfg.loai === 'vach' ? 'V' : 'S';
+        let n = 1;
+        while (da_co.has(tien_to + n)) n++;
+        cfg.ky_hieu = tien_to + n;
+      }
+      ds_tam.push(cfg);
+      inp_kh.value = M.kyHieuKe(cfg.ky_hieu);
+      dongBoChuoiTuDs();
+      veDsTam();
+      inp_r.focus(); inp_r.select();
+    };
+
+    [inp_kh, inp_r, inp_c, inp_tren, inp_sl, inp_vt].forEach((inp) => {
+      inp.addEventListener('input', capNhatXem1Bo);
+      inp.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Enter') { ev.preventDefault(); chen1BoVaoLo(); }
+      });
+    });
+
+    ta.addEventListener('input', () => {
+      if (dang_dong_bo_ta) return;
+      ds_tam = self.docLoNhanh(ta.value, chon_mau.value);
+      veDsTam();
+    });
+    chon_mau.addEventListener('change', () => chonMau(chon_mau.value, true));
+
+    veLuoiMau();
+    chonMau(mau_ht, true);
+    veDsTam();
+
     const them_vao = () => {
-      cap_nhat();
+      if (!ds_tam.length && ta.value.trim()) ds_tam = self.docLoNhanh(ta.value, chon_mau.value);
+      if (!ds_tam.length) {
+        chen1BoVaoLo();
+      }
       if (!ds_tam.length) return false;
+      const ten_he = (self.tt && self.tt.he_nhom && self.tt.he_nhom.ten) || '';
       ds_tam.forEach((c) => {
         if (!c.ky_hieu) c.ky_hieu = self.kyHieuTuDong(c.loai);
-        self.ds.push({ id: self._idMoi(), cau_hinh: c, trang_thai: 'cho' });
+        const gia = M.uocTinhBo ? M.uocTinhBo(c, self.cd, ten_he) : null;
+        self.ds.push({ id: self._idMoi(), cau_hinh: c, trang_thai: 'cho', gia: gia });
       });
       self._them_lo = null;
       self.luuDs(); self.demDs(); self.veNut(); self.veDs();
       return true;
     };
-    this._them_lo = h('div', { class: 'tb hoi' }, [
-      h('div', { style: 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:5px' }, [
-        h('b', { text: 'Nhập nhanh 1 loạt cửa:' }),
-        h('span', { class: 'nho2', text: 'Mẫu mặc định:' }),
-        chon_mau,
+
+    const thanh_nhom = h('div', { style: 'display:flex;align-items:center;gap:4px;flex-wrap:wrap' }, [
+      { ma: 'tat_ca', ten: 'Tất cả (' + ds_mau_all.length + ')' },
+      { ma: 'cua_di', ten: '🚪 Cửa đi' },
+      { ma: 'cua_so', ten: '🪟 Cửa sổ' },
+      { ma: 'vach', ten: '▣ Vách kính' },
+    ].map((nh) => h('button', {
+      type: 'button',
+      class: 'nut-loc-ds' + (loc_nhom === nh.ma ? ' chon' : ''),
+      text: nh.ten,
+      onclick: (ev) => {
+        loc_nhom = nh.ma;
+        Array.from(ev.currentTarget.parentNode.querySelectorAll('.nut-loc-ds')).forEach((b) => b.classList.toggle('chon', b === ev.currentTarget));
+        veLuoiMau();
+      },
+    })));
+
+    this._them_lo = h('div', { class: 'tb hoi', style: 'padding:8px 10px' }, [
+      h('div', { style: 'display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:4px' }, [
+        h('b', { style: 'color:#0a2540;font-size:12.5px', text: '📐 Nhập nhanh 1 loạt cửa (Chọn mẫu bằng hình ảnh & Bấm thêm siêu tốc):' }),
+        h('div', { style: 'display:flex;align-items:center;gap:6px;flex-wrap:wrap' }, [
+          thanh_nhom,
+          chon_mau,
+        ]),
       ]),
-      ta,
+      luoi_mau,
+      h('div', { class: 'thanh-nhap-1bo' }, [
+        hinh_1bo,
+        h('div', { class: 'cum-o-1bo' }, [
+          h('div', { class: 'hang-o-1bo' }, [
+            h('label', { class: 'o-nho-1bo' }, ['Ký hiệu', inp_kh]),
+            h('label', { class: 'o-nho-1bo' }, ['Rộng', inp_r]),
+            h('span', { style: 'font-weight:700;color:#64748b', text: '×' }),
+            h('label', { class: 'o-nho-1bo' }, ['Cao', inp_c]),
+            h('label', { class: 'o-nho-1bo', title: 'Chiều cao ô thoáng trên (mm)' }, ['+Ô trên', inp_tren]),
+            h('label', { class: 'o-nho-1bo' }, ['× SL', inp_sl]),
+            h('label', { class: 'o-nho-1bo' }, ['Vị trí', inp_vt]),
+            h('button', { type: 'button', class: 'nut nho chinh', style: 'background:#0052cc;border-color:#0052cc', title: 'Chèn bộ cửa này vào danh sách loạt bên dưới (hoặc nhấn phím Enter)', text: '➕ Chèn vào loạt (Enter)', onclick: chen1BoVaoLo }),
+          ]),
+          h('div', { class: 'hang-o-1bo', style: 'justify-content:space-between' }, [
+            h('div', { style: 'display:flex;align-items:center;gap:3px;flex-wrap:wrap' }, [
+              h('span', { class: 'nho2', text: 'Vị trí nhanh:' }),
+              ...['Tầng 1 - Mặt tiền', 'Phòng khách', 'Phòng ngủ', 'Ban công', 'Bếp', 'WC', 'Tầng 2', 'Tầng 3'].map((vt) => h('button', {
+                type: 'button',
+                class: 'chip-vt',
+                text: vt,
+                onclick: () => { inp_vt.value = vt; inp_r.focus(); },
+              })),
+            ]),
+            lb_1bo,
+          ]),
+        ]),
+      ]),
       tbao,
       xem_truoc,
-      h('div', { class: 'nuts' }, [
+      h('details', { style: 'margin-top:4px;font-size:11.5px;color:#475569' }, [
+        h('summary', { style: 'cursor:pointer;font-weight:600;color:#0f4c81', text: '⌨️ Hoặc gõ / dán nhanh bằng chữ (900x2200, D2QT 1600x2700+500 Phòng khách...)' }),
+        ta,
+      ]),
+      h('div', { class: 'nuts', style: 'margin-top:6px' }, [
         h('button', { class: 'nut nho chinh', text: '⚡ Thêm & Vẽ lưu ngay cả loạt', onclick: () => { if (them_vao()) self.chayLoNgay(); } }),
-        h('button', { class: 'nut nho', text: 'Thêm vào danh sách', onclick: () => { them_vao(); } }),
+        h('button', { class: 'nut nho chinh', style: 'background:#0284c7;border-color:#0284c7', text: '📥 Thêm vào Danh sách & Tính giá ngay', onclick: () => { them_vao(); } }),
         h('button', { class: 'nut nho', text: 'Đóng', onclick: () => { self._them_lo = null; self.veDs(); } }),
       ]),
     ]);
@@ -8358,44 +8606,138 @@ tr.dang td{background:#eef3f9}
     const tt = { don: don, cong_trinh: this.cd.bao_gia_cong_trinh || '', khach: this.cd.bao_gia_khach || '', cai_dat: this.cd };
     return this.moTrang(M.htmlSoBaoHanh(bo, tt), 'so-bao-hanh-dien-tu-CTG.html');
   };
-  /** Hộp chọn 1-Click Thư viện Combo Cửa Mẫu theo Công trình (chuẩn số Đỏ Lỗ Ban 52.2cm) */
+  /** Hộp chọn 1-Click Thư viện Combo Cửa Mẫu theo Công trình (v0.5.5: Hiển thị hình vẽ CAD trực quan từng bộ cửa + Tick chọn & sửa nhanh Rộng×Cao×SL ngay trên thẻ hình) */
   U.veHopCombo = function (ban) {
     if (!this._mo_combo || !M.COMBO_CONG_TRINH) return null;
     const self = this;
+    const ds_mau_all = this.dsMau();
+    const ten_he = (this.tt && this.tt.he_nhom && this.tt.he_nhom.ten) || '';
     const the = M.COMBO_CONG_TRINH.map((cb) => {
-      const ds_cua = cb.bo || cb.cua || [];
-      const tong_bo = ds_cua.reduce((s, b) => s + (b.so_luong || 1), 0);
-      const tong_m2 = Math.round(ds_cua.reduce((s, b) => s + (b.rong * b.cao * (b.so_luong || 1)) / 1e6, 0) * 100) / 100;
+      const ds_cfg = M.taoComboCongTrinh(cb.ma, self.cd).map((c) => {
+        c._chon = true;
+        c.mau_nhom = (self.f && self.f.mau_nhom) || 'xam_da';
+        return c;
+      });
+      const luoi_cua = h('div', { class: 'luoi-the-combo' });
+      const tom_tat_cb = h('div', { class: 'nho2', style: 'color:#166534;font-weight:600' });
+      const nut_tao = h('button', { type: 'button', class: 'nut nho chinh', disabled: ban, text: '⚡ Tạo đơn mẫu này' });
+
+      const capNhatTongCb = () => {
+        const ds_chon = ds_cfg.filter((x) => x._chon !== false);
+        const tong_bo = ds_chon.reduce((s, b) => s + (b.so_luong || 1), 0);
+        const tong_m2 = Math.round(ds_chon.reduce((s, b) => s + (b.rong * b.cao * (b.so_luong || 1)) / 1e6, 0) * 100) / 100;
+        const tong_tien = ds_chon.reduce((s, b) => s + ((M.uocTinhBo ? M.uocTinhBo(b, self.cd, ten_he).tong : 0) || 0), 0);
+        tom_tat_cb.innerHTML = esc(cb.mo_ta) + ' — Đang chọn <b>' + ds_chon.length + ' hạng mục</b> (<b>' + tong_bo + ' bộ</b> · <b>~' + String(tong_m2).replace('.', ',') + ' m²</b> · dự toán <b style="color:#0052cc">~' + M.tien(tong_tien) + ' đ</b>):';
+        nut_tao.textContent = '⚡ Tạo đơn mẫu này (' + tong_bo + ' bộ · ~' + M.tien(tong_tien) + ' đ)';
+        nut_tao.disabled = ban || !ds_chon.length;
+      };
+
+      const veLuoiCuaCb = () => {
+        luoi_cua.textContent = '';
+        ds_cfg.forEach((c, idx) => {
+          let svg = '';
+          try { const kd = self.keHoach(c); if (kd && !kd.loi.length) svg = M.veSvg(kd, { rong: 118, cao_max: 58, co_kt: false }); } catch (e) { svg = ''; }
+          const hinh_box = h('div', { class: 'hinh-cb', title: M.moTa(c) + ' — Bấm đổi mẫu hoặc sửa kích thước bên dưới', html: svg });
+          const ut0 = M.uocTinhBo ? M.uocTinhBo(c, self.cd, ten_he) : null;
+          const tt_lb0 = M.thongThuyBo ? M.thongThuyBo(c) : null;
+          const gia_lb_box = h('div', { class: 'nho2', style: 'display:flex;justify-content:space-between;align-items:center;font-size:10px' }, [
+            h('span', { style: 'color:' + (tt_lb0 && tt_lb0.ca_hai_tot ? '#dc2626' : '#475569') + ';font-weight:700', text: tt_lb0 && tt_lb0.ca_hai_tot ? '★ Lỗ Ban Đỏ' : 'Lỗ Ban TT' }),
+            h('b', { style: 'color:#0052cc', text: ut0 ? '~' + M.tien(ut0.tong) + 'đ' : '' }),
+          ]);
+
+          const capNhatTheCb = () => {
+            try { const kd2 = self.keHoach(c); hinh_box.innerHTML = (kd2 && !kd2.loi.length) ? M.veSvg(kd2, { rong: 118, cao_max: 58, co_kt: false }) : ''; } catch (e) {}
+            const ut2 = M.uocTinhBo ? M.uocTinhBo(c, self.cd, ten_he) : null;
+            const tt_lb2 = M.thongThuyBo ? M.thongThuyBo(c) : null;
+            gia_lb_box.textContent = '';
+            gia_lb_box.appendChild(h('span', { style: 'color:' + (tt_lb2 && tt_lb2.ca_hai_tot ? '#dc2626' : '#475569') + ';font-weight:700', text: tt_lb2 && tt_lb2.ca_hai_tot ? '★ Lỗ Ban Đỏ' : 'Lỗ Ban TT' }));
+            gia_lb_box.appendChild(h('b', { style: 'color:#0052cc', text: ut2 ? '~' + M.tien(ut2.tong) + 'đ' : '' }));
+            capNhatTongCb();
+          };
+
+          const the_el = h('div', { class: 'the-cua-combo' + (c._chon === false ? ' bo-chon' : '') });
+          const chk = h('input', { type: 'checkbox', checked: c._chon !== false, title: 'Tick chọn hoặc bỏ chọn bộ cửa này khỏi Combo', onchange: () => {
+            c._chon = chk.checked;
+            the_el.classList.toggle('bo-chon', !c._chon);
+            capNhatTongCb();
+          } });
+          const sel_m = h('select', { style: 'height:20px;font-size:10.5px;font-weight:700;padding:0 2px;width:62px', title: 'Đổi mẫu cửa', onchange: (ev) => {
+            const m_moi = M.timMau(ev.target.value, self.cd.mau_rieng);
+            if (m_moi) {
+              const chon_cu = c._chon;
+              const c_moi = M.apMau(c, m_moi, self.cd, true);
+              Object.assign(c, c_moi, { _chon: chon_cu });
+              capNhatTheCb();
+            }
+          } }, ds_mau_all.map((m) => h('option', { value: m.ma, selected: m.ma === c.ma_mau, text: m.ma })));
+
+          const o_r = h('input', { type: 'text', inputmode: 'numeric', style: 'width:46px!important', value: String(c.rong), title: 'Rộng (mm)', oninput: () => { const v = Math.round(M.so(o_r.value) || 0); if (v >= 200) { c.rong = v; capNhatTheCb(); } } });
+          const o_c = h('input', { type: 'text', inputmode: 'numeric', style: 'width:46px!important', value: String(c.cao), title: 'Cao (mm)', oninput: () => { const v = Math.round(M.so(o_c.value) || 0); if (v >= 200) { c.cao = v; capNhatTheCb(); } } });
+          const o_sl = h('input', { type: 'text', inputmode: 'numeric', style: 'width:28px!important', value: String(c.so_luong || 1), title: 'Số lượng bộ', oninput: () => { const v = Math.max(1, Math.round(M.so(o_sl.value) || 1)); c.so_luong = v; capNhatTheCb(); } });
+          const o_vt = h('input', { type: 'text', style: 'height:19px!important;font-size:10px!important;padding:0 4px!important;width:100%!important;border:1px dashed #cbd5e1!important;color:#334155', value: c.vi_tri || '', title: 'Vị trí lắp đặt', oninput: () => { c.vi_tri = o_vt.value.trim(); } });
+
+          the_el.appendChild(h('div', { style: 'display:flex;align-items:center;justify-content:space-between;gap:3px' }, [
+            h('label', { style: 'display:inline-flex;align-items:center;gap:3px;font-weight:800;color:#0a2540;cursor:pointer' }, [chk, h('span', { text: c.ky_hieu || ('#' + (idx + 1)) })]),
+            sel_m,
+          ]));
+          the_el.appendChild(hinh_box);
+          the_el.appendChild(o_vt);
+          the_el.appendChild(h('div', { class: 'hang-kt-lo' }, [o_r, h('span', { text: '×' }), o_c, h('span', { text: '×' }), o_sl]));
+          the_el.appendChild(gia_lb_box);
+          luoi_cua.appendChild(the_el);
+        });
+      };
+
       const napCombo = (gop) => {
-        const ds_moi = M.taoComboCongTrinh(cb.ma, self.cd);
+        const ds_moi = ds_cfg.filter((x) => x._chon !== false);
+        if (!ds_moi.length) return;
         if (!gop) self.ds = [];
-        const ten_he = (self.tt && self.tt.he_nhom && self.tt.he_nhom.ten) || '';
+        let tong_bo = 0, tong_m2 = 0;
         ds_moi.forEach((c) => {
-          const gia = M.uocTinhBo ? M.uocTinhBo(c, self.cd, ten_he) : null;
-          self.ds.push({ id: self._idMoi(), cau_hinh: c, trang_thai: 'cho', gia: gia });
+          const ban_sao = JSON.parse(JSON.stringify(c));
+          delete ban_sao._chon;
+          tong_bo += ban_sao.so_luong || 1;
+          tong_m2 += (ban_sao.rong * ban_sao.cao * (ban_sao.so_luong || 1)) / 1e6;
+          const gia = M.uocTinhBo ? M.uocTinhBo(ban_sao, self.cd, ten_he) : null;
+          self.ds.push({ id: self._idMoi(), cau_hinh: ban_sao, trang_thai: 'cho', gia: gia });
         });
         if (!self.cd.bao_gia_cong_trinh) self.cd.bao_gia_cong_trinh = cb.ten.replace(/^[^\w\u00C0-\u1EF9]+/, '');
         ghi(KHO.cd, self.cd);
         self._mo_combo = false;
-        self.kq_lo = { loai: 'tot', html: 'Đã nạp <b>' + esc(cb.ten) + '</b> (' + ds_moi.length + ' hạng mục · ' + tong_bo + ' bộ cửa · ' + String(tong_m2).replace('.', ',') + ' m²) chuẩn số Đỏ Lỗ Ban và tự tính giá nhanh!' };
+        self.kq_lo = { loai: 'tot', html: 'Đã nạp <b>' + esc(cb.ten) + '</b> (' + ds_moi.length + ' hạng mục · ' + tong_bo + ' bộ cửa · ' + String(Math.round(tong_m2 * 100) / 100).replace('.', ',') + ' m²) chuẩn số Đỏ Lỗ Ban và tự tính giá nhanh!' };
         self.luuDs(); self.demDs(); self.veNut(); self.veDs();
       };
-      return h('div', { style: 'border:1px solid #bbf7d0;border-radius:6px;padding:7px 9px;background:#fff;display:flex;flex-direction:column;gap:4px' }, [
-        h('div', { style: 'font-weight:800;font-size:12.5px;color:#0a2540', text: cb.ten }),
-        h('div', { class: 'nho2', text: cb.mo_ta + ' — ' + ds_cua.length + ' hạng mục (' + tong_bo + ' bộ · ~' + String(tong_m2).replace('.', ',') + ' m²)' }),
-        h('div', { class: 'nho2', style: 'color:#166534', text: ds_cua.map((b) => b.ky_hieu + ' (' + b.rong + '×' + b.cao + '×' + b.so_luong + ')').join(' · ') }),
-        h('div', { style: 'display:flex;gap:5px;margin-top:3px' }, [
-          h('button', { type: 'button', class: 'nut nho chinh', disabled: ban, text: '⚡ Tạo đơn mẫu này (' + tong_bo + ' bộ)', onclick: () => napCombo(false) }),
+
+      nut_tao.addEventListener('click', () => napCombo(false));
+      veLuoiCuaCb();
+      capNhatTongCb();
+
+      return h('div', { style: 'border:1px solid #86efac;border-radius:7px;padding:8px 10px;background:#fff;display:flex;flex-direction:column;gap:5px' }, [
+        h('div', { style: 'display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap' }, [
+          h('div', { style: 'font-weight:800;font-size:13px;color:#0a2540', text: cb.ten }),
+          h('button', { type: 'button', class: 'nut nho', title: 'Thêm 1 hạng mục cửa nữa vào gói Combo này trước khi tạo đơn', text: '➕ Thêm 1 cửa vào gói này', onclick: () => {
+            const m_them = M.timMau('S2Q', self.cd.mau_rieng) || ds_mau_all[0];
+            const c_them = M.apMau({ ky_hieu: 'S' + (ds_cfg.length + 1), rong: 1460, cao: 1460, so_luong: 1, vi_tri: 'Cửa bổ sung', mau_nhom: (self.f && self.f.mau_nhom) || 'xam_da' }, m_them, self.cd, true);
+            c_them._chon = true;
+            ds_cfg.push(c_them);
+            veLuoiCuaCb();
+            capNhatTongCb();
+          } }),
+        ]),
+        tom_tat_cb,
+        luoi_cua,
+        h('div', { style: 'display:flex;gap:6px;flex-wrap:wrap;margin-top:2px' }, [
+          nut_tao,
           self.ds.length ? h('button', { type: 'button', class: 'nut nho', disabled: ban, text: '+ Gộp thêm vào đơn đang mở', onclick: () => napCombo(true) }) : null,
         ]),
       ]);
     });
     return h('div', { class: 'hop-tudon', style: 'border-color:#86efac;background:#f0fdf4' }, [
       h('div', { style: 'display:flex;align-items:center;justify-content:space-between;margin-bottom:6px' }, [
-        h('b', { style: 'color:#166534', text: '🏠 Thư viện Combo Cửa Mẫu Theo Công Trình (Chuẩn Thông Thủy Lỗ Ban Số Đỏ)' }),
+        h('b', { style: 'color:#166534;font-size:12.5px', text: '🏠 Thư viện Combo Cửa Mẫu Theo Công Trình (Có Hình Vẽ CAD · Sửa Nhanh Rộng×Cao×SL Tại Chỗ)' }),
         h('button', { type: 'button', class: 'nut nho', text: 'Đóng', onclick: () => { self._mo_combo = false; self.veDs(); } }),
       ]),
-      h('div', { style: 'display:grid;grid-template-columns:1fr;gap:6px' }, the),
+      h('div', { style: 'display:grid;grid-template-columns:1fr;gap:8px' }, the),
     ]);
   };
   /** Gửi đơn cắt lên máy chủ xưởng (sxnhom…). Ảnh không gửi; máy chủ tự tạo file Excel từ số bóc tách. */
