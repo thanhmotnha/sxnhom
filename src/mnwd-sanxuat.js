@@ -1747,5 +1747,291 @@
       '</script></body></html>';
   };
 
+  /**
+   * Phòng Trưng Bày Phối Cảnh 3D Đóng/Mở Cánh & Ướm Thử Cửa Lên Ảnh Chụp Nhà Thật (v0.5.4).
+   * - Cho phép bấm mở thử từng cánh cửa với hiệu ứng 3D Perspective (Mở quay / Mở lùa / Mở hất).
+   * - Cho phép tải ảnh chụp mặt tiền nhà đang xây lên để kéo-thả ướm thử cửa, đổi 6 màu nhôm và xuất ảnh PNG gửi Zalo.
+   */
+  M.htmlPhoiCanh3D = function (bo, tt) {
+    tt = tt || {};
+    const cd = tt.cai_dat || M.CAI_DAT || {};
+    const bg = Object.assign({}, cd.bao_gia || {});
+    if (!bg.dien_thoai || /09xx|\[điền/i.test(bg.dien_thoai)) bg.dien_thoai = '0944.886.989';
+    const e = (s) => String(s === undefined || s === null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const ds_bo = (bo || []).map((b, idx) => {
+      const f = M.chuanHoa ? M.chuanHoa(Object.assign({}, b.cau_hinh || b, { rong: b.rong || (b.cau_hinh && b.cau_hinh.rong) || 1600, cao: b.cao || (b.cau_hinh && b.cau_hinh.cao) || 2200 }), cd) : (b.cau_hinh || b);
+      const kh = (M.tinh && f.rong >= 200 && f.cao >= 200) ? M.tinh(f, { khung: 55, do: 38 }, { chia_deu: 'tim' }) : { rong: f.rong || 1600, cao: f.cao || 2200, o: [], do: [], khung: '4_canh' };
+      const svg = M.veSvg ? M.veSvg(kh, { rong: 420, cao_max: 420, co_kt: false }) : '';
+      return {
+        idx: idx,
+        ky_hieu: b.ky_hieu || f.ky_hieu || ('C' + (idx + 1)),
+        vi_tri: b.vi_tri || f.vi_tri || '',
+        mo_ta: b.mo_ta || (M.moTa ? M.moTa(f) : ''),
+        rong: kh.rong || 1600,
+        cao: kh.cao || 2200,
+        loai: f.loai || 'cua_di',
+        kieu: (f.chinh && f.chinh.kieu) || 'quay2',
+        tren_cao: (f.tren && f.tren.cao) || 0,
+        mau_nhom: f.mau_nhom || 'xam_da',
+        kh: kh,
+        svg: svg,
+      };
+    });
+    const bang_mau = M.BANG_MAU_NHOM || [
+      { ma: 'xam_da', ten: 'Xám đá (Ghi sần)', khung: '#37475a', do_: '#43566d', canh: '#647d98', net: '#162230', kinh: '#dcf2fb' },
+    ];
+    return '<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>Phối cảnh 3D & Ướm ảnh nhà thực tế — ' + e(tt.khach || bg.cong_ty || 'CTG WINDOWS & DOOR') + '</title><style>' +
+      '*{box-sizing:border-box}body{margin:0;font:13px/1.45 "Segoe UI",system-ui,sans-serif;background:#0f172a;color:#f8fafc;display:flex;flex-direction:column;min-height:100vh}' +
+      '.thanh-tren{background:linear-gradient(135deg,#0a2540 0%,#17365d 100%);padding:10px 18px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;border-bottom:1px solid rgba(255,255,255,.15);box-shadow:0 4px 16px rgba(0,0,0,.35)}' +
+      '.thanh-tren b.tieu{font-size:15px;color:#38bdf8;letter-spacing:.3px}' +
+      '.thanh-tren select,.thanh-tren button,.thanh-tren label.nut-tai{height:32px;padding:0 12px;border-radius:6px;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.1);color:#fff;font:600 12.5px "Segoe UI",sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:6px}' +
+      '.thanh-tren select option{color:#0a2540;background:#fff}' +
+      '.thanh-tren button.chinh,.thanh-tren label.nut-tai.chinh{background:#0284c7;border-color:#38bdf8}' +
+      '.thanh-tren button.xanh{background:#16a34a;border-color:#22c55e}' +
+      '.khung-chinh{display:grid;grid-template-columns:320px 1fr;flex:1;min-height:0}' +
+      '.bang-trai{background:#1e293b;border-right:1px solid #334155;padding:14px;display:flex;flex-direction:column;gap:14px;overflow-y:auto}' +
+      '.nhom-dk{background:#0f172a;border:1px solid #334155;border-radius:8px;padding:10px 12px}' +
+      '.nhom-dk h4{margin:0 0 8px;font-size:11.5px;text-transform:uppercase;letter-spacing:.5px;color:#38bdf8}' +
+      '.luoi-mau{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}' +
+      '.o-mau{display:flex;align-items:center;gap:7px;padding:6px 8px;border-radius:6px;border:1.5px solid #334155;background:#1e293b;color:#e2e8f0;font-size:11.5px;cursor:pointer;text-align:left}' +
+      '.o-mau.chon{border-color:#38bdf8;background:#0c4a6e;font-weight:700}' +
+      '.cham-mau{width:18px;height:18px;border-radius:50%;border:2px solid rgba(255,255,255,.7);flex:none}' +
+      '.thanh-truot{display:flex;align-items:center;gap:8px;margin-top:6px}.thanh-truot input[type=range]{flex:1;accent-color:#38bdf8}' +
+      '.san-khau{position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;user-select:none;perspective:1200px}' +
+      '.san-khau.tuong-kem{background:radial-gradient(circle at 50% 35%,#fffbeb 0%,#f5f0e1 65%,#e2d9c5 100%)}' +
+      '.san-khau.tuong-vang{background:radial-gradient(circle at 50% 35%,#fef9c3 0%,#fde68a 70%,#f59e0b 140%)}' +
+      '.san-khau.tuong-xam{background:radial-gradient(circle at 50% 35%,#f1f5f9 0%,#cbd5e1 70%,#94a3b8 100%)}' +
+      '.san-khau.tuong-da{background:linear-gradient(135deg,#e2e8f0 0%,#f8fafc 45%,#cbd5e1 100%)}' +
+      '#nen-anh-nha{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:none;pointer-events:none}' +
+      '.san-nen{position:absolute;left:0;right:0;bottom:0;height:68px;background:linear-gradient(180deg,#cbd5e1 0%,#94a3b8 100%);border-top:3px solid #64748b}' +
+      '#khung-cua-3d{position:relative;z-index:5;cursor:grab;transform-style:preserve-3d;transition:transform .15s ease-out;filter:drop-shadow(0 18px 28px rgba(15,23,42,.42))}' +
+      '#khung-cua-3d:active{cursor:grabbing}' +
+      '.cua-3d-hop{position:relative;border:8px solid #37475a;background:rgba(220,242,251,.22);box-shadow:inset 0 0 0 2px #162230;transform-style:preserve-3d}' +
+      '.o-thoang-3d{border-bottom:6px solid #43566d;background:linear-gradient(135deg,rgba(224,244,254,.75),rgba(186,230,253,.45));position:relative;overflow:hidden}' +
+      '.than-cua-3d{display:flex;width:100%;height:100%;position:relative;transform-style:preserve-3d}' +
+      '.canh-3d{flex:1;height:100%;border:6px solid #647d98;background:linear-gradient(135deg,rgba(224,244,254,.72) 0%,rgba(186,230,253,.42) 50%,rgba(240,249,255,.8) 100%);position:relative;transform-style:preserve-3d;transition:transform .45s cubic-bezier(.22,1,.36,1);box-shadow:inset 0 0 0 1.5px #162230}' +
+      '.canh-3d::after{content:"";position:absolute;top:12%;left:18%;width:16%;height:65%;background:linear-gradient(180deg,rgba(255,255,255,.65),rgba(255,255,255,0));transform:skewX(-18deg);pointer-events:none}' +
+      '.tay-nam-3d{position:absolute;top:48%;width:6px;height:36px;background:#0f172a;border:1px solid #fff;border-radius:3px;transform:translateY(-50%)}' +
+      '.nhan-cua-3d{position:absolute;bottom:-36px;left:50%;transform:translateX(-50%);background:#0a2540;color:#fff;padding:4px 12px;border-radius:14px;font-size:12px;font-weight:700;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,.3)}' +
+      '</style></head><body>' +
+      '<div class="thanh-tren">' +
+        '<b class="tieu">🏠 PHỐI CẢNH 3D ĐÓNG/MỞ CÁNH &amp; ƯỚM THỬ LÊN ẢNH NHÀ THẬT — CTG WINDOWS &amp; DOOR</b>' +
+        '<span style="flex:1"></span>' +
+        '<label class="nut-tai chinh">📷 Tải ảnh chụp nhà thật<input type="file" id="up-anh-nha" accept="image/*" style="display:none"></label>' +
+        '<button id="nut-xoa-anh" style="display:none" onclick="xoaAnhNha()">✕ Bỏ ảnh nhà</button>' +
+        '<button class="xanh" onclick="moThuNhanh()">🚪 Đóng / Mở thử cánh 3D</button>' +
+        '<button onclick="window.print()">🖨 In Phối cảnh</button>' +
+      '</div>' +
+      '<div class="khung-chinh">' +
+        '<div class="bang-trai">' +
+          '<div class="nhom-dk"><h4>1. Chọn bộ cửa trong đơn (' + ds_bo.length + ' bộ)</h4>' +
+            '<select id="chon-cua-3d" style="width:100%;height:34px;border-radius:6px;padding:0 8px;font-weight:700" onchange="chonCua3D(this.value)">' +
+              ds_bo.map((b, i) => '<option value="' + i + '">' + e(b.ky_hieu) + ' — ' + b.rong + '×' + b.cao + 'mm (' + e(b.mo_ta) + ')</option>').join('') +
+            '</select>' +
+          '</div>' +
+          '<div class="nhom-dk"><h4>2. Chọn Màu Nhôm Thực Tế</h4>' +
+            '<div class="luoi-mau" id="luoi-mau-3d">' +
+              bang_mau.map((m, i) => '<button type="button" class="o-mau' + (i === 0 ? ' chon' : '') + '" data-ma="' + e(m.ma) + '" onclick="doiMau3D(\'' + e(m.ma) + '\')"><span class="cham-mau" style="background:' + e(m.khung) + '"></span><span>' + e(m.ten.split(' (')[0]) + '</span></button>').join('') +
+            '</div>' +
+          '</div>' +
+          '<div class="nhom-dk"><h4>3. Góc mở cánh 3D &amp; Góc nhìn</h4>' +
+            '<div>Góc mở cánh / độ trượt: <b id="lbl-goc-mo" style="color:#38bdf8">35°</b></div>' +
+            '<div class="thanh-truot"><input type="range" id="goc-mo-3d" min="0" max="75" value="35" oninput="capNhat3D()"></div>' +
+            '<div style="margin-top:8px">Phóng to / Thu nhỏ (khi ướm ảnh): <b id="lbl-co-3d">100%</b></div>' +
+            '<div class="thanh-truot"><input type="range" id="co-cua-3d" min="35" max="180" value="100" oninput="capNhat3D()"></div>' +
+            '<div style="margin-top:8px">Xoay phối cảnh mặt tiền: <b id="lbl-xoay-3d">0°</b></div>' +
+            '<div class="thanh-truot"><input type="range" id="xoay-cua-3d" min="-35" max="35" value="0" oninput="capNhat3D()"></div>' +
+          '</div>' +
+          '<div class="nhom-dk"><h4>4. Phông nền tường / Ảnh công trình</h4>' +
+            '<div class="luoi-mau">' +
+              '<button type="button" class="o-mau chon" onclick="doiTuong(\'tuong-kem\',this)">🏛 Trắng kem biệt thự</button>' +
+              '<button type="button" class="o-mau" onclick="doiTuong(\'tuong-vang\',this)">🌤 Vàng cổ điển</button>' +
+              '<button type="button" class="o-mau" onclick="doiTuong(\'tuong-xam\',this)">🏢 Xám hiện đại</button>' +
+              '<button type="button" class="o-mau" onclick="doiTuong(\'tuong-da\',this)">💎 Đá Marble</button>' +
+            '</div>' +
+            '<div style="margin-top:8px;font-size:11.5px;color:#94a3b8">💡 <b>Mẹo:</b> Anh có thể bấm <b>📷 Tải ảnh chụp nhà thật</b> hoặc bấm <b>Ctrl+V</b> dán thẳng ảnh chụp ô chờ công trình từ Zalo vào trang này rồi kéo bộ cửa đặt khớp vào ô tường!</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="san-khau tuong-kem" id="san-khau-3d">' +
+          '<img id="nen-anh-nha" alt="Ảnh nhà thực tế">' +
+          '<div class="san-nen" id="san-nen-3d"></div>' +
+          '<div id="khung-cua-3d" onclick="moThuNhanh()" title="Bấm vào cửa để Đóng/Mở cánh 3D, hoặc kéo giữ chuột để di chuyển vị trí cửa trên ảnh nhà"></div>' +
+        '</div>' +
+      '</div>' +
+      '<script>' +
+      'var DS_BO=' + JSON.stringify(ds_bo) + ';' +
+      'var BANG_MAU=' + JSON.stringify(bang_mau) + ';' +
+      'var idxHienTai=0,mauHienTai=BANG_MAU[0],dx=0,dy=0,dangKeo=false,x0=0,y0=0;' +
+      'function veKhung3D(){' +
+        'var b=DS_BO[idxHienTai]||DS_BO[0];if(!b)return;' +
+        'var el=document.getElementById("khung-cua-3d");' +
+        'var tl=Math.min(440/Math.max(600,b.rong),420/Math.max(600,b.cao));' +
+        'var w=Math.round(b.rong*tl),h=Math.round(b.cao*tl);' +
+        'var hTren=b.tren_cao>0?Math.round(b.tren_cao*tl):0;' +
+        'var hChinh=h-hTren;' +
+        'var soCanh=b.kieu==="quay4"||b.kieu==="xep"?4:(b.kieu==="quay2"||b.kieu==="lua"?2:1);' +
+        'var goc=Number(document.getElementById("goc-mo-3d").value)||0;' +
+        'var canhHtml="";' +
+        'for(var i=0;i<soCanh;i++){' +
+          'var trai=soCanh===1?true:(i<soCanh/2);' +
+          'var tf="",org=trai?"left center":"right center";' +
+          'if(b.kieu==="lua"){var dich=(i%2===0?1:-1)*Math.round((goc/75)*(w/soCanh)*0.55);tf="translateX("+dich+"px) translateZ("+(i%2===0?4:-4)+"px)";}' +
+          'else if(b.kieu==="hat"){org="top center";tf="rotateX("+goc+"deg)";}' +
+          'else if(b.kieu!=="fix"){var g=(trai?-1:1)*goc*(i===1||i===2?1.15:0.85);tf="rotateY("+g+"deg)";}' +
+          'var tnPos=trai?"right:8px":"left:8px";' +
+          'canhHtml+=\'<div class="canh-3d" style="border-color:\'+mauHienTai.canh+\';transform-origin:\'+org+\';transform:\'+tf+\'">\'+(b.kieu==="fix"?"":\'<span class="tay-nam-3d" style="\'+tnPos+\'"></span>\')+\'</div>\';' +
+        '}' +
+        'el.innerHTML=\'<div class="cua-3d-hop" style="width:\'+w+\'px;height:\'+h+\'px;border-color:\'+mauHienTai.khung+\'">\'+' +
+          '(hTren>0?\'<div class="o-thoang-3d" style="height:\'+hTren+\'px;border-color:\'+mauHienTai.do_+\'"></div>\':"")+' +
+          '\'<div class="than-cua-3d" style="height:\'+hChinh+\'px">\'+canhHtml+\'</div>\'+' +
+          '\'<div class="nhan-cua-3d">[\'+b.ky_hieu+\'] \'+b.rong+\' × \'+b.cao+\' mm · \'+mauHienTai.ten.split(" (")[0]+\'</div></div>\';' +
+        'capNhatTransform();' +
+      '}' +
+      'function capNhatTransform(){' +
+        'var co=(Number(document.getElementById("co-cua-3d").value)||100)/100;' +
+        'var xoay=Number(document.getElementById("xoay-cua-3d").value)||0;' +
+        'var goc=Number(document.getElementById("goc-mo-3d").value)||0;' +
+        'document.getElementById("lbl-goc-mo").textContent=goc+"°";' +
+        'document.getElementById("lbl-co-3d").textContent=Math.round(co*100)+"%";' +
+        'document.getElementById("lbl-xoay-3d").textContent=xoay+"°";' +
+        'var el=document.getElementById("khung-cua-3d");' +
+        'el.style.transform="translate("+dx+"px,"+dy+"px) scale("+co+") rotateY("+xoay+"deg)";' +
+      '}' +
+      'function capNhat3D(){veKhung3D();}' +
+      'function chonCua3D(v){idxHienTai=Number(v)||0;veKhung3D();}' +
+      'function doiMau3D(ma){' +
+        'for(var i=0;i<BANG_MAU.length;i++)if(BANG_MAU[i].ma===ma)mauHienTai=BANG_MAU[i];' +
+        'var ds=document.querySelectorAll("#luoi-mau-3d .o-mau");' +
+        'for(var j=0;j<ds.length;j++)ds[j].classList.toggle("chon",ds[j].getAttribute("data-ma")===ma);' +
+        'veKhung3D();' +
+      '}' +
+      'function moThuNhanh(){' +
+        'var inp=document.getElementById("goc-mo-3d");' +
+        'inp.value=Number(inp.value)>10?0:45;veKhung3D();' +
+      '}' +
+      'function doiTuong(cls,btn){' +
+        'var sk=document.getElementById("san-khau-3d");' +
+        'sk.className="san-khau "+cls;veKhung3D();' +
+      '}' +
+      'function napAnhNha(file){' +
+        'if(!file)return;var r=new FileReader();' +
+        'r.onload=function(ev){' +
+          'var img=document.getElementById("nen-anh-nha");img.src=ev.target.result;img.style.display="block";' +
+          'document.getElementById("san-nen-3d").style.display="none";' +
+          'document.getElementById("nut-xoa-anh").style.display="";' +
+        '};r.readAsDataURL(file);' +
+      '}' +
+      'function xoaAnhNha(){' +
+        'var img=document.getElementById("nen-anh-nha");img.src="";img.style.display="none";' +
+        'document.getElementById("san-nen-3d").style.display="";' +
+        'document.getElementById("nut-xoa-anh").style.display="none";dx=0;dy=0;capNhatTransform();' +
+      '}' +
+      'document.getElementById("up-anh-nha").addEventListener("change",function(ev){if(ev.target.files&&ev.target.files[0])napAnhNha(ev.target.files[0]);});' +
+      'window.addEventListener("paste",function(ev){var items=(ev.clipboardData||{}).items||[];for(var i=0;i<items.length;i++)if(items[i].type.indexOf("image")===0)napAnhNha(items[i].getAsFile());});' +
+      '(function(){' +
+        'var el=document.getElementById("khung-cua-3d");' +
+        'el.addEventListener("mousedown",function(ev){dangKeo=true;x0=ev.clientX-dx;y0=ev.clientY-dy;});' +
+        'window.addEventListener("mousemove",function(ev){if(!dangKeo)return;dx=ev.clientX-x0;dy=ev.clientY-y0;capNhatTransform();});' +
+        'window.addEventListener("mouseup",function(){dangKeo=false;});' +
+      '})();' +
+      'veKhung3D();' +
+      '</script></body></html>';
+  };
+
+  /**
+   * Xuất Sổ Bảo Hành Điện Tử & Chứng Nhận Chất Lượng Cửa Nhôm Kính Chính Hãng (in A4, v0.5.4).
+   * Tích hợp Mã QR kích hoạt & tra cứu bảo hành 24/7, bảng danh mục cửa lắp đặt và hướng dẫn bảo dưỡng.
+   */
+  M.htmlSoBaoHanh = function (bo, tt) {
+    tt = tt || {};
+    const cd = tt.cai_dat || M.CAI_DAT || {};
+    const bg = Object.assign({}, cd.bao_gia || {});
+    if (!bg.dien_thoai || /09xx|\[điền/i.test(bg.dien_thoai)) bg.dien_thoai = '0944.886.989';
+    if (!bg.dia_chi || /\[điền/i.test(bg.dia_chi)) bg.dia_chi = '105C Tô Hiệu, TP Sơn La';
+    const kt = cd.khung_ten || {};
+    const e = (s) => String(s === undefined || s === null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const ngay_kich_hoat = tt.ngay || new Date().toLocaleDateString('vi-VN');
+    const nam_hh = new Date().getFullYear() + 10;
+    const ma_bh = 'BH-CTG-' + new Date().toISOString().slice(2, 10).replace(/-/g, '') + '-' + Math.max(1, (bo || []).length);
+    const qr_data = 'BAO HANH CTG WINDOWS & DOOR | Ma: ' + ma_bh + ' | Khach: ' + (tt.khach || '') + ' | CT: ' + (tt.cong_trinh || '') + ' | Hotline: ' + bg.dien_thoai + ' | Web: Ctgdoors.vn';
+    const qr_src = 'https://api.qrserver.com/v1/create-qr-code/?size=160x160&margin=1&data=' + encodeURIComponent(qr_data);
+    let tong_bo = 0, tong_m2 = 0;
+    const hang = (bo || []).map((b, idx) => {
+      const sl = Math.max(1, Number(b.so_luong) || 1);
+      const r = Number(b.rong) || 0, c = Number(b.cao) || 0;
+      const dt = Math.round(((r * c * sl) / 1e6) * 100) / 100;
+      tong_bo += sl; tong_m2 += dt;
+      const pk_txt = b.phu_kien || (b.pk_bo && b.pk_bo.tom_tat_ngan) || 'Phụ kiện đồng bộ chính hãng';
+      return '<tr>' +
+        '<td class="c">' + (idx + 1) + '</td>' +
+        '<td class="c"><b contenteditable="true">' + e(b.ky_hieu || ('C' + (idx + 1))) + '</b></td>' +
+        '<td contenteditable="true"><b>' + e(b.mo_ta || '') + '</b>' + (b.vi_tri ? '<div style="font-size:10.5px;color:#475569">Vị trí: ' + e(b.vi_tri) + '</div>' : '') + '</td>' +
+        '<td class="c" contenteditable="true">' + r + ' × ' + c + '</td>' +
+        '<td class="c" contenteditable="true"><b>' + sl + '</b></td>' +
+        '<td contenteditable="true">' + e((M.lamDepTenHe ? M.lamDepTenHe(b.he_nhom) : b.he_nhom) || 'Nhôm Xingfa nhập khẩu') + ' · ' + e((M.lamDepTenKinh ? M.lamDepTenKinh(b.kinh) : b.kinh) || 'Kính an toàn') + '<div style="font-size:10.5px;color:#0f4c81">🔑 ' + e(pk_txt) + '</div></td>' +
+        '<td class="c"><b style="color:#15803d">10 năm sơn<br>36T phụ kiện</b></td>' +
+      '</tr>';
+    }).join('');
+    return '<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>Sổ Bảo Hành Điện Tử — ' + e(tt.khach || bg.cong_ty) + '</title><style>' +
+      '@page{size:A4 portrait;margin:10mm 12mm}' +
+      '*{box-sizing:border-box;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}' +
+      'body{font:12.5px/1.48 "Segoe UI",Arial,sans-serif;color:#0f172a;margin:0;padding:52px 12px 24px;background:#cbd5e1}' +
+      '.in{position:fixed;top:0;left:0;right:0;z-index:99;background:#0a2540;color:#fff;padding:7px 14px;display:flex;align-items:center;gap:8px;box-shadow:0 2px 10px rgba(0,0,0,.22)}' +
+      '.in b{color:#fde047;font-size:13px}.in .gian{flex:1}' +
+      '.in button{height:28px;padding:0 12px;border:1px solid rgba(255,255,255,.3);border-radius:5px;background:#16a34a;border-color:#16a34a;color:#fff;font:600 11.5px "Segoe UI",sans-serif;cursor:pointer}' +
+      '.trang{max-width:190mm;margin:0 auto;background:#fff;padding:10mm 12mm;border:3px double #0a2540;border-radius:6px;box-shadow:0 6px 24px rgba(10,37,64,.16)}' +
+      '.dau{display:flex;justify-content:space-between;align-items:center;border-bottom:2.5px solid #0a2540;padding-bottom:10px;margin-bottom:10px}' +
+      '.dau-trai{display:flex;align-items:center;gap:12px}.dau-trai img{height:48px;width:auto}' +
+      '.huy-hieu{background:linear-gradient(135deg,#0a2540,#0052cc);color:#fff;padding:6px 12px;border-radius:6px;text-align:right;border:1px solid #fde047}' +
+      '.huy-hieu b{color:#fde047;font-size:13px;display:block}' +
+      'h1{text-align:center;font-size:18px;color:#0a2540;margin:8px 0 2px;letter-spacing:.4px}' +
+      '.phu-de{text-align:center;font-size:11.5px;color:#0052cc;font-weight:700;margin-bottom:10px}' +
+      '.khung-tt{display:grid;grid-template-columns:1fr 124px;gap:12px;background:#f8fafc;border:1.5px solid #93c5fd;border-radius:8px;padding:10px 14px;margin-bottom:12px;align-items:center}' +
+      '.khung-qr{text-align:center;background:#fff;border:1px solid #cbd5e1;border-radius:6px;padding:6px}.khung-qr img{width:96px;height:96px;display:block;margin:0 auto}' +
+      'table{border-collapse:collapse;width:100%;margin-bottom:12px;font-size:11.5px}th{background:#0a2540!important;color:#fff!important;padding:6px 5px;border:1px solid #0a2540}td{border:1px solid #94a3b8;padding:5px 6px;vertical-align:middle}td.c{text-align:center}' +
+      '.cam-ket{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}' +
+      '.hop-ck{background:#f0f9ff;border:1px solid #bae6fd;border-radius:6px;padding:8px 10px;font-size:11.5px}' +
+      '.hop-ck b{color:#0a2540;display:block;margin-bottom:3px}' +
+      '.ky{display:grid;grid-template-columns:1fr 1fr;text-align:center;font-weight:700;padding-bottom:56px;margin-top:14px}' +
+      '@media print{.in{display:none!important}html,body{margin:0!important;padding:0!important;background:#fff!important}.trang{max-width:none!important;box-shadow:none!important}}' +
+      '</style></head><body>' +
+      '<div class="in">' +
+        '<b>🛡 SỔ BẢO HÀNH ĐIỆN TỬ &amp; CHỨNG NHẬN CHẤT LƯỢNG — ' + e(bg.cong_ty || 'CTG WINDOWS & DOOR') + '</b>' +
+        '<span class="gian"></span>' +
+        '<button onclick="window.print()">🖨 In Sổ Bảo Hành / Lưu PDF gửi khách</button>' +
+      '</div>' +
+      '<div class="trang">' +
+        '<div class="dau">' +
+          '<div class="dau-trai"><img src="' + (kt.logo || M.LOGO_CTG_DATA || '') + '" alt="CTG"><div><b style="font-size:15px;color:#0a2540">' + e(bg.cong_ty || 'CTG WINDOWS & DOOR') + '</b><div style="font-size:10.5px;color:#0052cc;font-weight:800">KIẾN TẠO KHÔNG GIAN · VỮNG BỀN CÙNG THỜI GIAN</div><div style="font-size:10.5px;color:#475569">Đ/c: ' + e(bg.dia_chi) + ' · Hotline BH 24/7: <b>' + e(bg.dien_thoai) + '</b></div></div></div>' +
+          '<div class="huy-hieu"><b>★ BẢO HÀNH CHÍNH HÃNG 10 NĂM</b><small>Mã chứng nhận: <span contenteditable="true">' + e(ma_bh) + '</span></small></div>' +
+        '</div>' +
+        '<h1 contenteditable="true">GIẤY CHỨNG NHẬN &amp; SỔ BẢO HÀNH ĐIỆN TỬ CỬA NHÔM KÍNH</h1>' +
+        '<div class="phu-de">Sản phẩm sản xuất &amp; thi công theo tiêu chuẩn kỹ thuật của ' + e(bg.cong_ty || 'CTG WINDOWS & DOOR') + ' · Website: ' + e(kt.website || 'Ctgdoors.vn') + '</div>' +
+        '<div class="khung-tt">' +
+          '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px 14px">' +
+            '<div>👤 Chủ đầu tư / Khách hàng: <b contenteditable="true">' + e(tt.khach || cd.bao_gia_khach || 'Quý khách hàng') + '</b></div>' +
+            '<div>🏗 Công trình lắp đặt: <b contenteditable="true">' + e(tt.cong_trinh || cd.bao_gia_cong_trinh || '……………………………………') + '</b></div>' +
+            '<div>📅 Ngày kích hoạt bảo hành: <b contenteditable="true" style="color:#15803d">' + e(ngay_kich_hoat) + '</b></div>' +
+            '<div>⏳ Thời hạn bảo hành tới: <b contenteditable="true" style="color:#b91c1c">' + e(ngay_kich_hoat.replace(/\d{4}$/, String(nam_hh))) + ' (10 Năm)</b></div>' +
+            '<div>📦 Tổng khối lượng nghiệm thu: <b>' + tong_bo + ' bộ cửa (' + String(Math.round(tong_m2 * 100) / 100).replace('.', ',') + ' m²)</b></div>' +
+            '<div>📞 Tổng đài xử lý sự cố 24/7: <b style="color:#0052cc">' + e(bg.dien_thoai) + '</b></div>' +
+          '</div>' +
+          '<div class="khung-qr"><img src="' + qr_src + '" alt="QR Bảo Hành"><div style="font-size:9.5px;font-weight:700;color:#0a2540;margin-top:3px">QUÉT QR BẢO HÀNH</div></div>' +
+        '</div>' +
+        '<table>' +
+          '<thead><tr><th style="width:32px">STT</th><th style="width:56px">Ký hiệu</th><th>Hạng mục cửa &amp; Vị trí lắp đặt</th><th style="width:82px">Kích thước<br>(mm)</th><th style="width:38px">SL</th><th>Cấu hình Hệ nhôm · Kính · Phụ kiện đồng bộ</th><th style="width:88px">Chế độ<br>Bảo hành</th></tr></thead>' +
+          '<tbody>' + hang + '</tbody>' +
+        '</table>' +
+        '<div class="cam-ket">' +
+          '<div class="hop-ck" contenteditable="true"><b>🛡 1. CAM KẾT CHẾ ĐỘ BẢO HÀNH VÀNG CTG:</b>• <b>Bảo hành 05 – 10 năm</b> đối với bề mặt sơn tĩnh điện thanh nhôm Profile chính hãng (không bong tróc, phai màu).<br>• <b>Bảo hành 24 – 36 tháng</b> đổi mới 1-đổi-1 đối với hệ phụ kiện kim khí đồng bộ (Khoá, bản lề 4D, tay nắm, bánh xe).<br>• <b>Bảo hành chống thấm nước 05 năm</b> đối với đường keo Silicone trung tính và hệ gioăng kép EPDM.</div>' +
+          '<div class="hop-ck" contenteditable="true"><b>📘 2. HƯỚNG DẪN VẬN HÀNH &amp; BẢO DƯỠNG BỀN ĐẸP:</b>• Lau vệ sinh mặt kính và rãnh ray cửa lùa định kỳ 3–6 tháng/lần bằng khăn mềm và nước lau kính trung tính.<br>• Không treo vật nặng lên tay nắm cửa; đóng chốt âm cánh phụ trước khi khoá cánh chính.<br>• Khi cần căn chỉnh bản lề hoặc hỗ trợ kỹ thuật, Quý khách chỉ cần quét mã QR hoặc gọi Hotline <b>' + e(bg.dien_thoai) + '</b> (có mặt trong 24h).</div>' +
+        '</div>' +
+        '<div class="ky">' +
+          '<div>KHÁCH HÀNG XÁC NHẬN LƯU SỔ<br><small style="font-weight:400;color:#64748b">(Ký và ghi rõ họ tên)</small></div>' +
+          '<div>ĐẠI DIỆN ' + e(bg.cong_ty || 'CTG WINDOWS & DOOR') + '<br><small style="font-weight:400;color:#64748b">(Ký, đóng dấu chứng nhận bảo hành)</small></div>' +
+        '</div>' +
+      '</div></body></html>';
+  };
+
   if (typeof module !== 'undefined' && module.exports) module.exports = M;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

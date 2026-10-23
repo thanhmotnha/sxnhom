@@ -297,6 +297,10 @@ T('Phụ kiện Khoá · Bản lề · Chốt · Bánh xe và Giá vốn Nhôm c
   ok(cbNhaOng.length === 7 && cbNhaOng[0].ky_hieu === 'D1' && cbNhaOng.every((c) => c.rong > 0 && c.cao > 0), 'M.taoComboCongTrinh tạo trọn bộ 7 hạng mục cửa Nhà ống 3 tầng hợp lệ');
   const ktNang = M.kiemTraKyThuatBo(M.apMau({ rong: 1950, cao: 2450, kinh: 'KINH 6.38TS' }, M.timMau('D2Q'), {}, true));
   ok(ktNang.kg_canh > 40 && ktNang.can_4_ban_le && ktNang.goi_y_kinh.indexOf('8.38') >= 0 && ktNang.canh_bao.length >= 2, 'M.kiemTraKyThuatBo phát hiện cánh nặng cần 4 bản lề 4D và gợi ý nâng độ dày kính an toàn');
+  // 15. Bản vẽ SVG Màu nhôm thực tế, Bản lề 4D & Ánh kính đa tầng (v0.5.4)
+  const khGo = M.tinh(M.apMau({ rong: 1600, cao: 2400, mau_nhom: 'van_go' }, M.timMau('D2Q'), {}, true));
+  const svgGo = M.veSvg(khGo, { rong: 320, cao_max: 300 });
+  ok(khGo.mau_nhom === 'van_go' && svgGo.includes('#7c3619') && svgGo.includes('svg-banle'), 'M.veSvg tự áp màu Vân gỗ từ mau_nhom và vẽ chi tiết bản lề 4D trên mép cánh');
 });
 
 chay('lõi');

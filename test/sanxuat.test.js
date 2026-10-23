@@ -144,6 +144,10 @@ T('Tem nhãn & Phiếu bàn giao: tách đủ SL chiếc (1/2, 2/2), tính đún
   ok(temCad.includes('hinh-tem') && temCad.includes('qr-tem') && temCad.includes('TT:'), 'Tem nhãn v0.5.3 tích hợp hình vẽ CAD thu nhỏ, mã QR và thông thủy Lỗ Ban');
   const htmlVt = M.htmlBangVatTu([{ ky_hieu: 'D1', so_luong: 2, cau_hinh: M.apMau({ ky_hieu: 'D1', rong: 1600, cao: 2700, so_luong: 2 }, M.timMau('D2QT')), gia: { tong: 18500000, dien_tich: 8.64 } }], { khach: 'Anh Minh' });
   ok(htmlVt.includes('PHIẾU TỔNG HỢP VẬT TƯ SẢN XUẤT') && htmlVt.includes('thanh-cay') && htmlVt.includes('doan-cat'), 'M.htmlBangVatTu vẽ sơ đồ cắt thanh nhôm trực quan và phiếu soạn kho');
+  const html3D = M.htmlPhoiCanh3D([{ ky_hieu: 'D1', vi_tri: 'Mặt tiền Tầng 1', rong: 1600, cao: 2600, so_luong: 1, cau_hinh: M.apMau({ ky_hieu: 'D1', rong: 1600, cao: 2600, mau_nhom: 'nau_cafe' }, M.timMau('D2QT')) }], { khach: 'Anh Minh', cong_trinh: 'Biệt thự Sơn La' });
+  ok(html3D.includes('PHỐI CẢNH 3D ĐÓNG/MỞ CÁNH') && html3D.includes('capNhat3D') && html3D.includes('napAnhNha') && html3D.includes('rotateY'), 'M.htmlPhoiCanh3D tạo phòng trưng bày 3D đóng/mở cánh và ướm ảnh chụp nhà thật');
+  const htmlBh = M.htmlSoBaoHanh([{ ky_hieu: 'D1', vi_tri: 'Tầng 1', rong: 1600, cao: 2600, so_luong: 2, cau_hinh: M.apMau({ ky_hieu: 'D1', rong: 1600, cao: 2600 }, M.timMau('D2QT')) }], { khach: 'Anh Minh', cong_trinh: 'Biệt thự Sơn La' });
+  ok(htmlBh.includes('SỔ BẢO HÀNH ĐIỆN TỬ') && htmlBh.includes('10 NĂM') && htmlBh.includes('QUÉT QR BẢO HÀNH') && htmlBh.includes('BH-CTG-'), 'M.htmlSoBaoHanh xuất Sổ bảo hành điện tử & Chứng nhận chất lượng kèm mã QR');
 });
 
 chay('Sản xuất');

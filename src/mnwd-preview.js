@@ -33,7 +33,8 @@
     const ox = le_l + (RONG - le_l - le_r - w) / 2, oy = le_t;
     const CAO = Math.ceil(oy + h + le_d);
     const X = (x) => f(ox + x * s), Y = (y) => f(oy + y * s);
-    const mau_ = Object.assign({ khung: '#37475a', do_: '#43566d', kinh: '#dcf2fb', canh: '#647d98', net: '#162230', kt: '#0f3d75', loi: '#c0392b' }, tuy.mau || {});
+    const mau_nhom_chon = (kh.mau_nhom && Array.isArray(M.BANG_MAU_NHOM)) ? M.BANG_MAU_NHOM.find((m) => m.ma === kh.mau_nhom) : null;
+    const mau_ = Object.assign({ khung: '#37475a', do_: '#43566d', kinh: '#dcf2fb', canh: '#647d98', net: '#162230', kt: '#0f3d75', loi: '#c0392b' }, mau_nhom_chon || {}, tuy.mau || {});
     const kv = kh.bd && kh.bd.khung ? kh.bd.khung : 45; // bề mặt khung để vẽ
     const dv = kh.bd && kh.bd.do ? kh.bd.do : 38;
     const net = co_kt ? 1 : 0.7;
@@ -47,15 +48,33 @@
     const mau_mo = co_kt ? (kh.mo === 'trong' ? '#0f4c81' : '#b83227') : mau_.net;
     const line = (x1, y1, x2, y2, them) => '<line x1="' + X(x1) + '" y1="' + Y(y1) + '" x2="' + X(x2) + '" y2="' + Y(y2) + '" stroke="' + mau_.net + '" stroke-width="' + net + '"' + (them || '') + '/>';
     const lineMo = (x1, y1, x2, y2) => '<line x1="' + X(x1) + '" y1="' + Y(y1) + '" x2="' + X(x2) + '" y2="' + Y(y2) + '" stroke="' + mau_mo + '" stroke-width="' + (co_kt ? 1.15 : 0.75) + '"' + dut + '/>';
-    // vệt ánh sáng phản chiếu trên mặt kính
+    // vệt ánh sáng phản chiếu đa tầng trên mặt kính kiến trúc
     const bongKinh = (gx0, gy0, gx1, gy1) => {
       if (!co_kt) return '';
       const gw = (gx1 - gx0) * s, gh = (gy1 - gy0) * s;
       if (gw < 18 || gh < 18) return '';
-      const cx = ox + (gx0 + (gx1 - gx0) * 0.24) * s, cy = oy + (gy0 + (gy1 - gy0) * 0.22) * s;
-      const d = Math.min(gw, gh) * 0.22;
-      return '<line x1="' + f(cx) + '" y1="' + f(cy + d) + '" x2="' + f(cx + d * 0.85) + '" y2="' + f(cy) + '" stroke="#ffffff" stroke-width="1.6" stroke-opacity="0.85" stroke-linecap="round"/>' +
-        '<line x1="' + f(cx + 3.5) + '" y1="' + f(cy + d + 2) + '" x2="' + f(cx + d * 0.85 + 3.5) + '" y2="' + f(cy + 2) + '" stroke="#ffffff" stroke-width="0.9" stroke-opacity="0.7" stroke-linecap="round"/>';
+      const cx = ox + (gx0 + (gx1 - gx0) * 0.22) * s, cy = oy + (gy0 + (gy1 - gy0) * 0.18) * s;
+      const d = Math.min(gw, gh) * 0.25;
+      const c2x = ox + (gx0 + (gx1 - gx0) * 0.64) * s, c2y = oy + (gy0 + (gy1 - gy0) * 0.62) * s;
+      const d2 = Math.min(gw, gh) * 0.14;
+      return '<line x1="' + f(cx) + '" y1="' + f(cy + d) + '" x2="' + f(cx + d * 0.85) + '" y2="' + f(cy) + '" stroke="#ffffff" stroke-width="1.9" stroke-opacity="0.88" stroke-linecap="round"/>' +
+        '<line x1="' + f(cx + 3.8) + '" y1="' + f(cy + d + 2.2) + '" x2="' + f(cx + d * 0.85 + 3.8) + '" y2="' + f(cy + 2.2) + '" stroke="#ffffff" stroke-width="0.95" stroke-opacity="0.72" stroke-linecap="round"/>' +
+        (gw > 36 && gh > 36 ? '<line x1="' + f(c2x) + '" y1="' + f(c2y + d2) + '" x2="' + f(c2x + d2 * 0.85) + '" y2="' + f(c2y) + '" stroke="#ffffff" stroke-width="1.1" stroke-opacity="0.6" stroke-linecap="round"/>' : '');
+    };
+    // bản lề 4D trực quan trên cạnh cánh mở
+    const banLe = (x0, y0, x1, y1, huong) => {
+      if (!co_kt) return '';
+      const ch = y1 - y0, cw = x1 - x0;
+      if (huong === 'tren') {
+        if (cw * s < 20) return '';
+        const py = oy + y0 * s;
+        return '<rect class="svg-banle" x="' + f(ox + (x0 + cw * 0.22) * s - 2.5) + '" y="' + f(py - 1.2) + '" width="5" height="2.4" rx="0.6" fill="#1e293b" stroke="#ffffff" stroke-width="0.3"/>' +
+          '<rect class="svg-banle" x="' + f(ox + (x0 + cw * 0.78) * s - 2.5) + '" y="' + f(py - 1.2) + '" width="5" height="2.4" rx="0.6" fill="#1e293b" stroke="#ffffff" stroke-width="0.3"/>';
+      }
+      if (ch * s < 24) return '';
+      const px = ox + (huong === 'trai' ? x0 : x1) * s;
+      const ds_ty = ch > 1600 ? [0.14, 0.28, 0.84] : [0.18, 0.82];
+      return ds_ty.map((ty) => '<rect class="svg-banle" x="' + f(px - 1.3) + '" y="' + f(oy + (y0 + ch * ty) * s - 3.2) + '" width="2.6" height="6.4" rx="0.8" fill="#1e293b" stroke="#ffffff" stroke-width="0.3"/>').join('');
     };
     const tayNam = (xh, yh, kieu_tn) => {
       if (!co_kt) return '';
@@ -78,15 +97,15 @@
           line(x0, y1, x0 + c, y1 - c, ' stroke-opacity="0.55"') +
           line(x1, y1, x1 - c, y1 - c, ' stroke-opacity="0.55"')
         : '';
-      return '<rect class="svg-canh" x="' + X(x0) + '" y="' + Y(y0) + '" width="' + f((x1 - x0) * s) + '" height="' + f((y1 - y0) * s) + '" fill="' + mau_.canh + '" fill-opacity="0.44" stroke="' + mau_.net + '" stroke-width="' + net + '"/>' +
+      return '<rect class="svg-canh" x="' + X(x0) + '" y="' + Y(y0) + '" width="' + f((x1 - x0) * s) + '" height="' + f((y1 - y0) * s) + '" fill="' + mau_.canh + '" fill-opacity="0.52" stroke="' + mau_.net + '" stroke-width="' + net + '"/>' +
         '<rect class="svg-kinh" x="' + X(x0 + c) + '" y="' + Y(y0 + c) + '" width="' + f((x1 - x0 - 2 * c) * s) + '" height="' + f((y1 - y0 - 2 * c) * s) + '" fill="' + mau_.kinh + '" stroke="' + mau_.net + '" stroke-width="' + net * 0.68 + '"/>' +
         goc45 + bongKinh(x0 + c, y0 + c, x1 - c, y1 - c);
     };
     const quay = (x0, y0, x1, y1, huong) => {
       const ym = (y0 + y1) / 2, xm = (x0 + x1) / 2, c = Math.min(55, (x1 - x0) * 0.16, (y1 - y0) * 0.16);
-      if (huong === 'trai') return lineMo(x1, y0, x0, ym) + lineMo(x1, y1, x0, ym) + tayNam(x1 - c * 0.5, ym, 'trai');
-      if (huong === 'phai') return lineMo(x0, y0, x1, ym) + lineMo(x0, y1, x1, ym) + tayNam(x0 + c * 0.5, ym, 'phai');
-      return lineMo(x0, y1, xm, y0) + lineMo(x1, y1, xm, y0) + tayNam(xm, y1 - c * 0.5, 'ngang'); // 'tren' = hất
+      if (huong === 'trai') return lineMo(x1, y0, x0, ym) + lineMo(x1, y1, x0, ym) + banLe(x0, y0, x1, y1, 'trai') + tayNam(x1 - c * 0.5, ym, 'trai');
+      if (huong === 'phai') return lineMo(x0, y0, x1, ym) + lineMo(x0, y1, x1, ym) + banLe(x0, y0, x1, y1, 'phai') + tayNam(x0 + c * 0.5, ym, 'phai');
+      return lineMo(x0, y1, xm, y0) + lineMo(x1, y1, xm, y0) + banLe(x0, y0, x1, y1, 'tren') + tayNam(xm, y1 - c * 0.5, 'ngang'); // 'tren' = hất
     };
     const mui = (x0, y0, x1, y1, chieu) => { // mũi tên lùa
       const ym = (y0 + y1) / 2, a = x0 + (x1 - x0) * 0.28, b = x1 - (x1 - x0) * 0.28, d = Math.min((x1 - x0) * 0.12, (y1 - y0) * 0.08);
