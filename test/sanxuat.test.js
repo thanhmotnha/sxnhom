@@ -128,6 +128,16 @@ T('Tem nhãn & Phiếu bàn giao: tách đủ SL chiếc (1/2, 2/2), tính đún
   ok(M.xlsxBaoGia(dsBg, {}, { khach: 'Anh Minh' }).length > 500, 'xlsxBaoGia sinh mảng byte hợp lệ');
   const hd = M.htmlHopDong(dsBg, { cong_ty: 'CTG WINDOWS & DOOR' }, { khach: 'Anh Minh', cong_trinh: 'Biệt thự Mộc Châu', ty_le_coc: 40 });
   ok(hd.includes('HỢP ĐỒNG THI CÔNG') && hd.includes('Anh Minh') && hd.includes('Biệt thự Mộc Châu') && hd.includes('7.400.000 đ') && hd.includes('doiTyLeCocHd'), 'M.htmlHopDong sinh hợp đồng thi công & đặt cọc 40% chính xác');
+  const btNhanh = M.bocTachTuKeHoach({ ky_hieu: 'D1', so_luong: 2, cau_hinh: M.apMau({ ky_hieu: 'D1', rong: 1600, cao: 2700, so_luong: 2 }, M.timMau('D2QT')) });
+  ok(btNhanh.uoc_tinh && btNhanh.nhom.length >= 4 && btNhanh.kinh.length >= 2 && btNhanh.pk.length >= 2, 'M.bocTachTuKeHoach tự bóc tách Nhôm, Kính, Phụ kiện từ hình học cửa');
+  const tkKinh = M.tongHopDatKinh([{ ky_hieu: 'D1', so_luong: 2, kinh: 'Kính cường lực 8mm', cau_hinh: M.apMau({ ky_hieu: 'D1', rong: 1600, cao: 2700, so_luong: 2 }, M.timMau('D2QT')) }]);
+  ok(tkKinh.tong_tam >= 6 && tkKinh.tong_m2 > 4 && tkKinh.tin_zalo.includes('ĐƠN ĐẶT HÀNG GIA CÔNG KÍNH') && tkKinh.gop[0].ghi_chu_gc.includes('Cường lực'), 'M.tongHopDatKinh gộp tấm kính và tạo tin nhắn Zalo nhà máy');
+  const htmlDk = M.htmlPhieuDatKinh([{ ky_hieu: 'D1', so_luong: 2, cau_hinh: M.apMau({ ky_hieu: 'D1', rong: 1600, cao: 2700, so_luong: 2 }, M.timMau('D2QT')) }], { khach: 'Anh Minh', cong_trinh: 'Sơn La' });
+  ok(htmlDk.includes('PHIẾU ĐẶT HÀNG GIA CÔNG KÍNH NHÀ MÁY') && htmlDk.includes('copyZaloKinh') && M.xlsxDatKinh([{ ky_hieu: 'D1', so_luong: 1, cau_hinh: M.apMau({ ky_hieu: 'D1' }, M.timMau('D2Q')) }]).length > 500, 'M.htmlPhieuDatKinh & M.xlsxDatKinh hoạt động chuẩn');
+  const htmlKs = M.htmlPhieuKhaoSat([{ ky_hieu: 'D1', so_luong: 1, cau_hinh: M.apMau({ ky_hieu: 'D1', rong: 1600, cao: 2700 }, M.timMau('D2QT')) }], { khach: 'Anh Minh' });
+  ok(htmlKs.includes('BIÊN BẢN KHẢO SÁT') && htmlKs.includes('Rộng ô chờ') && htmlKs.includes('themDongKs'), 'M.htmlPhieuKhaoSat xuất biên bản khảo sát công trình kèm Lỗ Ban');
+  const htmlVt = M.htmlBangVatTu([{ ky_hieu: 'D1', so_luong: 2, cau_hinh: M.apMau({ ky_hieu: 'D1', rong: 1600, cao: 2700, so_luong: 2 }, M.timMau('D2QT')), gia: { tong: 18500000, dien_tich: 8.64 } }], { khach: 'Anh Minh' });
+  ok(htmlVt.includes('PHIẾU TỔNG HỢP VẬT TƯ SẢN XUẤT') && htmlVt.includes('thanh-cay') && htmlVt.includes('doan-cat'), 'M.htmlBangVatTu vẽ sơ đồ cắt thanh nhôm trực quan và phiếu soạn kho');
 });
 
 chay('Sản xuất');

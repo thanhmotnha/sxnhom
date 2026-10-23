@@ -2017,8 +2017,12 @@ tr.dang td{background:#eef3f9}
       h('button', { class: 'nut nho', disabled: ban || !co_sx, style: 'background:#0068ff;border-color:#0068ff;color:#fff', title: 'Copy ngay nội dung Báo giá kèm Link xem Online (có hình vẽ cửa) để dán thẳng vào Zalo gửi khách', text: '🌐 Link Báo giá Online / Copy Zalo', onclick: () => self.copyZaloNhanh() }),
       h('button', { class: 'nut nho chinh', disabled: ban || !co_sx, title: 'Mở trang Báo giá có hình vẽ từng bộ cửa (in A4, lưu PDF, xuất file Word/HTML hoặc copy gửi Zalo cho khách)', text: '📄 Báo giá gửi khách (có hình)', onclick: () => self.moBaoGia() }),
       h('button', { class: 'nut nho', disabled: ban || !co_sx, title: 'Xuất Hợp đồng Thi công & Đặt cọc Cửa Nhôm Kính (in A4 chuẩn pháp lý, chọn % đặt cọc, xuất Word/PDF)', text: '📝 Hợp đồng', onclick: () => self.moHopDong() }),
+      h('button', { class: 'nut nho', disabled: ban || !co_sx, title: 'Xuất Phiếu Khảo sát & Chốt Kích thước Ô chờ Thực tế tại công trình (kèm hình vẽ CAD & Thước Lỗ Ban 52.2cm)', text: '📏 Phiếu khảo sát', onclick: () => self.moPhieuKhaoSat() }),
       h('button', { class: 'nut nho', disabled: ban || !co_sx, title: 'Xuất Bảng báo giá ra file Excel (.xlsx) đầy đủ quy cách, phụ kiện, đơn giá & thành tiền', text: '📊 Báo giá Excel', onclick: () => self.xuatExcelBaoGia() }),
       h('button', { class: 'nut nho chinh', disabled: ban || !co_sx, title: 'Mở ngay Bản vẽ kỹ thuật theo Khung tên riêng của xưởng (A4 Ngang, 100% tiếng Việt, sửa trực tiếp chữ & logo trên trang)', text: '📐 Bản vẽ Khung tên', onclick: () => self.sanXuat('khung_ten') }),
+      h('button', { class: 'nut nho', disabled: ban || !co_sx, title: 'Xuất Phiếu Đặt Hàng Gia Công Kính Nhà Máy (A4 Gộp trùng kích thước + Copy đơn kính gửi Zalo nhà máy)', text: '🪟 Đặt kính', onclick: () => self.moPhieuDatKinh() }),
+      h('button', { class: 'nut nho', disabled: ban || !co_sx, title: 'Tải file Excel (.xlsx) Đơn đặt kính nhà máy (2 Sheet: Gộp trùng kích thước & Chi tiết theo cửa)', text: '📊 Excel Kính', onclick: () => self.xuatExcelDatKinh() }),
+      h('button', { class: 'nut nho', disabled: ban || !co_sx, title: 'Bảng Tổng hợp Vật tư Sản xuất (Số cây nhôm 5.8m, Sơ đồ cắt thanh trực quan, Phiếu soạn Phụ kiện kho & Dự toán Lãi/Lỗ)', text: '📦 Vật tư & Cắt nhôm', onclick: () => self.moBangVatTu() }),
       h('button', { class: 'nut nho', disabled: ban || !co_sx, title: 'Bản vẽ sản xuất tiếng Việt: mỗi bộ một trang A4 — hình, thanh nhôm (dài cắt, góc, vị trí), kính, phụ kiện', text: 'Bản vẽ SX', onclick: () => self.sanXuat('ban_ve') }),
       h('button', { class: 'nut nho', disabled: ban || !co_sx, title: 'In tem nhãn dán cửa thành phẩm (mỗi bộ SL chiếc sẽ in 1/SL, 2/SL…)', text: 'Tem nhãn', onclick: () => self.sanXuat('tem') }),
       h('button', { class: 'nut nho', disabled: ban || !co_sx, title: 'Biên bản bàn giao & nghiệm thu cửa nhôm kính (A4, 3 bên ký nhận)', text: 'Phiếu giao', onclick: () => self.sanXuat('phieu_giao') }),
@@ -2523,10 +2527,10 @@ tr.dang td{background:#eef3f9}
     if (don.length === 1) return 'HĐ ' + don[0];
     return this.cd.bao_gia_cong_trinh || ('DS ' + new Date().toISOString().slice(0, 10));
   };
-  U.sanXuat = async function (viec) {
+  U.sanXuat = async function (viec, ep_nhanh) {
     const self = this;
     const can_bt = viec !== 'tem' && viec !== 'phieu_giao' && viec !== 'khung_ten';
-    const thieu = can_bt ? this.ds.filter((d) => !d.can_chon_mau && !(d.gia && d.gia.boc_tach)) : [];
+    const thieu = (can_bt && !ep_nhanh) ? this.ds.filter((d) => !d.can_chon_mau && !(d.gia && d.gia.boc_tach)) : [];
     if (thieu.length) {
       if (!this.dr.sanSang().ok) await this.damBaoTrangVe('sanXuat', viec);
       const ss = this.dr.sanSang();
@@ -2534,10 +2538,10 @@ tr.dang td{background:#eef3f9}
       const tt = this.dr.trangThai();
       let html = '<b>' + thieu.length + ' dòng</b> chưa có số bóc tách. Tiện ích sẽ vẽ lần lượt từng dòng để WindoorCraft bóc tách (như Tính giá), <b>không lưu</b> gì, rồi ' + ({ ban_ve: 'mở bản vẽ sản xuất', excel: 'tải file cắt Excel', gui: 'gửi lên xưởng' }[viec]) + '.';
       if (tt && !tt.trong && !tt.ma_bo) html += '<br><b>Bản vẽ đang mở chưa lưu sẽ bị xoá.</b>';
-      this.hoi = { html: html, nut: [{ ten: 'Làm', chinh: true, lam: () => self.chayTinhGia(thieu, () => self.sanXuat(viec)) }, { ten: 'Thôi', lam: () => {} }] };
+      this.hoi = { html: html, nut: [{ ten: 'Làm', chinh: true, lam: () => self.chayTinhGia(thieu, () => self.sanXuat(viec)) }, { ten: '⚡ Bóc tách nhanh (1 giây)', lam: () => self.sanXuat(viec, true) }, { ten: 'Thôi', lam: () => {} }] };
       return this.veDs();
     }
-    const bo = this.boSanXuat();
+    const bo = this.boSanXuat().map((b) => (ep_nhanh && !b.boc_tach && M.bocTachTuKeHoach) ? Object.assign({}, b, { boc_tach: M.bocTachTuKeHoach(b, self.cd) }) : b);
     const don = this.tenDonSx(bo);
     const sx = this.cd.san_xuat || {};
     const bg = this.cd.bao_gia || {};
@@ -2548,6 +2552,36 @@ tr.dang td{background:#eef3f9}
     if (viec === 'phieu_giao') return this.moTrang(M.htmlPhieuGiao(bo, tt), 'phieu-ban-giao-' + ten_tep + '.html');
     if (viec === 'excel') { this.taiVe('cat-nhom-' + ten_tep + '.xlsx', M.xlsxCat(bo, tt), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); this.kq_lo = { loai: 'tot', html: 'Đã tải <b>cat-nhom-' + esc(ten_tep) + '.xlsx</b> — ' + M.dsCat(bo).length + ' dòng cắt, ' + M.toiUuCay(M.dsCat(bo), tt).length + ' cây nhôm.' }; return this.veDs(); }
     return this.guiMayCat(bo, tt);
+  };
+  /** Mở Phiếu Đặt Hàng Gia Công Kính Nhà Máy (A4 Gộp kích thước + Copy Zalo nhà máy) */
+  U.moPhieuDatKinh = function () {
+    const bo = this.boSanXuat();
+    const don = this.tenDonSx(bo);
+    const tt = { don: don, cong_trinh: this.cd.bao_gia_cong_trinh || '', khach: this.cd.bao_gia_khach || '', cai_dat: this.cd };
+    return this.moTrang(M.htmlPhieuDatKinh(bo, tt), 'phieu-dat-kinh-CTG.html');
+  };
+  /** Xuất file Excel (.xlsx) Đơn đặt kính nhà máy */
+  U.xuatExcelDatKinh = function () {
+    const bo = this.boSanXuat();
+    const don = this.tenDonSx(bo);
+    const ten_tep = don.replace(/[^\w\u00C0-\u1EF9 -]+/g, '').trim().replace(/\s+/g, '-');
+    const tt = { don: don, cong_trinh: this.cd.bao_gia_cong_trinh || '', khach: this.cd.bao_gia_khach || '', cai_dat: this.cd };
+    this.taiVe('dat-kinh-' + ten_tep + '.xlsx', M.xlsxDatKinh(bo, tt), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  };
+  /** Mở Biên bản Khảo sát & Chốt Kích thước Ô chờ Thực tế Công trình (A4) */
+  U.moPhieuKhaoSat = function () {
+    const bo = this.boSanXuat();
+    const don = this.tenDonSx(bo);
+    const tt = { don: don, cong_trinh: this.cd.bao_gia_cong_trinh || '', khach: this.cd.bao_gia_khach || '', cai_dat: this.cd };
+    return this.moTrang(M.htmlPhieuKhaoSat(bo, tt), 'phieu-khao-sat-CTG.html');
+  };
+  /** Mở Bảng Tổng hợp Vật tư Sản xuất · Sơ đồ Cắt Thanh Nhôm 5.8m & Dự toán Lãi/Lỗ (A4) */
+  U.moBangVatTu = function () {
+    const bo = this.boSanXuat();
+    const don = this.tenDonSx(bo);
+    const sx = this.cd.san_xuat || {};
+    const tt = { don: don, cong_trinh: this.cd.bao_gia_cong_trinh || '', khach: this.cd.bao_gia_khach || '', cai_dat: this.cd, cay: sx.cay, an_von: this.anVon() };
+    return this.moTrang(M.htmlBangVatTu(bo, tt), 'bang-vat-tu-cat-nhom-CTG.html');
   };
   /** Gửi đơn cắt lên máy chủ xưởng (sxnhom…). Ảnh không gửi; máy chủ tự tạo file Excel từ số bóc tách. */
   U.guiMayCat = async function (bo, tt) {
