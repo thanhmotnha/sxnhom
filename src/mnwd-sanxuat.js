@@ -110,29 +110,315 @@
   };
   const xml = (s) => String(s === undefined || s === null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '');
   const cot = (i) => { let s = ''; i += 1; while (i > 0) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; };
+  const b64SangBytes = (s) => {
+    const b64 = String(s || '').replace(/^data:[^;]+;base64,/, '').trim();
+    if (!b64) return null;
+    if (typeof Buffer !== 'undefined') return Uint8Array.from(Buffer.from(b64, 'base64'));
+    if (typeof atob === 'function') {
+      const bin = atob(b64), u = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+      return u;
+    }
+    return null;
+  };
   /**
-   * Tạo file .xlsx. trang = [{ten, dong:[[ô…]…], rong:[độ rộng cột…], dau: số dòng tiêu đề in đậm}]
-   * Ô là số → kiểu số (Excel/máy cắt đọc được), còn lại là chữ.
+   * Dựng trực tiếp ảnh PNG 24-bit bản vẽ kỹ thuật CAD của bộ cửa `cau_hinh` (thuần JS, chạy trong <1ms cả trên trình duyệt & Node)
+   * để nhúng thẳng vào từng dòng cửa trong file Báo giá Excel (.xlsx).
+   */
+  M.vePngBoCua = function (cau_hinh, tuy) {
+    tuy = tuy || {};
+    const W = tuy.rong || 112, H = tuy.cao || 76;
+    const raw_len = H * (1 + W * 3);
+    const raw = new Uint8Array(raw_len);
+    const datPx = (x, y, r, g, b) => {
+      x = Math.round(x); y = Math.round(y);
+      if (x < 0 || x >= W || y < 0 || y >= H) return;
+      const o = y * (1 + W * 3) + 1 + x * 3;
+      raw[o] = r; raw[o + 1] = g; raw[o + 2] = b;
+    };
+    const toHcn = (x0, y0, w, h, r, g, b) => {
+      const xa = Math.max(0, Math.round(x0)), xb = Math.min(W, Math.round(x0 + w));
+      const ya = Math.max(0, Math.round(y0)), yb = Math.min(H, Math.round(y0 + h));
+      for (let y = ya; y < yb; y++) {
+        const row_o = y * (1 + W * 3) + 1;
+        for (let x = xa; x < xb; x++) {
+          const o = row_o + x * 3;
+          raw[o] = r; raw[o + 1] = g; raw[o + 2] = b;
+        }
+      }
+    };
+    const vienHcn = (x0, y0, w, h, r, g, b) => {
+      toHcn(x0, y0, w, 1, r, g, b);
+      toHcn(x0, y0 + h - 1, w, 1, r, g, b);
+      toHcn(x0, y0, 1, h, r, g, b);
+      toHcn(x0 + w - 1, y0, 1, h, r, g, b);
+    };
+    const veDoan = (x1, y1, x2, y2, r, g, b, net_dut) => {
+      if (!isFinite(x1) || !isFinite(y1) || !isFinite(x2) || !isFinite(y2)) return;
+      x1 = Math.round(x1); y1 = Math.round(y1); x2 = Math.round(x2); y2 = Math.round(y2);
+      const dx = Math.abs(x2 - x1), sx = x1 < x2 ? 1 : -1;
+      const dy = -Math.abs(y2 - y1), sy = y1 < y2 ? 1 : -1;
+      let err = dx + dy, buoc = 0;
+      while (buoc < 500) {
+        if (!net_dut || (buoc % 5) < 3) datPx(x1, y1, r, g, b);
+        if (x1 === x2 && y1 === y2) break;
+        const e2 = 2 * err;
+        if (e2 >= dy) { err += dy; x1 += sx; }
+        if (e2 <= dx) { err += dx; y1 += sy; }
+        buoc++;
+      }
+    };
+    // Nền trắng
+    toHcn(0, 0, W, H, 255, 255, 255);
+    const f = M.chuanHoa ? M.chuanHoa(cau_hinh || {}) : (cau_hinh || {});
+    const k = M.tinh ? M.tinh(f, { khung: 55, do: 42 }, { chia_deu: 'tim' }) : null;
+    if (!k || !(k.rong > 0 && k.cao > 0)) return null;
+    const BẢNG_RGB = {
+      xam_da: [62, 76, 94],
+      nau_cafe: [92, 64, 51],
+      van_go: [138, 66, 26],
+      den_min: [30, 41, 59],
+      trang_su: [203, 213, 225],
+      champagne: [168, 138, 78],
+    };
+    const m_rgb = BẢNG_RGB[f.mau_nhom] || BẢNG_RGB.xam_da;
+    const pad = 4;
+    const sx = (W - pad * 2) / k.rong, sy = (H - pad * 2) / k.cao;
+    const tl = Math.min(sx, sy);
+    const rw = Math.max(24, Math.round(k.rong * tl)), rh = Math.max(24, Math.round(k.cao * tl));
+    const ox = Math.round((W - rw) / 2), oy = Math.round((H - rh) / 2);
+    const tx = (x) => ox + (x / k.rong) * rw;
+    const ty = (y) => oy + (y / k.cao) * rh;
+    // Khung nền nhôm
+    toHcn(ox, oy, rw, rh, m_rgb[0], m_rgb[1], m_rgb[2]);
+    vienHcn(ox, oy, rw, rh, 15, 23, 42);
+    const net_dut = f.mo !== 'trong';
+    (k.o || []).forEach((o) => {
+      const ox0 = o.lx0 !== undefined ? o.lx0 : (o.x0 || 0);
+      const oy0 = o.ly0 !== undefined ? o.ly0 : (o.y0 || 0);
+      const x0 = Math.round(tx(ox0)), y0 = Math.round(ty(oy0));
+      const x1 = Math.round(tx(ox0 + o.rong)), y1 = Math.round(ty(oy0 + o.cao));
+      const ow = Math.max(4, x1 - x0), oh = Math.max(4, y1 - y0);
+      const so_canh = o.kieu === 'quay2' ? 2 : (o.kieu === 'quay4' ? 4 : (o.kieu === 'lua' ? Math.max(2, Number(o.canh) || 2) : (o.kieu === 'xep' ? Math.max(2, (Number(o.xep_trai) || 0) + (Number(o.xep_phai) || 0)) : 1)));
+      const cw = ow / so_canh;
+      for (let c = 0; c < so_canh; c++) {
+        const cx0 = Math.round(x0 + c * cw), cx1 = Math.round(x0 + (c + 1) * cw);
+        const w_c = Math.max(3, cx1 - cx0);
+        const day_c = o.kieu === 'fix' ? 1 : Math.min(3, Math.max(2, Math.floor(Math.min(w_c, oh) / 8)));
+        if (o.kieu !== 'fix') {
+          toHcn(cx0, y0, w_c, oh, m_rgb[0], m_rgb[1], m_rgb[2]);
+          vienHcn(cx0, y0, w_c, oh, 15, 23, 42);
+        }
+        const gx = cx0 + day_c, gy = y0 + day_c, gw = Math.max(2, w_c - day_c * 2), gh = Math.max(2, oh - day_c * 2);
+        toHcn(gx, gy, gw, gh, 219, 238, 253);
+        vienHcn(gx, gy, gw, gh, 100, 148, 188);
+        // Vệt phản quang mặt kính
+        if (gw > 8 && gh > 8) {
+          veDoan(gx + 3, gy + Math.min(gh - 2, 10), gx + Math.min(gw - 2, 10), gy + 3, 255, 255, 255, false);
+          veDoan(gx + 4, gy + Math.min(gh - 2, 14), gx + Math.min(gw - 2, 14), gy + 4, 255, 255, 255, false);
+        }
+        // Nét ký hiệu mở cánh
+        const my = Math.round(gy + gh / 2), mx = Math.round(gx + gw / 2);
+        if (o.kieu === 'quay' || o.kieu === 'quay2' || o.kieu === 'quay4' || o.kieu === 'xep') {
+          const le_trai = o.kieu === 'quay' ? (o.huong !== 'phai') : (c % 2 === 0);
+          const xl = le_trai ? gx + 1 : gx + gw - 2;
+          const xk = le_trai ? gx + gw - 2 : gx + 1;
+          veDoan(xl, gy + 1, xk, my, 185, 28, 28, net_dut);
+          veDoan(xl, gy + gh - 2, xk, my, 185, 28, 28, net_dut);
+        } else if (o.kieu === 'hat') {
+          veDoan(gx + 1, gy + 1, mx, gy + gh - 2, 185, 28, 28, net_dut);
+          veDoan(gx + gw - 2, gy + 1, mx, gy + gh - 2, 185, 28, 28, net_dut);
+        } else if (o.kieu === 'lua') {
+          const x_l = gx + Math.max(2, Math.round(gw * 0.25)), x_r = gx + Math.min(gw - 3, Math.round(gw * 0.75));
+          veDoan(x_l, my, x_r, my, 185, 28, 28, false);
+          if (c < so_canh / 2) {
+            veDoan(x_r - 3, my - 2, x_r, my, 185, 28, 28, false);
+            veDoan(x_r - 3, my + 2, x_r, my, 185, 28, 28, false);
+          } else {
+            veDoan(x_l + 3, my - 2, x_l, my, 185, 28, 28, false);
+            veDoan(x_l + 3, my + 2, x_l, my, 185, 28, 28, false);
+          }
+        }
+      }
+    });
+    // Đóng gói PNG chuẩn (IHDR + IDAT stored zlib + IEND)
+    let a = 1, b_ad = 0;
+    for (let i = 0; i < raw_len; i++) { a = (a + raw[i]) % 65521; b_ad = (b_ad + a) % 65521; }
+    const adler = ((b_ad << 16) | a) >>> 0;
+    const u32be = (v) => [(v >>> 24) & 255, (v >>> 16) & 255, (v >>> 8) & 255, v & 255];
+    const chunk = (loai_str, dl) => {
+      const t = [loai_str.charCodeAt(0), loai_str.charCodeAt(1), loai_str.charCodeAt(2), loai_str.charCodeAt(3)];
+      const buf_crc = new Uint8Array(4 + dl.length);
+      buf_crc.set(t, 0); buf_crc.set(dl, 4);
+      const c = crc32(buf_crc);
+      const out = new Uint8Array(12 + dl.length);
+      out.set(u32be(dl.length), 0); out.set(buf_crc, 4); out.set(u32be(c), 8 + dl.length);
+      return out;
+    };
+    const ihdr = chunk('IHDR', Uint8Array.from([].concat(u32be(W), u32be(H), [8, 2, 0, 0, 0])));
+    const z_len = raw_len;
+    const z_dl = new Uint8Array(2 + 5 + z_len + 4);
+    z_dl[0] = 0x78; z_dl[1] = 0x01; z_dl[2] = 0x01;
+    z_dl[3] = z_len & 255; z_dl[4] = (z_len >>> 8) & 255;
+    z_dl[5] = (~z_len) & 255; z_dl[6] = ((~z_len) >>> 8) & 255;
+    z_dl.set(raw, 7);
+    z_dl.set(u32be(adler), 7 + z_len);
+    const idat = chunk('IDAT', z_dl);
+    const iend = chunk('IEND', new Uint8Array(0));
+    const sig = Uint8Array.from([137, 80, 78, 71, 13, 10, 26, 10]);
+    const png = new Uint8Array(sig.length + ihdr.length + idat.length + iend.length);
+    png.set(sig, 0);
+    png.set(ihdr, sig.length);
+    png.set(idat, sig.length + ihdr.length);
+    png.set(iend, sig.length + ihdr.length + idat.length);
+    return png;
+  };
+  /**
+   * Tạo file .xlsx chuẩn OpenXML (đầy đủ định dạng tiền tệ #,##0, diện tích 0.00, viền bảng, gộp ô mergeCells, chiều cao dòng & trang in A4 Ngang).
+   * trang = [{ten, dong:[[ô…]…], rong:[độ rộng cột…], dau: số dòng cố định, kieu_o:[[s…]…], gop_o:['A1:C1'…], cao_dong:[pt…], kho_ngang:true}]
+   * Ô là số → kiểu số (Excel/máy cắt tính toán công thức được), còn lại là chữ.
    */
   M.xlsx = function (trang) {
     const ten_trang = trang.map((t, i) => xml(String(t.ten || 'Trang ' + (i + 1)).replace(/[\\/?*[\]:]/g, ' ').slice(0, 31)));
+    const styles_xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+      '<numFmts count="2">' +
+        '<numFmt numFmtId="164" formatCode="#,##0"/>' +
+        '<numFmt numFmtId="165" formatCode="0.00"/>' +
+      '</numFmts>' +
+      '<fonts count="9">' +
+        '<font><sz val="10.5"/><color rgb="FF0F172A"/><name val="Segoe UI"/></font>' +
+        '<font><b/><sz val="10.5"/><color rgb="FFFFFFFF"/><name val="Segoe UI"/></font>' +
+        '<font><b/><sz val="14"/><color rgb="FFFFFFFF"/><name val="Segoe UI"/></font>' +
+        '<font><b/><sz val="10.5"/><color rgb="FF0A2540"/><name val="Segoe UI"/></font>' +
+        '<font><b/><sz val="11.5"/><color rgb="FFB91C1C"/><name val="Segoe UI"/></font>' +
+        '<font><b/><i/><sz val="10.5"/><color rgb="FF1E3A8A"/><name val="Segoe UI"/></font>' +
+        '<font><sz val="9.5"/><color rgb="FF334155"/><name val="Segoe UI"/></font>' +
+        '<font><b/><sz val="10.5"/><color rgb="FF0052CC"/><name val="Segoe UI"/></font>' +
+        '<font><b/><sz val="11"/><color rgb="FFFDE047"/><name val="Segoe UI"/></font>' +
+      '</fonts>' +
+      '<fills count="8">' +
+        '<fill><patternFill patternType="none"/></fill>' +
+        '<fill><patternFill patternType="gray125"/></fill>' +
+        '<fill><patternFill patternType="solid"><fgColor rgb="FF0A2540"/></patternFill></fill>' +
+        '<fill><patternFill patternType="solid"><fgColor rgb="FFF8FAFC"/></patternFill></fill>' +
+        '<fill><patternFill patternType="solid"><fgColor rgb="FFEFF6FF"/></patternFill></fill>' +
+        '<fill><patternFill patternType="solid"><fgColor rgb="FFFEF08A"/></patternFill></fill>' +
+        '<fill><patternFill patternType="solid"><fgColor rgb="FFF1F5F9"/></patternFill></fill>' +
+        '<fill><patternFill patternType="solid"><fgColor rgb="FFFFFBEB"/></patternFill></fill>' +
+      '</fills>' +
+      '<borders count="4">' +
+        '<border><left/><right/><top/><bottom/><diagonal/></border>' +
+        '<border><left style="thin"><color rgb="FF94A3B8"/></left><right style="thin"><color rgb="FF94A3B8"/></right><top style="thin"><color rgb="FF94A3B8"/></top><bottom style="thin"><color rgb="FF94A3B8"/></bottom><diagonal/></border>' +
+        '<border><left style="thin"><color rgb="FF334155"/></left><right style="thin"><color rgb="FF334155"/></right><top style="medium"><color rgb="FF0A2540"/></top><bottom style="medium"><color rgb="FF0A2540"/></bottom><diagonal/></border>' +
+        '<border><left style="thin"><color rgb="FF94A3B8"/></left><right style="thin"><color rgb="FF94A3B8"/></right><top style="thin"><color rgb="FF0A2540"/></top><bottom style="medium"><color rgb="FF0A2540"/></bottom><diagonal/></border>' +
+      '</borders>' +
+      '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
+      '<cellXfs count="24">' +
+        '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="center"/></xf>' +
+        '<xf numFmtId="0" fontId="1" fillId="2" borderId="2" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>' +
+        '<xf numFmtId="0" fontId="2" fillId="2" borderId="2" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>' +
+        '<xf numFmtId="0" fontId="7" fillId="6" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf>' +
+        '<xf numFmtId="0" fontId="3" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf>' +
+        '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>' +
+        '<xf numFmtId="0" fontId="3" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>' +
+        '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf>' +
+        '<xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>' +
+        '<xf numFmtId="164" fontId="3" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>' +
+        '<xf numFmtId="165" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>' +
+        '<xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>' +
+        '<xf numFmtId="164" fontId="3" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>' +
+        '<xf numFmtId="0" fontId="3" fillId="4" borderId="3" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>' +
+        '<xf numFmtId="164" fontId="3" fillId="4" borderId="3" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>' +
+        '<xf numFmtId="165" fontId="3" fillId="4" borderId="3" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>' +
+        '<xf numFmtId="164" fontId="3" fillId="4" borderId="3" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>' +
+        '<xf numFmtId="0" fontId="4" fillId="5" borderId="3" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>' +
+        '<xf numFmtId="164" fontId="4" fillId="5" borderId="3" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>' +
+        '<xf numFmtId="165" fontId="4" fillId="5" borderId="3" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>' +
+        '<xf numFmtId="164" fontId="4" fillId="5" borderId="3" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>' +
+        '<xf numFmtId="0" fontId="5" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf>' +
+        '<xf numFmtId="0" fontId="6" fillId="7" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf>' +
+        '<xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>' +
+      '</cellXfs>' +
+      '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>' +
+      '</styleSheet>';
+    const co_anh = trang.some((t) => Array.isArray(t.anh_o) && t.anh_o.length > 0);
     const tep = [
-      { ten: '[Content_Types].xml', noi_dung: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' + trang.map((t, i) => '<Override PartName="/xl/worksheets/sheet' + (i + 1) + '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>').join('') + '</Types>' },
+      { ten: '[Content_Types].xml', noi_dung: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>' + (co_anh ? '<Default Extension="png" ContentType="image/png"/>' : '') + '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' + trang.map((t, i) => '<Override PartName="/xl/worksheets/sheet' + (i + 1) + '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' + (t.anh_o && t.anh_o.length ? '<Override PartName="/xl/drawings/drawing' + (i + 1) + '.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>' : '')).join('') + '</Types>' },
       { ten: '_rels/.rels', noi_dung: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>' },
       { ten: 'xl/workbook.xml', noi_dung: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>' + trang.map((t, i) => '<sheet name="' + ten_trang[i] + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>').join('') + '</sheets></workbook>' },
       { ten: 'xl/_rels/workbook.xml.rels', noi_dung: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' + trang.map((t, i) => '<Relationship Id="rId' + (i + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet' + (i + 1) + '.xml"/>').join('') + '<Relationship Id="rId' + (trang.length + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>' },
-      { ten: 'xl/styles.xml', noi_dung: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Arial"/></font><font><b/><sz val="11"/><name val="Arial"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFDCE6F1"/></patternFill></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>' },
+      { ten: 'xl/styles.xml', noi_dung: styles_xml },
     ];
+    let dem_anh = 0;
     trang.forEach((t, i) => {
       const dau = t.dau === undefined ? 1 : t.dau;
-      const hang = (t.dong || []).map((d, r) => '<row r="' + (r + 1) + '">' + d.map((v, c) => {
-        const ref = cot(c) + (r + 1), st = r < dau ? ' s="1"' : '';
-        if (typeof v === 'number' && isFinite(v)) return '<c r="' + ref + '"' + st + '><v>' + v + '</v></c>';
-        if (v === undefined || v === null || v === '') return '';
-        return '<c r="' + ref + '"' + st + ' t="inlineStr"><is><t xml:space="preserve">' + xml(v) + '</t></is></c>';
-      }).join('') + '</row>').join('');
+      const kieu_o = t.kieu_o || null;
+      const cao_dong = t.cao_dong || [];
+      const hang = (t.dong || []).map((d, r) => {
+        const ht = cao_dong[r] ? ' ht="' + cao_dong[r] + '" customHeight="1"' : (r < dau ? ' ht="26" customHeight="1"' : '');
+        const kieu_r = kieu_o && kieu_o[r] ? kieu_o[r] : null;
+        return '<row r="' + (r + 1) + '"' + ht + '>' + d.map((v, c) => {
+          const ref = cot(c) + (r + 1);
+          const s_idx = kieu_r && kieu_r[c] !== undefined ? kieu_r[c] : (r < dau ? 1 : 0);
+          const st = s_idx > 0 ? ' s="' + s_idx + '"' : '';
+          if (typeof v === 'number' && isFinite(v)) return '<c r="' + ref + '"' + st + '><v>' + v + '</v></c>';
+          if (v === undefined || v === null || v === '') return s_idx > 0 ? '<c r="' + ref + '"' + st + '/>' : '';
+          return '<c r="' + ref + '"' + st + ' t="inlineStr"><is><t xml:space="preserve">' + xml(v) + '</t></is></c>';
+        }).join('') + '</row>';
+      }).join('');
       const rong = (t.rong || []).length ? '<cols>' + t.rong.map((w, c) => '<col min="' + (c + 1) + '" max="' + (c + 1) + '" width="' + w + '" customWidth="1"/>').join('') + '</cols>' : '';
-      tep.push({ ten: 'xl/worksheets/sheet' + (i + 1) + '.xml', noi_dung: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' + (dau ? '<sheetViews><sheetView workbookViewId="0"><pane ySplit="' + dau + '" topLeftCell="A' + (dau + 1) + '" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>' : '') + rong + '<sheetData>' + hang + '</sheetData></worksheet>' });
+      const gop = (t.gop_o && t.gop_o.length) ? '<mergeCells count="' + t.gop_o.length + '">' + t.gop_o.map((m) => '<mergeCell ref="' + m + '"/>').join('') + '</mergeCells>' : '';
+      const pr_dau = t.kho_ngang ? '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>' : '';
+      const pr_cuoi = t.kho_ngang ? '<pageMargins left="0.3" right="0.3" top="0.4" bottom="0.4" header="0.2" footer="0.2"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/>' : '';
+      let tag_drawing = '';
+      if (t.anh_o && t.anh_o.length) {
+        const anchors = [];
+        const rels_dr = [];
+        t.anh_o.forEach((im, idx) => {
+          const dl_png = im.bytes instanceof Uint8Array ? im.bytes : b64SangBytes(im.b64 || im.bytes);
+          if (!dl_png || !dl_png.length) return;
+          dem_anh++;
+          const ten_img = 'image' + dem_anh + '.png';
+          const rid = 'rId' + (rels_dr.length + 1);
+          tep.push({ ten: 'xl/media/' + ten_img, noi_dung: dl_png });
+          rels_dr.push('<Relationship Id="' + rid + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/' + ten_img + '"/>');
+          const cx = Math.round((im.w || 96) * 9525), cy = Math.round((im.h || 64) * 9525);
+          const col_off = Math.round((im.col_off !== undefined ? im.col_off : 6) * 9525);
+          const row_off = Math.round((im.row_off !== undefined ? im.row_off : 4) * 9525);
+          anchors.push(
+            '<oneCellAnchor>' +
+              '<from><col>' + (im.col || 0) + '</col><colOff>' + col_off + '</colOff><row>' + (im.row || 0) + '</row><rowOff>' + row_off + '</rowOff></from>' +
+              '<ext cx="' + cx + '" cy="' + cy + '"/>' +
+              '<pic>' +
+                '<nvPicPr><cNvPr id="' + (idx + 1) + '" name="Picture ' + (idx + 1) + '" descr="' + xml(im.ten || 'CAD') + '"/><cNvPicPr/></nvPicPr>' +
+                '<blipFill><a:blip cstate="print" r:embed="' + rid + '"/><a:stretch><a:fillRect/></a:stretch></blipFill>' +
+                '<spPr><a:prstGeom prst="rect"/></spPr>' +
+              '</pic>' +
+              '<clientData/>' +
+            '</oneCellAnchor>'
+          );
+        });
+        if (anchors.length) {
+          tag_drawing = '<drawing r:id="rId1"/>';
+          tep.push({
+            ten: 'xl/drawings/drawing' + (i + 1) + '.xml',
+            noi_dung: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><wsDr xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing">' + anchors.join('') + '</wsDr>',
+          });
+          tep.push({
+            ten: 'xl/drawings/_rels/drawing' + (i + 1) + '.xml.rels',
+            noi_dung: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' + rels_dr.join('') + '</Relationships>',
+          });
+          tep.push({
+            ten: 'xl/worksheets/_rels/sheet' + (i + 1) + '.xml.rels',
+            noi_dung: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing' + (i + 1) + '.xml"/></Relationships>',
+          });
+        }
+      }
+      tep.push({
+        ten: 'xl/worksheets/sheet' + (i + 1) + '.xml',
+        noi_dung: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' + pr_dau + (dau ? '<sheetViews><sheetView workbookViewId="0"><pane ySplit="' + dau + '" topLeftCell="A' + (dau + 1) + '" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>' : '') + rong + '<sheetData>' + hang + '</sheetData>' + gop + pr_cuoi + tag_drawing + '</worksheet>',
+      });
     });
     return M.zip(tep);
   };
@@ -187,58 +473,123 @@
     const b = M.bangBaoGia ? M.bangBaoGia(ds || [], bg, cd) : { dong: [], dien_tich: 0, tong: 0, vat_pt: 0, vat: 0, tong_vat: 0 };
     const th_pk = M.tongHopPhuKienVaNhom ? M.tongHopPhuKienVaNhom(ds || [], cd) : { phu_kien: [] };
     const tong_sl = b.dong.reduce((a, x) => a + (x.sl || 1), 0);
+    const dt_tong = Math.round((Number(b.dien_tich) || 0) * 100) / 100;
     const tong_cuoi = b.vat_pt > 0 ? b.tong_vat : b.tong;
     const ngay = tt.ngay || new Date().toLocaleDateString('vi-VN');
     const khach = tt.khach || cd.bao_gia_khach || 'Quý khách hàng';
-    const cong_trinh = tt.cong_trinh || cd.bao_gia_cong_trinh || '';
+    const cong_trinh = tt.cong_trinh || cd.bao_gia_cong_trinh || 'Theo thiết kế';
+    const ten_cty = bg.cong_ty || 'CTG WINDOWS & DOOR';
     const t1 = [
-      [bg.cong_ty || 'CTG WINDOWS & DOOR', '', '', 'BẢNG BÁO GIÁ CỬA NHÔM KÍNH — ' + (bg.cong_ty || 'CTG WINDOWS & DOOR'), '', '', '', '', '', '', '', 'Ngày báo giá:', ngay, ''],
-      ['Địa chỉ: ' + (bg.dia_chi || ''), '', '', 'Khách hàng: ' + khach, '', '', 'Công trình: ' + cong_trinh, '', '', '', '', 'Hotline/Zalo:', bg.dien_thoai || '0944.886.989', 'Web: ' + (kt.website || 'Ctgdoors.vn')],
-      ['STT', 'Ký hiệu', 'Vị trí lắp đặt', 'Mô tả quy cách & Chiều mở', 'Hệ nhôm & Màu sắc', 'Loại kính', 'Phụ kiện khoá · bản lề đồng bộ', 'Rộng (mm)', 'Cao (mm)', 'SL (bộ)', 'Diện tích (m²)', 'Đơn giá / m² (đ)', 'Phụ kiện / bộ (đ)', 'Thành tiền (đ)'],
+      ['', '', 'BẢNG BÁO GIÁ CỬA NHÔM KÍNH CAO CẤP — ' + ten_cty, '', '', '', '', '', '', '', '', 'Ngày báo giá: ' + ngay, '', ''],
+      ['', '', '👤 Khách hàng: ' + khach, '', '', '🏗 Công trình: ' + cong_trinh, '', '', '📍 Đ/c: ' + (bg.dia_chi || '105C Tô Hiệu, TP Sơn La') + ' · 📞 ĐT/Zalo: ' + (bg.dien_thoai || '0944.886.989') + ' · 🌐 ' + (kt.website || 'Ctgdoors.vn'), '', '', '', '', ''],
+      ['STT', 'Ký hiệu', 'Hình vẽ & Vị trí', 'Mô tả quy cách & Chiều mở', 'Hệ nhôm & Màu sắc', 'Loại kính', 'Phụ kiện khoá · bản lề đồng bộ', 'Rộng (mm)', 'Cao (mm)', 'SL (bộ)', 'Diện tích (m²)', 'Đơn giá / m² (đ)', 'Phụ kiện / bộ (đ)', 'Thành tiền (đ)'],
     ];
-    b.dong.forEach((x) => {
+    const kieu_1 = [
+      [5, 5, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1],
+      [5, 5, 4, 4, 4, 4, 4, 4, 3, 3, 3, 3, 3, 3],
+      [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+    ];
+    const cao_1 = [34, 30, 30];
+    const gop_1 = ['A1:B2', 'C1:K1', 'L1:N1', 'C2:E2', 'F2:H2', 'I2:N2'];
+    const anh_1 = [];
+    if (M.LOGO_CTG_DATA) {
+      anh_1.push({ col: 0, row: 0, w: 108, h: 57, col_off: 5, row_off: 4, b64: M.LOGO_CTG_DATA, ten: ten_cty });
+    }
+    b.dong.forEach((x, idx) => {
       const chieu = x.chieu_mo ? (' — ' + String(x.chieu_mo).replace(/\s*\(nhìn từ[^)]*\)/gi, '')) : '';
-      const he_dep = M.lamDepTenHe ? M.lamDepTenHe(x.he_nhom) : (x.he_nhom || '');
+      const he_dep = M.lamDepTenHe ? M.lamDepTenHe(x.he_nhom, x.cau_hinh) : (x.he_nhom || '');
       const kinh_dep = M.lamDepTenKinh ? M.lamDepTenKinh(x.kinh) : (x.kinh || '');
       const sl = x.sl || 1;
+      const dt_bo = Math.round((Number(x.dien_tich) || 0) * 100) / 100;
       const pk_bo = x.pk_chi_tiet && x.pk_chi_tiet.tien_ban ? Math.round(x.pk_chi_tiet.tien_ban / sl) : 0;
+      const lb = (x.cau_hinh && M.thongThuyBo) ? M.thongThuyBo(x.cau_hinh) : null;
+      const lb_str = lb ? ('\n🧭 Thông thủy: ' + lb.rong_tt + '×' + lb.cao_tt + 'mm (' + lb.lb_rong.cung_lon + ' · ' + lb.lb_cao.cung_lon + ')') : '';
+      const mo_ta_day_du = (x.mo_ta || '') + chieu + (x.ghi_chu ? ' (' + x.ghi_chu + ')' : '') + lb_str;
+      const he_day_du = he_dep + (kt.mau_nhom ? '\n🎨 Màu: ' + kt.mau_nhom : '');
+      const pk_day_du = x.phu_kien || '';
+      const png_bo = (x.cau_hinh && M.vePngBoCua) ? M.vePngBoCua(x.cau_hinh, { rong: 98, cao: 64 }) : null;
+      if (png_bo) {
+        anh_1.push({ col: 2, row: 3 + idx, w: 98, h: 64, col_off: 12, row_off: 5, bytes: png_bo, ten: x.ky_hieu || ('C' + (idx + 1)) });
+      }
       t1.push([
         x.stt,
         x.ky_hieu || '',
         x.vi_tri || '',
-        (x.mo_ta || '') + chieu + (x.ghi_chu ? ' (' + x.ghi_chu + ')' : ''),
-        he_dep + (kt.mau_nhom ? ' · Màu: ' + kt.mau_nhom : ''),
+        mo_ta_day_du,
+        he_day_du,
         kinh_dep,
-        x.phu_kien || '',
+        pk_day_du,
         x.rong || 0,
         x.cao || 0,
         sl,
-        x.dien_tich || 0,
+        dt_bo,
         x.don_gia_m2 || 0,
         pk_bo,
         x.thanh_tien || 0,
       ]);
+      kieu_1.push([5, 6, 5, 7, 7, 7, 7, 8, 8, 9, 10, 11, 11, 12]);
+      cao_1.push(58);
     });
-    t1.push(['', '', '', 'CỘNG TIỀN CỬA & PHỤ KIỆN ĐỒNG BỘ', '', '', '', '', '', tong_sl, b.dien_tich, '', '', b.tong]);
+    const r_cong = t1.length + 1;
+    t1.push(['', '', '', 'CỘNG TIỀN CỬA & PHỤ KIỆN ĐỒNG BỘ', '', '', '', '', '', tong_sl, dt_tong, '', '', b.tong]);
+    kieu_1.push([13, 13, 13, 13, 13, 13, 13, 13, 13, 14, 15, 13, 13, 16]);
+    cao_1.push(26);
+    gop_1.push('A' + r_cong + ':C' + r_cong, 'D' + r_cong + ':I' + r_cong, 'L' + r_cong + ':M' + r_cong);
     if (b.vat_pt > 0) {
+      const r_vat = t1.length + 1;
       t1.push(['', '', '', 'Thuế GTGT (VAT ' + b.vat_pt + '%)', '', '', '', '', '', '', '', '', '', b.vat]);
+      kieu_1.push([13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 16]);
+      cao_1.push(24);
+      gop_1.push('A' + r_vat + ':C' + r_vat, 'D' + r_vat + ':M' + r_vat);
     }
-    t1.push(['', '', '', 'TỔNG CỘNG THANH TOÁN (VNĐ)', '', '', '', '', '', tong_sl, b.dien_tich, '', '', tong_cuoi]);
+    const r_tc = t1.length + 1;
+    t1.push(['', '', '', 'TỔNG CỘNG THANH TOÁN (VNĐ)', '', '', '', '', '', tong_sl, dt_tong, '', '', tong_cuoi]);
+    kieu_1.push([17, 17, 17, 17, 17, 17, 17, 17, 17, 18, 19, 17, 17, 20]);
+    cao_1.push(30);
+    gop_1.push('A' + r_tc + ':C' + r_tc, 'D' + r_tc + ':I' + r_tc, 'L' + r_tc + ':M' + r_tc);
     if (M.docSoTien && tong_cuoi > 0) {
-      t1.push(['', '', '', 'Bằng chữ: ' + M.docSoTien(tong_cuoi)]);
+      const r_bc = t1.length + 1;
+      t1.push(['', '', '', 'Bằng chữ: ' + M.docSoTien(tong_cuoi), '', '', '', '', '', '', '', '', '', '']);
+      kieu_1.push([21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21]);
+      cao_1.push(26);
+      gop_1.push('A' + r_bc + ':C' + r_bc, 'D' + r_bc + ':N' + r_bc);
     }
-    if (bg.ghi_chu) {
-      t1.push(['', '', '', 'Ghi chú: ' + bg.ghi_chu]);
-    }
+    const r_gc = t1.length + 1;
+    const txt_gc = 'Ghi chú: ' + (bg.ghi_chu || 'Đơn giá đã bao gồm nhôm, kính, phụ kiện đồng bộ, sản xuất & lắp đặt.') + ' · Bảo hành màu sơn thanh nhôm 10 năm, phụ kiện chính hãng 24–60 tháng.';
+    t1.push(['', '', '', txt_gc, '', '', '', '', '', '', '', '', '', '']);
+    kieu_1.push([22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22, 22]);
+    cao_1.push(34);
+    gop_1.push('A' + r_gc + ':C' + r_gc, 'D' + r_gc + ':N' + r_gc);
+    const r_ky = t1.length + 1;
+    t1.push(['ĐẠI DIỆN KHÁCH HÀNG / CHỦ ĐẦU TƯ\n(Ký, ghi rõ họ tên)', '', '', '', '', '', '', 'ĐẠI DIỆN ' + ten_cty + '\n(Ký, đóng dấu xác nhận)', '', '', '', '', '', '']);
+    kieu_1.push([23, 23, 23, 23, 23, 23, 23, 23, 23, 23, 23, 23, 23, 23]);
+    cao_1.push(48);
+    gop_1.push('A' + r_ky + ':G' + r_ky, 'H' + r_ky + ':N' + r_ky);
+
     const t2 = [
       ['STT', 'Mã PK', 'Tên Phụ kiện · Khoá · Bản lề · Vật tư đồng bộ', 'ĐVT', 'Số lượng', 'Dùng cho cửa', 'Đơn giá (đ)', 'Thành tiền (đ)'],
     ];
+    const kieu_2 = [[1, 1, 1, 1, 1, 1, 1, 1]];
+    const cao_2 = [28];
+    const gop_2 = [];
+    let tong_pk_sl = 0, tong_pk_tien = 0;
     (th_pk.phu_kien || []).forEach((p, idx) => {
+      tong_pk_sl += Number(p.sl) || 0;
+      tong_pk_tien += Number(p.tien_ban) || 0;
       t2.push([idx + 1, p.ma || '', p.ten || '', p.dvt || 'bộ', p.sl || 0, (p.cua || []).join(', '), p.gia_ban || 0, p.tien_ban || 0]);
+      kieu_2.push([5, 6, 7, 5, 9, 7, 11, 12]);
+      cao_2.push(24);
     });
+    if ((th_pk.phu_kien || []).length) {
+      const r_pk_tc = t2.length + 1;
+      t2.push(['TỔNG CỘNG PHỤ KIỆN ĐỒNG BỘ', '', '', '', tong_pk_sl, '', '', tong_pk_tien]);
+      kieu_2.push([17, 17, 17, 17, 18, 17, 17, 20]);
+      cao_2.push(28);
+      gop_2.push('A' + r_pk_tc + ':D' + r_pk_tc, 'F' + r_pk_tc + ':G' + r_pk_tc);
+    }
     return [
-      { ten: 'Bao gia cua nhom', dong: t1, rong: [6, 10, 16, 38, 28, 20, 36, 11, 11, 9, 13, 15, 15, 16], dau: 3 },
-      { ten: 'Bang ke phu kien', dong: t2, rong: [6, 12, 38, 10, 10, 22, 15, 16], dau: 1 },
+      { ten: 'Bao gia cua nhom', dong: t1, rong: [6, 11, 18, 40, 30, 22, 38, 11, 11, 9, 13, 15, 15, 17], dau: 3, kieu_o: kieu_1, cao_dong: cao_1, gop_o: gop_1, anh_o: anh_1, kho_ngang: true },
+      { ten: 'Bang ke phu kien', dong: t2, rong: [6, 12, 40, 10, 11, 24, 15, 17], dau: 1, kieu_o: kieu_2, cao_dong: cao_2, gop_o: gop_2, kho_ngang: true },
     ];
   };
   M.xlsxBaoGia = function (ds, bg, tt) { return M.xlsx(M.trangBaoGia(ds, bg, tt)); };
@@ -1122,19 +1473,36 @@
       ['Đ/c: ' + bg.dia_chi, '', 'Công trình: ' + (tt.cong_trinh || cd.bao_gia_cong_trinh || ''), '', 'Khách hàng: ' + (tt.khach || cd.bao_gia_khach || ''), '', 'Hotline:', bg.dien_thoai, ''],
       ['STT', 'Chủng loại kính đặt', 'Rộng kính (mm)', 'Cao kính (mm)', 'Số lượng (tấm)', 'Diện tích (m²)', 'Ký hiệu cửa lắp', 'Vị trí lắp', 'Yêu cầu gia công (Mài / Cường lực)'],
     ];
+    const kieu_1 = [
+      [1, 1, 2, 2, 2, 2, 1, 1, 1],
+      [3, 3, 4, 4, 4, 4, 3, 3, 3],
+      [1, 1, 1, 1, 1, 1, 1, 1, 1],
+    ];
+    const cao_1 = [32, 25, 28];
+    const gop_1 = ['A1:B1', 'C1:F1', 'H1:I1', 'A2:B2', 'C2:D2', 'E2:F2', 'H2:I2'];
     tk.gop.forEach((g) => {
       t1.push([g.stt, g.loai_kinh, g.rong, g.cao, g.sl, g.dien_tich, g.dung_cho.join(', '), g.vi_tri_kinh, g.ghi_chu_gc]);
+      kieu_1.push([5, 7, 8, 8, 9, 10, 6, 5, 7]);
+      cao_1.push(26);
     });
+    const r_tc = t1.length + 1;
     t1.push(['', 'TỔNG CỘNG ĐƠN ĐẶT KÍNH', '', '', tk.tong_tam, tk.tong_m2, '', '', '']);
+    kieu_1.push([17, 17, 17, 17, 18, 19, 17, 17, 17]);
+    cao_1.push(28);
+    gop_1.push('B' + r_tc + ':D' + r_tc, 'G' + r_tc + ':I' + r_tc);
     const t2 = [
       ['STT', 'Ký hiệu cửa', 'Vị trí cửa', 'Chủng loại kính', 'Rộng kính (mm)', 'Cao kính (mm)', 'Số tấm', 'Diện tích (m²)', 'Vị trí tấm', 'Yêu cầu gia công'],
     ];
+    const kieu_2 = [[1, 1, 1, 1, 1, 1, 1, 1, 1, 1]];
+    const cao_2 = [28];
     tk.chi_tiet.forEach((c) => {
       t2.push([c.stt, c.ky_hieu, c.vi_tri_cua, c.loai_kinh, c.rong, c.cao, c.sl, c.dien_tich, c.vi_tri_kinh, c.ghi_chu_gc]);
+      kieu_2.push([5, 6, 5, 7, 8, 8, 9, 10, 5, 7]);
+      cao_2.push(25);
     });
     return [
-      { ten: 'Don dat kinh (Gop)', dong: t1, rong: [6, 28, 15, 15, 14, 14, 22, 14, 34], dau: 3 },
-      { ten: 'Chi tiet theo cua', dong: t2, rong: [6, 12, 18, 28, 15, 15, 10, 14, 14, 32], dau: 1 },
+      { ten: 'Don dat kinh (Gop)', dong: t1, rong: [6, 28, 15, 15, 14, 14, 22, 14, 34], dau: 3, kieu_o: kieu_1, cao_dong: cao_1, gop_o: gop_1, kho_ngang: true },
+      { ten: 'Chi tiet theo cua', dong: t2, rong: [6, 12, 18, 28, 15, 15, 10, 14, 14, 32], dau: 1, kieu_o: kieu_2, cao_dong: cao_2, kho_ngang: true },
     ];
   };
   M.xlsxDatKinh = function (bo, tt) { return M.xlsx(M.trangDatKinh(bo, tt)); };
