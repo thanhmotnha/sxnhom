@@ -301,6 +301,19 @@ T('Phụ kiện Khoá · Bản lề · Chốt · Bánh xe và Giá vốn Nhôm c
   const khGo = M.tinh(M.apMau({ rong: 1600, cao: 2400, mau_nhom: 'van_go' }, M.timMau('D2Q'), {}, true));
   const svgGo = M.veSvg(khGo, { rong: 320, cao_max: 300 });
   ok(khGo.mau_nhom === 'van_go' && svgGo.includes('#7c3619') && svgGo.includes('svg-banle'), 'M.veSvg tự áp màu Vân gỗ từ mau_nhom và vẽ chi tiết bản lề 4D trên mép cánh');
+  // 16. Gợi ý KT chuẩn Lỗ Ban theo mẫu & Đọc tin nhắn Zalo tự nhiên của khách (v0.5.8)
+  const ktD1Q = M.layKtGoiY('D1Q');
+  ok(Array.isArray(ktD1Q) && ktD1Q.length >= 3 && ktD1Q[0].r === 810 && ktD1Q[1].r === 930, 'M.layKtGoiY trả về danh sách kích thước chuẩn số Đỏ Lỗ Ban cho D1Q');
+  const dsZalo = M.docTinZaloKhach('Cửa chính 4 cánh 2m8 x 2m7, 3 cửa phòng ngủ 930x2200, 2 cửa vệ sinh 810x2150, 4 cửa sổ lùa 2 cánh 1400x1500');
+  eq(dsZalo.map((c) => [c.ma_mau, c.rong, c.cao, c.so_luong]), [
+    ['D4QT', 2800, 2700, 1],
+    ['D1Q', 930, 2200, 3],
+    ['D1Q', 810, 2150, 2],
+    ['S2L', 1400, 1500, 4],
+  ], 'M.docTinZaloKhach đọc chính xác tin nhắn Zalo tự nhiên (đổi 2m8→2800, tách SL, đoán đúng mẫu D4QT/D1Q/S2L)');
+  const bangZalo = M.docBang('Cửa mặt tiền 4 cánh 2m8x2m7\n3 cửa phòng ngủ 930x2200');
+  eq([bangZalo.dong.length, bangZalo.dong[0].rong, bangZalo.dong[1].so_luong], [2, 2800, 3], 'M.docBang tự động nhận diện văn bản tự nhiên từ Zalo khi không phải bảng Tab/CSV');
+  ok(/dongBoNguocDs/.test(htmlBg) && /taiExcelBg/.test(htmlBg), 'M.htmlBaoGia hỗ trợ đồng bộ ngược giá sửa về tiện ích và hàm tải Excel trực tiếp');
 });
 
 chay('lõi');
