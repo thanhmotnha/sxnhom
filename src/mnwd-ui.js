@@ -221,10 +221,21 @@ tr.dang td{background:#eef3f9}
 .the-cua-combo.bo-chon{opacity:.42;background:#f1f5f9;border-color:#cbd5e1}
 .the-cua-combo .hinh-cb{height:64px;display:flex;align-items:center;justify-content:center;background:#fff;border:1px solid #dcfce7;border-radius:4px;overflow:hidden;padding:2px}
 .the-cua-combo .hinh-cb svg{max-width:100%;max-height:60px;width:auto;height:auto;display:block}
-.dai-chip-kt,.dai-chip-vt{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin:-2px 0 6px 80px}
+.dai-chip-kt,.dai-chip-vt,.dai-chip-kinh{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin:-2px 0 6px 80px}
 .chip-kt{height:20px;padding:0 6px;border-radius:10px;border:1px solid #fca5a5;background:#fef2f2;color:#991b1b;font:700 10.5px "Segoe UI",sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:2px;transition:all .12s}
 .chip-kt:hover{background:#fee2e2;border-color:#dc2626;transform:translateY(-1px)}
 .chip-kt.chon{background:#dc2626;border-color:#b91c1c;color:#fff}
+.chip-kinh{height:20px;padding:0 6px;border-radius:10px;border:1px solid #bae6fd;background:#f0f9ff;color:#0369a1;font:600 10.5px "Segoe UI",sans-serif;cursor:pointer;transition:all .12s}
+.chip-kinh:hover{background:#e0f2fe;border-color:#0284c7}
+.chip-kinh.chon{background:#0284c7;border-color:#0369a1;color:#fff;font-weight:700}
+.nut-ot-xem{height:22px;padding:0 8px;border-radius:11px;border:1px solid #94a3b8;background:#fff;color:#334155;font:600 10.5px "Segoe UI",sans-serif;cursor:pointer;white-space:nowrap;transition:all .12s}
+.nut-ot-xem:hover{border-color:#0284c7;color:#0284c7;background:#f0f9ff}
+.nut-ot-xem.co{border-color:#0284c7;background:#e0f2fe;color:#0c4a6e;font-weight:700}
+.lo-item-mini.co-bam{cursor:pointer;transition:all .12s}
+.lo-item-mini.co-bam:hover{border-color:#0052cc!important;background:#eff6ff!important;transform:translateY(-1px)}
+.lo-item-mini.dang-sua{border:1.5px solid #0052cc!important;background:#dbeafe!important;box-shadow:0 0 0 1px #0052cc}
+.lo-item-mini .xoa-mini{margin-left:2px;width:15px;height:15px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:#94a3b8;font-weight:700;font-size:11px;line-height:1}
+.lo-item-mini .xoa-mini:hover{background:#fee2e2;color:#dc2626}
 .hop-sua-nhanh-ds{display:flex;flex-direction:column;gap:3px;min-width:118px}
 .hop-sua-nhanh-ds input{height:21px!important;padding:0 4px!important;font:600 11px "Segoe UI",sans-serif!important;border:1px solid #0052cc!important;border-radius:3px!important;background:#fffef2!important}
 .hinh-ds.co-bam{cursor:pointer;transition:transform .12s,border-color .12s}
@@ -641,9 +652,30 @@ tr.dang td{background:#eef3f9}
         else self.themVaoDs();
       }
     };
-    [e.rong, e.cao, e.ky_hieu, e.so_luong, e.vi_tri].forEach((inp) => { if (inp) inp.addEventListener('keydown', nhanEnterVe); });
     e.ds_kinh = h('datalist', { id: 'mnwd-ds-kinh' });
-    s.appendChild(h('div', { class: 'hang' }, [h('label', { text: 'Kính' }), h('span', { class: 'o' }, [o('kinh', { placeholder: 'Mặc định theo hệ nhôm', list: 'mnwd-ds-kinh', title: 'Gõ vài chữ để chọn kính trong danh mục của hệ đang mở' })]), e.ds_kinh]));
+    s.appendChild(h('div', { class: 'hang' }, [h('label', { text: 'Kính' }), h('span', { class: 'o' }, [o('kinh', { placeholder: 'Mặc định theo hệ nhôm', list: 'mnwd-ds-kinh', title: 'Gõ vài chữ hoặc bấm nút chọn nhanh bên dưới để chọn loại kính' })]), e.ds_kinh]));
+    [e.rong, e.cao, e.ky_hieu, e.so_luong, e.vi_tri, e.kinh].forEach((inp) => { if (inp) inp.addEventListener('keydown', nhanEnterVe); });
+    const DS_KINH_NHANH = [
+      ['', 'Mặc định'],
+      ['Kính dán an toàn 6.38mm', '6.38 An toàn'],
+      ['Kính dán an toàn 8.38mm', '8.38 An toàn'],
+      ['Kính cường lực 8mm', '8 Cường lực'],
+      ['Kính cường lực 10mm', '10 Cường lực'],
+      ['Kính hộp 5-9-5mm', 'Kính hộp'],
+      ['Kính mờ 6.38mm', 'Kính mờ WC'],
+    ];
+    e.dai_chip_kinh = h('div', { class: 'dai-chip-kinh' }, DS_KINH_NHANH.map((ki) => h('button', {
+      type: 'button',
+      class: 'chip-kinh',
+      'data-kinh': ki[0],
+      text: ki[1],
+      title: ki[0] ? '1-Click chọn nhanh: ' + ki[0] : 'Dùng loại kính mặc định của hệ nhôm',
+      onclick: () => {
+        e.kinh.value = ki[0];
+        self.docForm();
+      },
+    })));
+    s.appendChild(e.dai_chip_kinh);
 
     // gom toàn bộ tuỳ chọn ít dùng vào 1 hộp đóng gọn
     e.nang_cao = h('details', null, [
@@ -694,6 +726,24 @@ tr.dang td{background:#eef3f9}
     e.kt_tren = h('input', { type: 'text', class: 'o-kt-khung kt-tren', inputmode: 'decimal', placeholder: '+Ô trên', title: 'Điền thẳng Chiều cao Ô thoáng / Ô trên (mm) — gõ 0 để bỏ ô thoáng', oninput: () => { e.t_cao.value = e.kt_tren.value; self.docForm(); } });
     e.xem_stage = h('div', { class: 'xem-stage' }, [e.xem_svg, e.kt_rong, e.kt_cao, e.kt_tren]);
 
+    e.nut_othoang_xem = h('button', {
+      type: 'button',
+      class: 'nut-ot-xem',
+      title: 'Bấm 1 chạm để Bật / Tắt Ô thoáng trên mà không cần đổi mẫu cửa',
+      text: '⊞ +Ô thoáng',
+      onclick: () => {
+        if (self.f.tu_do) return;
+        const cao_ht = Number(self.f.tren && self.f.tren.cao) || 0;
+        if (cao_ht > 0) {
+          self._cao_tren_cu = cao_ht;
+          e.t_cao.value = '0';
+        } else {
+          const cao_moi = self._cao_tren_cu > 0 ? self._cao_tren_cu : (self.f.loai === 'cua_so' ? 400 : 450);
+          e.t_cao.value = String(cao_moi);
+        }
+        self.docForm(true);
+      },
+    });
     e.thanh_mau_xem = h('div', { class: 'thanh-mau-xem' }, [
       h('span', { class: 'ds-cham-mau' }, [
         h('span', { style: 'font-size:11px;font-weight:700;color:#334155;margin-right:2px', text: '🎨 Màu nhôm:' }),
@@ -711,7 +761,10 @@ tr.dang td{background:#eef3f9}
           self.capNhatXem();
         },
       })))),
-      h('button', { type: 'button', class: 'nut-3d-xem', title: 'Mở Phòng Trưng Bày 3D để bấm Đóng/Mở thử cánh cửa và Ướm thử cửa lên ảnh chụp nhà thật', text: '🏠 Mở thử 3D & Ướm ảnh', onclick: () => self.moPhoiCanh3D([self.f]) }),
+      h('span', { style: 'display:flex;align-items:center;gap:4px' }, [
+        e.nut_othoang_xem,
+        h('button', { type: 'button', class: 'nut-3d-xem', title: 'Mở Phòng Trưng Bày 3D để bấm Đóng/Mở thử cánh cửa và Ướm thử cửa lên ảnh chụp nhà thật', text: '🏠 Mở thử 3D & Ướm ảnh', onclick: () => self.moPhoiCanh3D([self.f]) }),
+      ]),
     ]);
     e.thanh_pk_xem = h('div', { class: 'thanh-pk-xem' }, [
       chon('hang_pk', [['THEO_DON', '🔑 Hãng PK: Theo đơn']].concat((M.HANG_PK || []).map((x) => [x.ma, '🔑 ' + x.ngan + ' (' + x.phan_khuc.split(' ')[0] + ')'])), { title: 'Chọn hãng phụ kiện (Kinlong / 3H / Draho / Bogo / Cmech)' }),
@@ -945,6 +998,23 @@ tr.dang td{background:#eef3f9}
         btn.classList.toggle('chon', btn.getAttribute('data-mau') === m_chon);
       });
     }
+    if (e.nut_othoang_xem) {
+      const cao_tr = Number(f.tren && f.tren.cao) || 0;
+      const ten_ot = f.loai === 'cua_so' ? 'Ô trên' : 'Ô thoáng';
+      e.nut_othoang_xem.style.display = f.tu_do ? 'none' : '';
+      e.nut_othoang_xem.classList.toggle('co', cao_tr > 0);
+      e.nut_othoang_xem.textContent = cao_tr > 0 ? ('⊞ ' + ten_ot + ' ' + M.ghi(cao_tr) + ' ×') : ('⊞ +' + ten_ot);
+      e.nut_othoang_xem.title = cao_tr > 0
+        ? ('Đang có ' + ten_ot.toLowerCase() + ' cao ' + M.ghi(cao_tr) + 'mm — Bấm 1 chạm để BỎ ' + ten_ot.toLowerCase())
+        : ('Bấm 1 chạm để THÊM ' + ten_ot.toLowerCase() + ' trên (' + (this._cao_tren_cu > 0 ? this._cao_tren_cu : (f.loai === 'cua_so' ? 400 : 450)) + 'mm)');
+    }
+    if (e.dai_chip_kinh) {
+      const ki_ht = String(f.kinh || '').trim().toLowerCase();
+      Array.prototype.forEach.call(e.dai_chip_kinh.querySelectorAll('.chip-kinh'), (btn) => {
+        const kv = String(btn.getAttribute('data-kinh') || '').trim().toLowerCase();
+        btn.classList.toggle('chon', ki_ht === kv);
+      });
+    }
     // đồng bộ các ô điền kích thước trực tiếp trên khung hình vẽ (không đè khi đang gõ)
     const act = this.sh && this.sh.activeElement;
     if (e.kt_rong && act !== e.kt_rong) e.kt_rong.value = e.rong.value;
@@ -1107,21 +1177,52 @@ tr.dang td{background:#eef3f9}
       const ds_ve = (this.ds || []).filter((d) => !d.can_chon_mau);
       const con = ds_ve.filter((d) => d.trang_thai !== 'da_luu');
       if (this.ds && this.ds.length) {
+        const bgia_mini = M.bangBaoGia ? M.bangBaoGia(this.ds, this.cd.bao_gia, this.cd) : { tong: 0 };
+        const tong_bo_mini = this.ds.reduce((a, d) => a + (Number(d.cau_hinh && d.cau_hinh.so_luong) || 1), 0);
         const strip = h('div', { class: 'lo-ds-mini' });
         this.ds.forEach((d) => {
           const c = d.cau_hinh;
           let svg = '';
           if (!d.can_chon_mau) { try { const kd = self.keHoach(self.cauHinhDong(d)); if (kd && !kd.loi.length) svg = M.veSvg(kd, { rong: 28, cao_max: 24, co_kt: false }); } catch (x) { svg = ''; } }
-          strip.appendChild(h('div', { class: 'lo-item-mini', style: d.trang_thai === 'da_luu' ? 'border-color:#82c99b;background:#f4fbf6' : '', title: (c.ky_hieu || '') + ' · ' + M.moTa(c) + ' (' + M.ghi(c.rong) + '×' + M.ghi(c.cao) + ')' + (d.trang_thai === 'da_luu' ? ' — Đã lưu' : '') }, [
+          strip.appendChild(h('div', {
+            class: 'lo-item-mini co-bam' + (self.sua === d.id ? ' dang-sua' : ''),
+            style: d.trang_thai === 'da_luu' ? 'border-color:#82c99b;background:#f4fbf6' : '',
+            title: (c.ky_hieu || '') + ' · ' + M.moTa(c) + ' (' + M.ghi(c.rong) + '×' + M.ghi(c.cao) + ')' + (d.trang_thai === 'da_luu' ? ' — Đã lưu' : '') + ' — 💡 Bấm để nạp lên sửa ngay',
+            onclick: () => {
+              if (ban) return;
+              self.sua = d.id;
+              self.f = M.chuanHoa(d.cau_hinh, self.cd);
+              self.kq = null; self.hoi = null;
+              self.nhom = self.f.loai;
+              self.veNhomMau();
+              self.dienForm();
+            },
+          }, [
             svg ? h('span', { class: 'h-mini', html: svg }) : null,
             h('span', { html: '<b>' + esc(c.ky_hieu || c.ma_mau || '—') + '</b> ' + M.ghi(c.rong) + '×' + M.ghi(c.cao) + (c.so_luong > 1 ? ' ×' + c.so_luong : '') + (d.trang_thai === 'da_luu' ? ' ✓' : '') }),
+            h('span', {
+              class: 'xoa-mini',
+              title: 'Xoá nhanh cửa ' + (c.ky_hieu || '') + ' khỏi loạt',
+              text: '×',
+              onclick: (ev) => {
+                ev.stopPropagation();
+                if (ban) return;
+                self.ghiLichSuDs('Xoá cửa ' + (c.ky_hieu || ''));
+                self.ds = self.ds.filter((x) => x.id !== d.id);
+                if (self.sua === d.id) self.sua = null;
+                if (self.dang_mo === d.id) self.dang_mo = null;
+                self.luuDs(); self.demDs(); self.veNut();
+              },
+            }),
           ]));
         });
         e.lo_nhanh.appendChild(h('div', { class: 'lo-nhanh' }, [
           h('div', { style: 'display:flex;align-items:center;gap:6px;justify-content:space-between;flex-wrap:wrap' }, [
-            h('span', { html: '<b>Loạt cửa (' + ds_ve.length + ' bộ' + (con.length && con.length < ds_ve.length ? ' · ' + con.length + ' mới thêm' : '') + '):</b>' }),
-            h('div', { style: 'display:flex;gap:4px' }, [
+            h('span', { html: '<b>Loạt cửa (' + ds_ve.length + ' dòng · ' + tong_bo_mini + ' bộ' + (bgia_mini.tong > 0 ? ' · <span style="color:#0052cc">💰 ' + M.tien(bgia_mini.tong) + ' đ</span>' : '') + '):</b>' }),
+            h('div', { style: 'display:flex;gap:4px;flex-wrap:wrap' }, [
               h('button', { class: 'nut nho', disabled: ban, text: '+ Nhập nhanh loạt cửa', onclick: () => { self.doiThe('ds'); self.moThemLo(); } }),
+              h('button', { class: 'nut nho', disabled: ban || !ds_ve.length, style: 'background:#eff6ff;border-color:#93c5fd;color:#1d4ed8;font-weight:700', title: 'Mở ngay tờ Báo giá A4 có hình vẽ từng bộ cửa mà không cần chuyển tab', text: '📄 Báo giá (' + ds_ve.length + ')', onclick: () => self.moBaoGia() }),
+              h('button', { class: 'nut nho', disabled: ban || !ds_ve.length, style: 'background:#0068ff;border-color:#0068ff;color:#fff', title: 'Copy ngay nội dung Báo giá + Link Online để dán vào Zalo gửi khách', text: '📋 Copy Zalo', onclick: () => self.copyZaloNhanh() }),
               h('button', { class: 'nut nho', disabled: ban || !ds_ve.length, title: 'Xuất bản vẽ kỹ thuật theo Khung tên riêng của xưởng (A4 Ngang)', text: '📐 Bản vẽ Khung tên', onclick: () => self.sanXuat('khung_ten') }),
             ]),
           ]),
@@ -1449,16 +1550,24 @@ tr.dang td{background:#eef3f9}
     const f = JSON.parse(JSON.stringify(this.f));
     const tu_dong = !String(f.ky_hieu || '').trim();
     if (tu_dong) f.ky_hieu = this.kyHieuTuDong(f.loai);
+    this.ghiLichSuDs('Thêm cửa ' + (f.ky_hieu || ''));
     const id = this._idMoi();
     if (this.anh_ve_cuoi) this.anh[id] = this.anh_ve_cuoi;
-    this.ds.push({ id: id, cau_hinh: f, trang_thai: 'cho' });
+    const dong_moi = { id: id, cau_hinh: f, trang_thai: 'cho' };
+    if (M.uocTinhBo) {
+      const fc = this.cauHinhDong(dong_moi);
+      const ten_he = this.tenHe(fc.he_nhom) || (this.tt && this.tt.he_nhom && this.tt.he_nhom.ten) || '';
+      dong_moi.gia = M.uocTinhBo(fc, this.cd, ten_he);
+    }
+    this.ds.push(dong_moi);
     this._vua_them_id = id;
     this.luuDs(); this.demDs();
     this.kq = {
       loai: 'tot',
-      html: 'Đã thêm <b>' + esc(f.ky_hieu || M.moTa(f)) + '</b> (' + M.ghi(f.rong) + '×' + M.ghi(f.cao) + ') vào loạt cửa (' + this.ds.length + ' dòng).',
+      html: 'Đã thêm <b>' + esc(f.ky_hieu || M.moTa(f)) + '</b> (' + M.ghi(f.rong) + '×' + M.ghi(f.cao) + (dong_moi.gia ? ' · 💰 <b>' + M.tien(dong_moi.gia.tong) + ' đ</b>' : '') + ') vào loạt cửa (' + this.ds.length + ' dòng).',
       nut: [
         h('button', { class: 'nut nho luu-ngay', title: 'Tự động vẽ và lưu toàn bộ danh sách vào đơn hàng trên WindoorCraft', text: '⚡ Lưu cả loạt (' + this.ds.length + ' bộ) vào đơn WindoorCraft', onclick: () => self.chayLoNgay(false) }),
+        h('button', { class: 'nut nho chinh', title: 'Mở ngay tờ Báo giá A4 có hình vẽ cửa', text: '📄 Mở Báo giá', onclick: () => self.moBaoGia() }),
         h('button', { class: 'nut nho', text: 'Xem Danh sách', onclick: () => self.doiThe('ds') }),
       ],
     };
@@ -1470,7 +1579,21 @@ tr.dang td{background:#eef3f9}
   };
   U.capNhatDong = function () {
     const d = this.timDong(this.sua);
-    if (d) { d.cau_hinh = JSON.parse(JSON.stringify(this.f)); if (d.trang_thai !== 'da_luu') d.trang_thai = 'cho'; d.loi = ''; delete d.can_chon_mau; delete d.gia; delete this.anh[d.id]; this.luuDs(); }
+    if (d) {
+      this.ghiLichSuDs('Cập nhật cửa ' + ((d.cau_hinh && d.cau_hinh.ky_hieu) || ''));
+      d.cau_hinh = JSON.parse(JSON.stringify(this.f));
+      if (d.trang_thai !== 'da_luu') d.trang_thai = 'cho';
+      d.loi = '';
+      delete d.can_chon_mau;
+      delete d.gia;
+      delete this.anh[d.id];
+      if (M.uocTinhBo) {
+        const fc = this.cauHinhDong(d);
+        const ten_he = this.tenHe(fc.he_nhom) || (this.tt && this.tt.he_nhom && this.tt.he_nhom.ten) || '';
+        d.gia = M.uocTinhBo(fc, this.cd, ten_he);
+      }
+      this.luuDs();
+    }
     this.sua = null;
     this.kq = { loai: 'tot', html: 'Đã cập nhật dòng trong danh sách.' };
     this.doiThe('ds');
@@ -1807,6 +1930,55 @@ tr.dang td{background:#eef3f9}
     }
     this.luuDs(); this.veDs();
   };
+  /** Đổi nhanh Mẫu cửa (D1Q, D2QT, S2L...) trực tiếp tại cột Mẫu trong bảng Danh sách */
+  U.suaNhanhMau = function (d, el) {
+    if (this.ban || this.lo || !d || !el || el.querySelector('select')) return;
+    const self = this, c = d.cau_hinh;
+    const sel = h('select', {
+      style: 'height:22px;font-size:11.5px;width:128px;border:1.5px solid #0052cc;border-radius:4px;background:#fffef2;font-weight:700;color:#0a2540',
+      title: 'Chọn mẫu cửa mới cho dòng này',
+      onclick: (ev) => ev.stopPropagation(),
+    }, self.dsMau().map((x) => h('option', { value: x.ma, selected: x.ma === c.ma_mau, text: x.ma + ' — ' + x.ten.replace(/^Cửa (đi|sổ) /, '') })));
+    el.textContent = '';
+    el.appendChild(sel);
+    sel.focus();
+    let da_xong = false;
+    const dong = (doi) => {
+      if (da_xong) return;
+      da_xong = true;
+      if (doi && sel.value && sel.value !== c.ma_mau) {
+        const xm = M.timMau(sel.value, self.cd.mau_rieng);
+        if (xm) {
+          self.ghiLichSuDs('Đổi mẫu cửa ' + (c.ky_hieu || '') + ' sang ' + xm.ma);
+          const giu_vt = c.vi_tri || '';
+          const giu_kh = c.ky_hieu || '';
+          const giu_sl = c.so_luong || 1;
+          const giu_ki = c.kinh || '';
+          d.cau_hinh = M.apMau(c, xm, self.cd, true);
+          d.cau_hinh.ky_hieu = giu_kh;
+          d.cau_hinh.vi_tri = giu_vt;
+          d.cau_hinh.so_luong = giu_sl;
+          d.cau_hinh.kinh = giu_ki;
+          if (self.cd.he_nhom_theo_mau && self.cd.he_nhom_theo_mau[xm.ma]) {
+            d.cau_hinh.he_nhom = self.cd.he_nhom_theo_mau[xm.ma];
+          }
+          if (M.uocTinhBo) {
+            const fc = self.cauHinhDong(d);
+            const ten_he = self.tenHe(fc.he_nhom) || (self.tt && self.tt.he_nhom && self.tt.he_nhom.ten) || '';
+            d.gia = M.uocTinhBo(fc, self.cd, ten_he);
+          }
+          self.luuDs();
+        }
+      }
+      self.veDs();
+    };
+    sel.addEventListener('change', () => dong(true));
+    sel.addEventListener('blur', () => dong(false));
+    sel.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Escape') { ev.preventDefault(); dong(false); }
+      else if (ev.key === 'Enter') { ev.preventDefault(); dong(true); }
+    });
+  };
   /** Sửa nhanh Ký hiệu · Vị trí · Kính ngay tại ô đầu tiên trong bảng Danh sách */
   U.suaNhanhKhVt = function (d, td) {
     if (this.ban || this.lo || !d || !td || td.querySelector('input')) return;
@@ -2135,7 +2307,6 @@ tr.dang td{background:#eef3f9}
       h('button', { class: 'nut nho', disabled: ban, title: 'Dán trực tiếp tin nhắn Zalo của khách/thợ (VD: "Cửa chính 4 cánh 2m8x2m7, 3 cửa phòng ngủ 930x2200") hoặc bảng Excel', text: '📋 Dán từ Zalo / Excel', onclick: () => self.moDan() }),
       h('button', { class: 'nut nho', disabled: ban, title: 'Đồng bộ / Lấy các bộ cửa từ đơn hàng đang mở trên WindoorCraft về Danh sách', text: '🔄 Đồng bộ từ Windoor', onclick: () => self.dongBoTuWindoor() }),
       h('button', { class: 'nut nho', disabled: ban || !this.ds.length, title: 'Đổi đồng loạt Chiều mở (Mở ra ngoài / vào trong), Loại kính, Hãng phụ kiện hoặc % đơn giá cho cả đơn', text: '⚙️ Đổi đồng loạt', onclick: () => self.moDoiDongLoat() }),
-      h('button', { class: 'nut nho', disabled: !this.ds.length, title: 'Xuất Bảng báo giá ra file Excel (.xlsx) đầy đủ quy cách, phụ kiện, đơn giá & thành tiền', text: '📊 Báo giá Excel', onclick: () => self.xuatExcelBaoGia() }),
       h('button', { class: 'nut nho', disabled: !this.ds.length, text: 'Xuất CSV', onclick: () => self.xuatCsv() }),
       so_undo > 0 ? h('button', { class: 'nut nho', disabled: ban, style: 'background:#fffbeb;border-color:#f59e0b;color:#92400e;font-weight:700', title: 'Hoàn tác (khôi phục) lại thao tác vừa xoá hoặc sửa trong Danh sách', text: '↩ Hoàn tác (' + so_undo + ')', onclick: () => self.hoanTacDs() }) : null,
       h('span', { style: 'flex:1' }),
@@ -2201,8 +2372,8 @@ tr.dang td{background:#eef3f9}
       const c = d.cau_hinh;
       const he = self.heCuaDong(d);
       const o_mau = d.can_chon_mau
-        ? h('select', { style: 'height:24px;font-size:12px', onchange: (ev) => { const x = M.timMau(ev.target.value, self.cd.mau_rieng); if (x) { d.cau_hinh = M.apMau(c, x, self.cd, true); if (d.tren_cao) d.cau_hinh.tren.cao = d.tren_cao; delete d.can_chon_mau; self.luuDs(); self.veDs(); } } }, [h('option', { value: '', text: 'Chọn mẫu…' + (d.mau_goc ? ' (' + d.mau_goc + ')' : '') })].concat(self.dsMau().map((x) => h('option', { value: x.ma, text: x.ma + ' — ' + x.ten }))))
-        : h('span', { title: M.moTa(c) + (he ? '\nHệ nhôm: ' + self.tenHe(he) : '\nHệ nhôm: theo hệ đang chọn'), html: '<b>' + esc(c.ma_mau || '—') + '</b>' + (c.tren.cao > 0 ? ' <span class="nho2">+' + M.ghi(c.tren.cao) + '</span>' : '') + (he ? '' : ' <span class="nho2" title="Chưa gán hệ nhôm — sẽ dùng hệ đang chọn">⚠</span>') });
+        ? h('select', { style: 'height:24px;font-size:12px', onchange: (ev) => { const x = M.timMau(ev.target.value, self.cd.mau_rieng); if (x) { d.cau_hinh = M.apMau(c, x, self.cd, true); if (d.tren_cao) d.cau_hinh.tren.cao = d.tren_cao; delete d.can_chon_mau; if (M.uocTinhBo) { const fc = self.cauHinhDong(d); d.gia = M.uocTinhBo(fc, self.cd, self.tenHe(fc.he_nhom) || ''); } self.luuDs(); self.veDs(); } } }, [h('option', { value: '', text: 'Chọn mẫu…' + (d.mau_goc ? ' (' + d.mau_goc + ')' : '') })].concat(self.dsMau().map((x) => h('option', { value: x.ma, text: x.ma + ' — ' + x.ten }))))
+        : h('span', { class: 'sua-nhanh-o', title: M.moTa(c) + (he ? '\nHệ nhôm: ' + self.tenHe(he) : '\nHệ nhôm: theo hệ đang chọn') + '\n💡 Bấm để đổi nhanh Mẫu cửa (D1Q, D2QT, S2L...) ngay tại bảng', html: '<b>' + esc(c.ma_mau || '—') + '</b>' + (c.tren.cao > 0 ? ' <span class="nho2">+' + M.ghi(c.tren.cao) + '</span>' : '') + (he ? '' : ' <span class="nho2" title="Chưa gán hệ nhôm — sẽ dùng hệ đang chọn">⚠</span>'), onclick: (ev) => { ev.stopPropagation(); self.suaNhanhMau(d, o_mau); } });
       let svg_ds = '';
       if (!d.can_chon_mau) {
         try {
@@ -2339,7 +2510,7 @@ tr.dang td{background:#eef3f9}
           h('div', { class: 'nho2', style: 'margin-top:4px;padding:4px 6px;background:#eef4fb;border-radius:5px;color:#0a2540', html: 'Tổng nhôm: <b>' + String(th_pk.tong_kg).replace('.', ',') + ' kg</b> (vốn nhôm <b>' + M.tien(th_pk.tong_von_nhom) + ' đ</b>) · Vốn kính: <b>' + M.tien(th_pk.tong_von_kinh) + ' đ</b> · Vốn phụ kiện khoá: <b>' + M.tien(th_pk.tong_von_pk) + ' đ</b> → Tổng vốn: <b>' + M.tien(th_pk.tong_von) + ' đ</b> · Lãi dự kiến: <b style="color:' + (th_pk.tong_lai < 0 ? '#b03a2e' : '#1d5c37') + '">' + M.tien(th_pk.tong_lai) + ' đ</b>' })
         );
       }
-      s.appendChild(h('details', { class: 'bang-pk-he', open: true }, [
+      s.appendChild(h('details', { class: 'bang-pk-he', open: this.ds.length <= 4 }, [
         h('summary', { text: '🔑 Bảng kê Phụ kiện Khoá (' + th_pk.phu_kien.length + ' mục) & Giá vốn Nhôm các hệ (' + String(th_pk.tong_kg).replace('.', ',') + ' kg)' }),
         h('div', { class: 'trong' }, nd_trong),
       ]));
