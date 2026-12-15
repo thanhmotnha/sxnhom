@@ -2423,6 +2423,8 @@ tr.dang td{background:#eef3f9}
     s.appendChild(h('div', { class: 'nho2', style: 'margin:6px 0 0', text: this.ds.length + ' dòng · ' + tong_bo + ' bộ · còn ' + con.length + ' dòng chưa lưu' + (thieu ? ' · ' + thieu + ' dòng chưa chọn mẫu' : '') }));
     const bgia = M.bangBaoGia(this.ds, this.cd.bao_gia, this.cd);
     const chua_gia = this.ds.filter((d) => !d.gia && !d.can_chon_mau);
+    // dòng chưa có giá WindoorCraft: chưa có giá, hoặc mới là giá ước tính ⚡ theo định mức xưởng
+    const can_gia_wc = this.ds.filter((d) => (!d.gia || d.gia.uoc_tinh) && !d.can_chon_mau);
     const ds_ve = this.ds.filter((d) => !d.can_chon_mau);
     s.appendChild(h('div', { class: 'tong-gia' }, [
       h('span', { html: bgia.dong.length ? 'Tổng ' + bgia.dong.length + ' dòng có giá: <b class="lon">' + M.tien(bgia.tong) + ' đ</b> · ' + String(bgia.dien_tich).replace('.', ',') + ' m²' + (() => {
@@ -2451,7 +2453,7 @@ tr.dang td{background:#eef3f9}
       })(),
       h('button', { class: 'nut nho', disabled: ban || !ds_ve.length, title: 'So sánh nhanh 3 Phương án Giá (Tiết kiệm Draho · Tiêu chuẩn 3H/Kinlong · Cao cấp Cmech) để tư vấn chốt khách', text: '⚖️ 3 Phương án giá', onclick: () => self.moSoSanhGia() }),
       h('button', { class: 'nut nho', disabled: ban || !ds_ve.length, title: 'Tính nhanh 1 giây theo định mức Hệ nhôm · Kính · Phụ kiện khoá của xưởng (không cần chờ vẽ trong WindoorCraft)', text: '⚡ Tính nhanh 1 giây', onclick: () => self.tinhNhanhDs() }),
-      h('button', { class: 'nut nho', disabled: ban || !chua_gia.length, title: 'Vẽ lần lượt từng dòng chưa có giá và hỏi giá WindoorCraft. Không lưu đơn hàng.', text: 'Tính giá' + (chua_gia.length ? ' ' + chua_gia.length + ' dòng' : ''), onclick: () => self.hoiTinhGia() }),
+      h('button', { class: 'nut nho', disabled: ban || !can_gia_wc.length, title: 'Vẽ lần lượt từng dòng chưa có giá WindoorCraft (kể cả dòng đang là giá ước tính ⚡) và hỏi giá chính xác của WindoorCraft. Không lưu đơn hàng.', text: 'Tính giá' + (can_gia_wc.length ? ' ' + can_gia_wc.length + ' dòng' : ''), onclick: () => self.hoiTinhGia() }),
       h('button', { class: 'nut nho', disabled: ban || !ds_ve.length, style: 'background:#0068ff;border-color:#0068ff;color:#fff', title: 'Copy ngay nội dung Báo giá kèm Link xem Online (có hình vẽ cửa) để dán thẳng vào Zalo gửi khách', text: '📋 Copy Zalo + Link Online', onclick: () => self.copyZaloNhanh() }),
       h('button', { class: 'nut nho chinh', disabled: ban || !ds_ve.length, title: 'Mở trang Báo giá gửi khách (có hình từng bộ cửa) — in A4, lưu PDF, tải file hoặc copy gửi Zalo', text: 'Báo giá', onclick: () => self.moBaoGia() }),
     ]));
@@ -3048,7 +3050,7 @@ tr.dang td{background:#eef3f9}
     const ss = this.dr.sanSang();
     if (!ss.ok) { this.kq_lo = { loai: 'loi', html: esc(ss.ly_do) }; return this.veDs(); }
     const tt = this.dr.trangThai();
-    const n = this.ds.filter((d) => !d.gia && !d.can_chon_mau).length;
+    const n = this.ds.filter((d) => (!d.gia || d.gia.uoc_tinh) && !d.can_chon_mau).length;
     let html = 'Tiện ích sẽ vẽ lần lượt <b>' + n + ' dòng</b> và hỏi giá WindoorCraft, mỗi dòng vài giây. <b>Không lưu</b> gì vào đơn hàng.';
     if (!tt.trong && !tt.ma_bo) html += '<br><b>Bản vẽ đang mở chưa lưu sẽ bị xoá.</b>';
     if (tt.ma_bo) html += '<br>Bộ đang mở (đã lưu) không bị đổi — tiện ích vẽ trên bản vẽ mới.';
@@ -3057,7 +3059,7 @@ tr.dang td{background:#eef3f9}
   };
   U.chayTinhGia = async function (ds_lam, sau) {
     const self = this;
-    const con = ds_lam || this.ds.filter((d) => !d.gia && !d.can_chon_mau);
+    const con = ds_lam || this.ds.filter((d) => (!d.gia || d.gia.uoc_tinh) && !d.can_chon_mau);
     this.lo = { i: 0, tong: con.length, dung: false, ten: '', viec: 'gia' };
     this.kq_lo = null; this.hoi = null;
     let xong = 0;

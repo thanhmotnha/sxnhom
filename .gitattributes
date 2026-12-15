@@ -1,0 +1,3 @@
+# Tệp phát hành được ký (dist/phat-hanh.json → chu_ky): chữ ký tính trên đúng từng byte,
+# nên git KHÔNG được đổi xuống dòng (CRLF/LF) của tệp này trên bất kỳ máy nào.
+dist/mn-windoor.js -text

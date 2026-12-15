@@ -6,7 +6,9 @@
 const fs = require('fs');
 const path = require('path');
 const R = (...p) => path.join(__dirname, ...p);
-const doc = (f) => fs.readFileSync(R(f), 'utf8');
+// Luôn xuống dòng LF: máy Windows (git core.autocrlf=true) lấy mã nguồn ra dạng CRLF, nếu để nguyên thì
+// dist/mn-windoor.js được ký trên byte CRLF nhưng git lưu LF → chữ ký trên GitHub sai, mọi máy bỏ qua bản mới.
+const doc = (f) => fs.readFileSync(R(f), 'utf8').replace(/\r\n/g, '\n');
 const THU_TU = ['src/mnwd-core.js', 'src/mnwd-preview.js', 'src/mnwd-sanxuat.js', 'src/mnwd-driver.js', 'src/mnwd-ui.js', 'src/mnwd-main.js'].filter((f) => fs.existsSync(R(f)));
 const core = doc('src/mnwd-core.js');
 const V = (core.match(/M\.PHIEN_BAN = '([^']+)'/) || [])[1];

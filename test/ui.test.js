@@ -97,7 +97,7 @@ T('Chọn mẫu, đổi cấu tạo, ô chờ, cảnh báo', async () => {
   await pg.o(O.rong).fill('3400');
   ok(/Cánh lùa phần chính rộng khoảng \d+ > 1500/.test(await pg.h.locator('.cot-phai .tb.cb').innerText()), 'cảnh báo cánh quá rộng');
   await pg.bam('Ô chờ');
-  ok(/trừ khe 10 \(rộng\), 10 \(cao\) → khung 3390 × 1190/.test(await pg.h.locator('.cot-trai .nho2').first().innerText()), 'ô chờ trừ khe', await pg.h.locator('.cot-trai .nho2').first().innerText());
+  ok(/trừ khe 10 \(rộng\), 10 \(cao\) → khung 3390 × 1190/.test(await pg.h.locator('.cot-trai .nho2', { hasText: 'trừ khe' }).first().innerText()), 'ô chờ trừ khe', await pg.h.locator('.cot-trai .nho2').allInnerTexts());
   await pg.o(O.cao).fill('');
   ok(/Chưa nhập chiều cao/.test(await pg.h.locator('.cot-phai .tb.loi').innerText()), 'thiếu cao → lỗi');
   ok(await pg.h.getByRole('button', { name: 'Vẽ vào WindoorCraft' }).isDisabled(), 'nút vẽ khoá khi lỗi');
@@ -122,9 +122,9 @@ T('Dán từ Excel → vẽ và lưu cả danh sách vào một đơn', async ()
   await pg.the('cd');
   await pg.h.locator('section[data-s="cd"] .hang:has(b:text-is("D2QT")) select').selectOption('151076');
   await pg.the('ds');
-  await pg.bam('Dán từ Excel');
+  await pg.bam('📋 Dán từ Zalo / Excel');
   await pg.h.locator('section[data-s="ds"] textarea').fill('Ký hiệu\tMẫu\tRộng\tCao\tSL\tÔ thoáng\tVị trí\nD1\tD2QT\t1600\t2700\t2\t550\tPhòng khách\nS1\tS2L\t1400\t1200\t4\t\tPhòng ngủ\nS2\tkiểu lạ\t800\t1000\t1\nX\tV1\t\t500');
-  ok(/Nhận 3 dòng, 1 dòng chưa rõ mẫu.*Bỏ qua 1 dòng: dòng 5 \(thiếu rộng hoặc cao\)/.test(await pg.h.locator('.tb.hoi .nho2').innerText()), 'báo kết quả đọc', await pg.h.locator('.tb.hoi .nho2').innerText());
+  ok(/Nhận 3 dòng \(7 bộ cửa\), 1 dòng chưa rõ mẫu.*Bỏ qua 1 dòng: dòng 5 \(thiếu rộng hoặc cao\)/.test(await pg.h.locator('.tb.hoi .nho2').innerText()), 'báo kết quả đọc', await pg.h.locator('.tb.hoi .nho2').innerText());
   await pg.bam('Thêm vào danh sách');
   eq(await pg.h.locator('section[data-s="ds"] tbody tr').count(), 3, '3 dòng');
   ok(await pg.h.getByRole('button', { name: 'Vẽ và lưu cả 2 dòng vào một đơn hàng' }).isVisible(), 'dòng chưa chọn mẫu không tính');
@@ -164,12 +164,12 @@ T('Kính: gõ ở form có gợi ý theo hệ đang mở, sai tên thì cảnh b
   await o_kinh.fill('kinh la');
   ok(/không có loại kính "kinh la"/.test(await pg.h.locator('.cot-phai .tb.cb').innerText()), 'tên không có trong danh mục → cảnh báo ngay');
   await o_kinh.fill('kinh 8.38ts');
-  eq(await pg.h.locator('.cot-phai .tb.cb').count(), 0, 'gõ thường vẫn nhận, hết cảnh báo');
+  eq(await pg.h.locator('.cot-phai .tb.cb', { hasText: 'không có loại kính' }).count(), 0, 'gõ thường vẫn nhận, hết cảnh báo kính');
   await pg.bam('Vẽ vào WindoorCraft'); await pg.waitForTimeout(250);
   ok(/kính KINH 8\.38TS\. Đối chiếu với bản vẽ: khớp/.test(await pg.h.locator('.cot-phai .tb.tot').innerText()), 'vẽ xong báo đúng loại kính', await pg.h.locator('.cot-phai .tb').first().innerText());
   eq(await pg.K(() => [K.oi.order_info.guigelabel, webcc.shapeManager.shapem[0].kinh]), ['KINH 8.38TS', 'KINH 8.38TS'], 'ô Kính của WindoorCraft và bản vẽ cùng đổi');
   await pg.the('ds');
-  await pg.bam('Dán từ Excel');
+  await pg.bam('📋 Dán từ Zalo / Excel');
   await pg.h.locator('section[data-s="ds"] textarea').fill('Ký hiệu;Mẫu;Rộng;Cao;SL;Kính\nS1;S2Q;1200;1400;1;KINH HOP 19MM\nS2;S2Q;1200;1400;1;\nS3;S2Q;1200;1400;1;kính tự chế');
   await pg.bam('Thêm vào danh sách');
   ok(/KINH HOP 19MM/.test(await pg.h.locator('section[data-s="ds"] tbody tr').first().innerText()), 'dòng có ghi kính hiện tên kính');

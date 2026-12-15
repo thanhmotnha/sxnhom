@@ -93,7 +93,7 @@ T('Trang In (/printer): tự động Việt hoá & thay Khung tên CTG WINDOWS &
   ok(/Hotline: 0944\.886\.989/.test(txt) && /KHÁCH HÀNG KÝ DUYỆT/.test(txt), 'tự động thay Tel: 0 và Client signature');
   ok(/Ký hiệu \/ SL/.test(txt) && /D3 \/ 1 bộ/.test(txt) && /Xám đá \(Ghi sần\)/.test(txt) && /Tổng cộng: 6 bộ/.test(txt) && /Tờ: 1 \/ 6/.test(txt), 'tự động dịch bảng thông số và màu nhôm tiếng Trung sang tiếng Việt');
   ok(!/1\.Please check the size/.test(txt) && /Quý khách vui lòng kiểm tra kỹ/.test(txt), 'tự động dịch đoạn lưu ý tiếng Anh màu đỏ sang tiếng Việt');
-  ok(logoSrc && logoSrc.startsWith('data:image/svg+xml;utf8,') && logoSrc.includes('Ctgdoors.vn'), 'tự động thay logo bánh răng bằng logo CTG WINDOWS & DOOR');
+  ok(logoSrc && logoSrc.startsWith('data:image/png;base64,') && logoSrc === await pg.evaluate(() => window.MNWD.LOGO_CTG_DATA), 'tự động thay logo bánh răng bằng logo CTG WINDOWS & DOOR (ảnh PNG chính thức)');
   await pg.close();
   const pg2 = await mo('/login', 'login');
   eq(await pg2.locator('#mnwd-host').count(), 0, 'trang đăng nhập: chưa gắn gì vào trang');
@@ -147,8 +147,9 @@ T('Nhập nhanh 1 loạt cửa, hiển thị hình SVG ở Danh sách, và vẽ 
   await pg.locator('#mnwd-host button.mo').click();
   await pg.locator('#mnwd-host button[data-the="ds"]').click();
   await pg.locator('#mnwd-host section[data-s="ds"] button:has-text("+ Thêm loạt cửa")').click();
+  await pg.locator('#mnwd-host section[data-s="ds"] details summary').click(); // ô gõ chữ nằm trong mục thu gọn (v0.5.5)
   await pg.locator('#mnwd-host section[data-s="ds"] textarea').fill('900x2200, 1200x2400x2 Phòng ngủ, S2L 1400x1200x3');
-  eq(await pg.locator('#mnwd-host section[data-s="ds"] .lo-item-mini .h-mini svg').count(), 3, 'xem trước 3 hình SVG trong hộp nhập nhanh loạt cửa');
+  eq(await pg.locator('#mnwd-host section[data-s="ds"] .luoi-the-lo .the-cua-lo svg').count(), 3, 'xem trước 3 hình SVG trong hộp nhập nhanh loạt cửa');
   await pg.locator('#mnwd-host section[data-s="ds"] button:has-text("⚡ Thêm & Vẽ lưu ngay cả loạt")').click();
   await pg.locator('#mnwd-host section[data-s="ds"] .tb.tot').waitFor({ timeout: 15000 });
   eq(await pg.evaluate(() => K.draw.$route.name), 'draw', 'tự mở sang trang Thiết kế khi bấm vẽ loạt từ /orders');
@@ -173,6 +174,7 @@ T('Nhập nhanh 1 loạt cửa, hiển thị hình SVG ở Danh sách, và vẽ 
   ok(await pg.locator('#mnwd-host section[data-s="ds"] .pk-ds').first().isVisible(), 'hiện tóm tắt Khoá & Bản lề ngay trên từng dòng cửa ở Danh sách');
   await pg.locator('#mnwd-host section[data-s="ds"] button:has-text("⚡ Tính nhanh 1 giây")').click();
   ok(await pg.locator('#mnwd-host section[data-s="ds"] .bang-pk-he').isVisible(), 'hiện Bảng kê Phụ kiện Khoá & Giá vốn Nhôm các hệ');
+  await pg.locator('#mnwd-host section[data-s="ds"] .bang-pk-he').evaluate((el) => { el.open = true; }); // > 4 dòng thì bảng kê thu gọn sẵn
   const txtPkHe = await pg.locator('#mnwd-host section[data-s="ds"] .bang-pk-he').innerText();
   ok(/Bộ khoá tay gạt đa điểm/.test(txtPkHe) && /Bản lề 4D/.test(txtPkHe) && /XINGFA-55|Xingfa Hệ 55/i.test(txtPkHe), 'bảng tổng hợp liệt kê đủ Khoá đa điểm, Bản lề 4D và Hệ nhôm Xingfa 55');
   // Kiểm thử Cài đặt → Bảng Giá vốn Nhôm các hệ & Phụ kiện Khoá
