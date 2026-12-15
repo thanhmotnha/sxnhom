@@ -110,12 +110,21 @@ XacThuc.prototype.huyPhienCua = function (uid) {
   Object.keys(ph).forEach((k) => { if (ph[k].uid === uid) delete ph[k]; });
   this.kho.ghi('phien.json', ph);
 };
-/** Người dùng tự đổi mã PIN của mình (cần nhập đúng PIN hiện tại) */
+/** Người dùng tự đổi mã PIN của mình (cần nhập đúng PIN hiện tại).
+ *  Chống dò PIN bằng phiên đăng nhập bị lộ: sai PIN hiện tại GIOI_HAN_DOI_PIN.toi_da lần → khoá đổi PIN của tài khoản đó một lúc. */
+const GIOI_HAN_DOI_PIN = { toi_da: 5, phut: 10 };
 XacThuc.prototype.doiPin = function (uid, pin_cu, pin_moi) {
+  const bay = Date.now(), k = 'p|' + uid, s = this.sai[k], g = GIOI_HAN_DOI_PIN;
+  if (s && s.den > bay) throw new Error('Sai quá nhiều lần — thử lại sau ' + Math.ceil((s.den - bay) / 60000) + ' phút.');
   const ds = this.dsNguoi();
   const n = ds.filter((x) => x.id === uid && !x.khoa)[0];
   if (!n) throw new Error('Không tìm thấy tài khoản.');
-  if (!bang(bamPin(String(pin_cu || ''), n.muoi), n.pin)) throw new Error('Mã PIN hiện tại không đúng.');
+  if (!bang(bamPin(String(pin_cu || ''), n.muoi), n.pin)) {
+    const m = this.sai[k] = { n: (s && (!s.den || s.den > bay) && bay - s.cuoi < g.phut * 60000 ? s.n : 0) + 1, den: 0, cuoi: bay };
+    if (m.n >= g.toi_da) m.den = bay + g.phut * 60000;
+    throw new Error('Mã PIN hiện tại không đúng.');
+  }
+  delete this.sai[k];
   const la_chu = n.vai.indexOf('chu') >= 0;
   if (!pinHopLe(pin_moi, la_chu)) throw new Error(la_chu ? 'Tài khoản Chủ cần mã PIN 6–8 chữ số.' : 'Mã PIN mới gồm 4–8 chữ số.');
   n.muoi = crypto.randomBytes(16).toString('hex');

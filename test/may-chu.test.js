@@ -66,6 +66,22 @@ T('Trang máy cắt + bản vẽ', async () => {
   ok(rBg.status === 200 && jBg.ok && /^\/bg\/BG\d{6}-[0-9a-f]{6}$/.test(jBg.duong_dan), 'tạo link báo giá online', jBg);
   const xemBg = await goi(jBg.duong_dan);
   ok(xemBg.status === 200 && /BÁO GIÁ CỬA NHÔM KÍNH/.test(await xemBg.text()), 'khách mở trực tiếp link báo giá online không cần mật khẩu');
+  // Link báo giá: chỉ tiện ích (WindoorCraft) / trang báo giá mở từ file được gọi; trang khách chạy trong hộp cát; giới hạn số link
+  let o = await goi('/api/bao-gia', { method: 'OPTIONS', headers: { Origin: 'https://la.com', 'Access-Control-Request-Method': 'POST' } });
+  eq(o.headers.get('access-control-allow-origin'), null, 'link báo giá: trang lạ không gọi được');
+  o = await goi('/api/bao-gia', { method: 'OPTIONS', headers: { Origin: 'https://ln.windoorcraft.com', 'Access-Control-Request-Method': 'POST' } });
+  eq(o.headers.get('access-control-allow-origin'), 'https://ln.windoorcraft.com', 'link báo giá: tiện ích trong WindoorCraft gọi được');
+  eq(rBg.headers.get('access-control-allow-origin'), 'null', 'link báo giá: trang báo giá mở từ file gọi được');
+  const csp_bg = xemBg.headers.get('content-security-policy') || '';
+  ok(/(^|;)\s*sandbox\b/.test(csp_bg) && !/allow-same-origin/.test(csp_bg) && /allow-scripts/.test(csp_bg) && /allow-modals/.test(csp_bg), 'trang báo giá khách chạy trong hộp cát, khác nguồn với phần mềm xưởng (vẫn in được)', csp_bg);
+  // mỗi máy tối đa 30 link / 10 phút; IP lấy phần nginx ghi (cuối X-Forwarded-For), không lấy phần người gửi tự đặt
+  process.env.SAU_PROXY = '1';
+  const taoBg = (xff) => goi('/api/bao-gia', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': xff }, body: JSON.stringify({ html: '<html><body><h1>BÁO GIÁ</h1>' + 'x'.repeat(60) + '</body></html>' }) });
+  const st_bg = [];
+  for (let i = 0; i < 31; i++) st_bg.push((await taoBg('10.9.' + i + '.1, 203.0.113.7')).status);
+  eq([st_bg.slice(0, 30).every((s) => s === 200), st_bg[30]], [true, 429], 'quá 30 link / 10 phút từ một máy → chặn, đổi IP giả cũng không lọt', st_bg);
+  eq((await taoBg('203.0.113.8')).status, 200, 'máy khác vẫn tạo link được');
+  process.env.SAU_PROXY = '';
   eq((await goi('/../../etc/passwd')).status, 404);
   may_chu.close(); fs.rmSync(tm, { recursive: true, force: true });
 });

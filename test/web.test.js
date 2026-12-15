@@ -173,7 +173,7 @@ T('Kính, phụ kiện kho, thông tin đơn, hoàn thành, báo cáo, tem & phi
   eq((await fetch(goc + '/tai/bao-cao-' + thang + '.xlsx', { headers: { cookie: kd.ck } })).status, 403, 'kinh doanh không tải báo cáo tháng');
   const sl = await fetch(goc + '/tai/sao-luu.json', { headers: { cookie: chu.ck } });
   const jSl = await sl.json();
-  ok(sl.status === 200 && jSl.ban === '0.6.0' && Array.isArray(jSl.don) && jSl.don.length >= 1 && Array.isArray(jSl.de_xe), 'chủ tải sao lưu JSON v0.6.0');
+  ok(sl.status === 200 && jSl.ban === require('../server/package.json').version && Array.isArray(jSl.don) && jSl.don.length >= 1 && Array.isArray(jSl.de_xe), 'chủ tải sao lưu JSON ghi đúng phiên bản máy chủ', jSl.ban);
   eq((await fetch(goc + '/tai/sao-luu.json', { headers: { cookie: kd.ck } })).status, 403, 'kinh doanh không tải sao lưu');
   eq((await kd.goi('/api/w/khoi-phuc', jSl)).st, 403, 'kinh doanh không được khôi phục dữ liệu');
   const kp = (await chu.goi('/api/w/khoi-phuc', jSl)).j;
@@ -201,6 +201,12 @@ T('Bảo mật: SVG lạ không chạy, khoá chỉ xem không đổi dữ liệ
   const x = new Ai();
   for (let i = 0; i < 20; i++) await x.goi('/api/dang-nhap', { sdt: '09000001' + String(i).padStart(2, '0'), pin: '0000' });
   ok(/thử lại sau/.test((await x.goi('/api/dang-nhap', { sdt: '0912345678', pin: '246810' })).j.loi), 'một máy sai 20 lần (nhiều SĐT) → khoá máy đó');
+  // sau nginx: IP thật là phần nginx nối vào CUỐI X-Forwarded-For; đổi phần đầu (người gửi tự đặt) không lách được khoá dò PIN
+  process.env.SAU_PROXY = '1';
+  const dnXff = (xff, pin) => fetch(goc + '/api/dang-nhap', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': xff }, body: JSON.stringify({ sdt: '0912345678', pin: pin }) }).then((r) => r.json());
+  for (let i = 0; i < 5; i++) await dnXff('10.0.0.' + i + ', 198.51.100.4', '00000' + i);
+  ok(/thử lại sau/.test((await dnXff('10.0.0.99, 198.51.100.4', '246810')).loi || ''), 'đổi X-Forwarded-For giả không lách được khoá dò PIN');
+  process.env.SAU_PROXY = '';
   await chu.goi('/api/w/don/' + g.ma + '/huy', { ly_do: 'thử' });
   xt.sai = {}; // mở khoá cho phần thử giao diện (cùng máy 127.0.0.1)
 });
@@ -212,6 +218,13 @@ T('Khoá tài khoản → mất phiên ngay', async () => {
   eq((await cat.goi('/api/w/bang-viec')).st, 401);
   const c = ds.filter((x) => x.vai.indexOf('chu') >= 0)[0];
   ok(/ít nhất một tài khoản Chủ/.test((await chu.goi('/api/w/nguoi', Object.assign({}, c, { vai: ['kho'] }))).j.loi), 'không tự bỏ hết quyền Chủ');
+});
+
+T('Đổi PIN: sai PIN hiện tại 5 lần → khoá tạm, nhập đúng cũng phải chờ', async () => {
+  for (let i = 0; i < 5; i++) eq((await kd.goi('/api/w/doi-pin', { pin_cu: '000' + i, pin_moi: '2468' })).st, 400, 'sai PIN hiện tại lần ' + (i + 1));
+  ok(/thử lại sau/.test((await kd.goi('/api/w/doi-pin', { pin_cu: '1357', pin_moi: '2468' })).j.loi || ''), 'đang khoá: PIN đúng cũng không đổi được');
+  xt.sai = {};
+  ok((await kd.goi('/api/w/doi-pin', { pin_cu: '1357', pin_moi: '1357' })).j.ok, 'hết khoá: đổi được như thường');
 });
 
 T('Giao diện: đăng nhập, bảng việc, chi tiết đơn, tổ bấm việc trên điện thoại', async () => {
@@ -261,6 +274,34 @@ T('Giao diện: đăng nhập, bảng việc, chi tiết đơn, tổ bấm việ
   eq(loi, [], 'không lỗi script');
   await br.close();
   ok(g.ok);
+});
+
+T('Link báo giá online: mã lạ trong link không đọc được dữ liệu xưởng dù Chủ đang đăng nhập; báo giá thật vẫn xem được', async () => {
+  let pw; try { pw = require('playwright'); } catch (e) { ok(true, 'không có Playwright — bỏ qua'); return; }
+  const taoBg = async (html) => (await fetch(goc + '/api/bao-gia', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ html: html }) })).json();
+  const xau = await taoBg('<!doctype html><html><head><meta charset="utf-8"><title>BÁO GIÁ</title></head><body><h1>BÁO GIÁ</h1><div id="kq">chưa</div>' +
+    '<script>fetch("/api/w/don").then(function(r){return r.text()}).then(function(t){document.getElementById("kq").textContent="LỘ:"+t.slice(0,40)}).catch(function(){document.getElementById("kq").textContent="CHẶN"})</script></body></html>');
+  // báo giá thật cho khách, dựng đúng như tiện ích
+  const MC = require('../src/mnwd-core.js'); require('../src/mnwd-preview.js');
+  const cd = MC.gopCaiDat ? MC.gopCaiDat({}) : {};
+  const c = MC.apMau({ ky_hieu: 'D1', so_luong: 1, rong: 1600, cao: 2700, vi_tri: 'Phòng khách' }, MC.timMau('D2QT'), cd, true);
+  const that = await taoBg(MC.htmlBaoGia([{ id: 'a', cau_hinh: c, gia: MC.uocTinhBo(c, cd, 'XINGFA-55') }], cd.bao_gia || {}, { che_do_khach: true, khach: 'Anh Tuấn', cong_trinh: 'Nhà phố', cai_dat: cd, anh: null }));
+  ok(xau.ok && that.ok, 'tạo được 2 link', [xau, that]);
+  const br = await pw.chromium.launch();
+  const cx = await br.newContext();
+  await cx.addCookies([{ name: 'mn_phien', value: chu.ck.slice('mn_phien='.length), url: goc }]);
+  const pg = await cx.newPage();
+  const loi = []; pg.on('pageerror', (e) => loi.push(e.message));
+  await pg.goto(goc + '/api/w/toi');
+  ok(/"ok":true/.test(await pg.content()), 'trình duyệt đang đăng nhập tài khoản Chủ');
+  await pg.goto(goc + xau.duong_dan);
+  await pg.waitForFunction(() => document.getElementById('kq').textContent !== 'chưa', null, { timeout: 5000 });
+  eq(await pg.textContent('#kq'), 'CHẶN', 'mã trong link báo giá không đọc được đơn hàng của xưởng');
+  loi.length = 0;
+  await pg.goto(goc + that.duong_dan); await pg.waitForTimeout(500);
+  ok(/BÁO GIÁ/.test(await pg.innerText('body')) && /Anh Tuấn/.test(await pg.innerText('body')), 'khách vẫn xem được báo giá');
+  eq(loi, [], 'báo giá thật chạy trong hộp cát không lỗi script');
+  await br.close();
 });
 
 T('Dọn', async () => { may_chu.close(); fs.rmSync(tm, { recursive: true, force: true }); });

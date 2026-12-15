@@ -22,7 +22,7 @@ const Kho = require('./lib/kho.js');
 const XacThuc = require('./lib/xac-thuc.js');
 const D = require('./lib/don.js');
 
-const PHIEN_BAN = '0.6.0';
+const PHIEN_BAN = '0.6.1';
 const CONG = Number(process.env.CONG || 8080);
 const KHOA = String(process.env.KHOA || '').split(',').map((x) => x.trim()).filter(Boolean);
 const KHOA_XEM = String(process.env.KHOA_XEM || '').split(',').map((x) => x.trim()).filter(Boolean);
@@ -96,10 +96,9 @@ const CSP_TRANG = "default-src 'none'; img-src data:; style-src 'unsafe-inline';
 function guiHtml(res, ma, html, them) { res.writeHead(ma, Object.assign({ 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Security-Policy': CSP_TRANG }, BAO_MAT_WEB, them || {})); res.end(html); }
 function cors(req) {
   const o = req.headers.origin;
-  if (/^\/api\/bao-gia\b/.test(req.url || '')) {
-    return { 'Access-Control-Allow-Origin': o || '*', 'Vary': 'Origin', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, X-Khoa', 'Access-Control-Max-Age': '600' };
-  }
-  if (!o || NGUON.indexOf(o) < 0) return {};
+  // Link báo giá: ngoài WindoorCraft còn nhận "null" = trang báo giá của tiện ích mở từ file đã tải về
+  const la_bg = String(req.url || '').split('?')[0] === '/api/bao-gia';
+  if (!o || !(NGUON.indexOf(o) >= 0 || (la_bg && o === 'null'))) return {};
   return { 'Access-Control-Allow-Origin': o, 'Vary': 'Origin', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, X-Khoa', 'Access-Control-Max-Age': '600' };
 }
 function docThan(req, toi_da) {
@@ -114,7 +113,24 @@ const docJson = async (req, toi_da) => {
   if (!/^application\/json\b/i.test(String(req.headers['content-type'] || ''))) throw new Loi(415, 'Cần gửi dữ liệu dạng JSON.'); // chặn biểu mẫu giả mạo từ trang khác
   const s = await docThan(req, toi_da); if (!s) return {}; try { return JSON.parse(s); } catch (x) { throw new Error('Dữ liệu gửi lên không đúng dạng.'); } };
 const cookie = (req, ten) => { const m = String(req.headers.cookie || '').match(new RegExp('(?:^|;\\s*)' + ten + '=([^;]+)')); return m ? decodeURIComponent(m[1]) : ''; };
-const ipCua = (req) => (process.env.SAU_PROXY === '1' ? String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() : '') || req.socket.remoteAddress || '';
+// Sau nginx (SAU_PROXY=1): nginx NỐI IP thật vào CUỐI X-Forwarded-For; phần đầu do người gửi tự đặt được (giả IP để lách khoá dò PIN)
+// → lấy phần cuối. Nếu đặt thêm một lớp proxy trước nginx (VD Cloudflare) thì phải xem lại chỗ này.
+const ipCua = (req) => (process.env.SAU_PROXY === '1' ? String(req.headers['x-forwarded-for'] || '').split(',').pop().trim() : '') || req.socket.remoteAddress || '';
+// Link báo giá (khách mở không cần đăng nhập): trang chạy trong HỘP CÁT — khác nguồn với phần mềm xưởng nên mã trong trang
+// không đọc được phiên đăng nhập / đơn hàng; vẫn in, mở cửa sổ, tải file được. Ảnh ngoài chỉ từ dịch vụ mã QR.
+const CSP_BAO_GIA = "sandbox allow-scripts allow-modals allow-popups allow-popups-to-escape-sandbox allow-downloads; default-src 'self'; img-src 'self' data: blob: https://img.vietqr.io https://api.qrserver.com; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'";
+// chống lạm dụng tạo link báo giá (không cần khoá): mỗi máy 30 link / 10 phút, cả máy chủ 300 link / giờ
+const GIOI_HAN_BG = { ip: { toi_da: 30, ms: 10 * 60e3 }, tong: { toi_da: 300, ms: 60 * 60e3 } };
+const dem_bg = { ip: new Map(), tong: [] };
+function choTaoBaoGia(ip) {
+  const bay = Date.now();
+  dem_bg.tong = dem_bg.tong.filter((t) => bay - t < GIOI_HAN_BG.tong.ms);
+  const ds = (dem_bg.ip.get(ip) || []).filter((t) => bay - t < GIOI_HAN_BG.ip.ms);
+  if (ds.length >= GIOI_HAN_BG.ip.toi_da || dem_bg.tong.length >= GIOI_HAN_BG.tong.toi_da) return false;
+  ds.push(bay); dem_bg.ip.set(ip, ds); dem_bg.tong.push(bay);
+  if (dem_bg.ip.size > 5000) dem_bg.ip.forEach((v, k) => { if (!v.length || bay - v[v.length - 1] > GIOI_HAN_BG.ip.ms) dem_bg.ip.delete(k); });
+  return true;
+}
 const quaHttps = (req) => process.env.BAO_MAT === '1' || req.headers['x-forwarded-proto'] === 'https';
 const datCookie = (req, gt, giay) => 'mn_phien=' + encodeURIComponent(gt) + '; Path=/; HttpOnly; SameSite=Lax; Max-Age=' + giay + (quaHttps(req) ? '; Secure' : '');
 const LOAI = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
@@ -269,6 +285,7 @@ const may_chu = http.createServer(async (req, res) => {
 
     // ---- tạo & xem Link Báo giá Online gửi khách (không cần mật khẩu để khách mở trực tiếp trên Zalo)
     if (p === '/api/bao-gia' && req.method === 'POST') {
+      if (!choTaoBaoGia(ipCua(req))) throw new Loi(429, 'Tạo quá nhiều link báo giá — thử lại sau ít phút.');
       const b = await docJson(req, 4 * 1024 * 1024);
       const html_bg = String((b && b.html) || '');
       if (!html_bg || html_bg.length < 50 || html_bg.indexOf('BÁO GIÁ') < 0) throw new Loi(400, 'Nội dung báo giá không hợp lệ.');
@@ -282,7 +299,7 @@ const may_chu = http.createServer(async (req, res) => {
     if (m_bg && req.method === 'GET') {
       const bg_doc = kho.doc('bao-gia/' + m_bg[1] + '.json', null);
       if (!bg_doc || !bg_doc.html) return guiHtml(res, 404, KHUNG('Không tìm thấy báo giá', '<p>Link báo giá không tồn tại hoặc đã hết hạn.</p>'));
-      return guiHtml(res, 200, bg_doc.html, { 'Content-Security-Policy': "default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'" });
+      return guiHtml(res, 200, bg_doc.html, { 'Content-Security-Policy': CSP_BAO_GIA });
     }
 
     // ---- API cho tiện ích + chương trình lấy file của máy cắt (khoá)

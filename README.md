@@ -5,7 +5,7 @@ Hai phần dùng chung một bộ logic sản xuất (`src/mnwd-sanxuat.js`):
 | Thư mục | Là gì |
 | --- | --- |
 | `dist/extension/` | Tiện ích Chrome **Một Nhà · Vẽ cửa** cho WindoorCraft (ln.windoorcraft.com): vẽ cửa theo mẫu, báo giá, giá vốn/lãi (ẩn bằng PIN cho nhân viên), bản vẽ sản xuất tiếng Việt, tem nhãn thành phẩm, phiếu bàn giao, file cắt nhôm Excel, gửi máy cắt. |
-| `server/` | **Phần mềm xưởng sxnhom.motnha.vn (v0.6.0)**: nhận đơn từ tiện ích (có phiên bản), đăng nhập SĐT + PIN theo vai trò, duyệt đơn, tiến độ từng bộ (cắt → lắp ráp → KCS → giao → lắp đặt), quản lý kho kính & phụ kiện, tận dụng nhôm dư (đề-xê ≥ 600mm), theo dõi tạm ứng / công nợ / chi phí phụ theo đơn, báo cáo doanh thu / lãi ròng / hao hụt nhôm, sao lưu & khôi phục JSON 1-click, trang `/may` + chương trình tự lấy file cho máy cắt Haffner. Hướng dẫn cài: `server/HUONG_DAN_MAY_CHU.txt`. |
+| `server/` | **Phần mềm xưởng sxnhom.motnha.vn (v0.6.1)**: nhận đơn từ tiện ích (có phiên bản), đăng nhập SĐT + PIN theo vai trò, duyệt đơn, tiến độ từng bộ (cắt → lắp ráp → KCS → giao → lắp đặt), quản lý kho kính & phụ kiện, tận dụng nhôm dư (đề-xê ≥ 600mm), theo dõi tạm ứng / công nợ / chi phí phụ theo đơn, báo cáo doanh thu / lãi ròng / hao hụt nhôm, sao lưu & khôi phục JSON 1-click, trang `/may` + chương trình tự lấy file cho máy cắt Haffner. Hướng dẫn cài: `server/HUONG_DAN_MAY_CHU.txt`. |
 
 ## Cài tiện ích (một lần mỗi máy)
 1. Tải file `MN-Ve-cua-vX.Y.Z.zip` ở mục **Releases** của kho này, giải nén, chép thư mục `MN-Ve-cua` vào chỗ cố định (VD `C:\MotNha\MN-Ve-cua`). Hướng dẫn từng bước cho nhân viên: `HUONG_DAN.txt` trong thư mục đó.
