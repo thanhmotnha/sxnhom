@@ -76,11 +76,18 @@ T('Trang máy cắt + bản vẽ', async () => {
   ok(/(^|;)\s*sandbox\b/.test(csp_bg) && !/allow-same-origin/.test(csp_bg) && /allow-scripts/.test(csp_bg) && /allow-modals/.test(csp_bg), 'trang báo giá khách chạy trong hộp cát, khác nguồn với phần mềm xưởng (vẫn in được)', csp_bg);
   // mỗi máy tối đa 30 link / 10 phút; IP lấy phần nginx ghi (cuối X-Forwarded-For), không lấy phần người gửi tự đặt
   process.env.SAU_PROXY = '1';
-  const taoBg = (xff) => goi('/api/bao-gia', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': xff }, body: JSON.stringify({ html: '<html><body><h1>BÁO GIÁ</h1>' + 'x'.repeat(60) + '</body></html>' }) });
+  const taoBg = (xff, them) => goi('/api/bao-gia', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json', 'X-Forwarded-For': xff }, them || {}), body: JSON.stringify({ html: '<html><body><h1>BÁO GIÁ</h1>' + 'x'.repeat(60) + '</body></html>' }) });
   const st_bg = [];
   for (let i = 0; i < 31; i++) st_bg.push((await taoBg('10.9.' + i + '.1, 203.0.113.7')).status);
   eq([st_bg.slice(0, 30).every((s) => s === 200), st_bg[30]], [true, 429], 'quá 30 link / 10 phút từ một máy → chặn, đổi IP giả cũng không lọt', st_bg);
   eq((await taoBg('203.0.113.8')).status, 200, 'máy khác vẫn tạo link được');
+  eq((await taoBg('203.0.113.7', { 'X-Khoa': 'khoa-thu-123' })).status, 200, 'có khoá xưởng: không bị giới hạn theo máy');
+  // kẻ lạ dùng nhiều IP làm cạn giới hạn chung (300 link / giờ) → link không khoá bị chặn, nhưng xưởng (có khoá) vẫn tạo được
+  let st_chung = 0;
+  for (let i = 0; i < 400 && st_chung !== 429; i++) st_chung = (await taoBg('198.18.' + (i >> 8) + '.' + (i & 255))).status;
+  eq(st_chung, 429, 'cạn giới hạn chung → link không khoá bị chặn');
+  eq((await taoBg('198.19.0.1', { 'X-Khoa': 'khoa-thu-123' })).status, 200, 'cạn giới hạn chung: xưởng có khoá vẫn tạo link được');
+  eq((await taoBg('198.19.0.2', { 'X-Khoa': 'xem-456' })).status, 429, 'khoá chỉ xem không được miễn giới hạn');
   process.env.SAU_PROXY = '';
   eq((await goi('/../../etc/passwd')).status, 404);
   may_chu.close(); fs.rmSync(tm, { recursive: true, force: true });

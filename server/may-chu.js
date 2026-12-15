@@ -119,14 +119,19 @@ const ipCua = (req) => (process.env.SAU_PROXY === '1' ? String(req.headers['x-fo
 // Link báo giá (khách mở không cần đăng nhập): trang chạy trong HỘP CÁT — khác nguồn với phần mềm xưởng nên mã trong trang
 // không đọc được phiên đăng nhập / đơn hàng; vẫn in, mở cửa sổ, tải file được. Ảnh ngoài chỉ từ dịch vụ mã QR.
 const CSP_BAO_GIA = "sandbox allow-scripts allow-modals allow-popups allow-popups-to-escape-sandbox allow-downloads; default-src 'self'; img-src 'self' data: blob: https://img.vietqr.io https://api.qrserver.com; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'";
-// chống lạm dụng tạo link báo giá (không cần khoá): mỗi máy 30 link / 10 phút, cả máy chủ 300 link / giờ
+// chống lạm dụng tạo link báo giá KHÔNG kèm khoá xưởng: mỗi máy 30 link / 10 phút, tất cả link không khoá 300 / giờ (giữ ổ đĩa).
+// Gửi kèm khoá xưởng (X-Khoa, như Gửi xưởng) thì không bị giới hạn — kẻ lạ làm cạn giới hạn chung cũng không chặn được xưởng.
 const GIOI_HAN_BG = { ip: { toi_da: 30, ms: 10 * 60e3 }, tong: { toi_da: 300, ms: 60 * 60e3 } };
-const dem_bg = { ip: new Map(), tong: [] };
+const dem_bg = { ip: new Map(), tong: [], bao_luc: 0 };
 function choTaoBaoGia(ip) {
   const bay = Date.now();
   dem_bg.tong = dem_bg.tong.filter((t) => bay - t < GIOI_HAN_BG.tong.ms);
   const ds = (dem_bg.ip.get(ip) || []).filter((t) => bay - t < GIOI_HAN_BG.ip.ms);
-  if (ds.length >= GIOI_HAN_BG.ip.toi_da || dem_bg.tong.length >= GIOI_HAN_BG.tong.toi_da) return false;
+  if (dem_bg.tong.length >= GIOI_HAN_BG.tong.toi_da) {
+    if (bay - dem_bg.bao_luc > GIOI_HAN_BG.tong.ms) { dem_bg.bao_luc = bay; console.warn('[sxnhom] ' + new Date(bay).toISOString() + ' cạn giới hạn ' + GIOI_HAN_BG.tong.toi_da + ' link báo giá không khoá / giờ — có thể đang bị lạm dụng. Link kèm khoá xưởng vẫn tạo được.'); }
+    return false;
+  }
+  if (ds.length >= GIOI_HAN_BG.ip.toi_da) return false;
   ds.push(bay); dem_bg.ip.set(ip, ds); dem_bg.tong.push(bay);
   if (dem_bg.ip.size > 5000) dem_bg.ip.forEach((v, k) => { if (!v.length || bay - v[v.length - 1] > GIOI_HAN_BG.ip.ms) dem_bg.ip.delete(k); });
   return true;
@@ -285,7 +290,7 @@ const may_chu = http.createServer(async (req, res) => {
 
     // ---- tạo & xem Link Báo giá Online gửi khách (không cần mật khẩu để khách mở trực tiếp trên Zalo)
     if (p === '/api/bao-gia' && req.method === 'POST') {
-      if (!choTaoBaoGia(ipCua(req))) throw new Loi(429, 'Tạo quá nhiều link báo giá — thử lại sau ít phút.');
+      if (!dungKhoa(k) && !choTaoBaoGia(ipCua(req))) throw new Loi(429, 'Tạo quá nhiều link báo giá — thử lại sau ít phút.');
       const b = await docJson(req, 4 * 1024 * 1024);
       const html_bg = String((b && b.html) || '');
       if (!html_bg || html_bg.length < 50 || html_bg.indexOf('BÁO GIÁ') < 0) throw new Loi(400, 'Nội dung báo giá không hợp lệ.');
