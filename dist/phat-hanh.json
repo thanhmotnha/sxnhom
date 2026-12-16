@@ -1,8 +1,8 @@
 {
-  "ban": "0.5.13",
+  "ban": "0.5.14",
   "tep": "https://raw.githubusercontent.com/thanhmotnha/sxnhom/main/dist/mn-windoor.js",
-  "sha256": "f2dd937afbb43c7d063489132097f156d68e03ae3a93ed15736c440b30d2a72f",
-  "chu_ky": "LSAFMnGxD+6cIS5CKqQ6aGPsJHS8BM/kae4HbkQ+qrZB6WEGxl8OV24JNVdg/pelUWqu6y5nxhQTQIfXhEZUlg==",
-  "luc": "2026-12-16T04:56:31.061Z",
-  "ghi_chu": "0.5.13: kính hộp các loại + kính hộp nan hoa (bảng giá, nút chọn nhanh, đọc tin nhắn, vẽ nan trên hình), khớp tên kính với mã WindoorCraft"
+  "sha256": "6aee49e7c623545d01d51ba7f22796d7f6df303f65e12b76bbd02a60371a850a",
+  "chu_ky": "ME3u7xLy+Kf7kz1i3ZBbGS8fKiAsHPOxrgvkJmn0uVE0nrtZZHcJvwxHwZZ/1FEmt1HOfdjwKOSF7da0JTlxew==",
+  "luc": "2026-12-16T05:13:02.656Z",
+  "ghi_chu": "0.5.14: bảng giá kính 3 nhóm (kính hộp theo giá Thăng Long), nan hoa vẽ như hàng thật (vàng gold + hoa, màu/kiểu), sửa giá đơn đặt kính"
 }

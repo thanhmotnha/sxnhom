@@ -135,6 +135,10 @@ T('Tem nhãn & Phiếu bàn giao: tách đủ SL chiếc (1/2, 2/2), tính đún
   ok(btNhanh.uoc_tinh && btNhanh.nhom.length >= 4 && btNhanh.kinh.length >= 2 && btNhanh.pk.length >= 2, 'M.bocTachTuKeHoach tự bóc tách Nhôm, Kính, Phụ kiện từ hình học cửa');
   const tkKinh = M.tongHopDatKinh([{ ky_hieu: 'D1', so_luong: 2, kinh: 'Kính cường lực 8mm', cau_hinh: M.apMau({ ky_hieu: 'D1', rong: 1600, cao: 2700, so_luong: 2 }, M.timMau('D2QT')) }]);
   ok(tkKinh.tong_tam >= 6 && tkKinh.tong_m2 > 4 && tkKinh.tin_zalo.includes('ĐƠN ĐẶT HÀNG GIA CÔNG KÍNH') && tkKinh.gop[0].ghi_chu_gc.includes('Cường lực'), 'M.tongHopDatKinh gộp tấm kính và tạo tin nhắn Zalo nhà máy');
+  const dk = (kinh) => M.tongHopDatKinh([{ ky_hieu: 'S1', so_luong: 1, kinh: kinh, cau_hinh: M.apMau({ ky_hieu: 'S1', rong: 1200, cao: 1400, so_luong: 1, kinh: kinh }, M.timMau('S2Q')) }]).chi_tiet[0];
+  const dkn = dk('Kính hộp cường lực nan hoa vàng hồng 5-9-5mm'), dkh = dk('Kính hộp 5-9-5mm');
+  eq([dkn.don_gia_von, dkh.don_gia_von, dk('Kính cường lực 10mm').don_gia_von], [M.timKinhChuan('Kính hộp cường lực nan hoa 5-9-5mm', {}).gia_von_m2, M.timKinhChuan('Kính hộp 5-9-5mm', {}).gia_von_m2, M.timKinhChuan('Kính cường lực 10mm', {}).gia_von_m2], 'đơn đặt kính tính giá vốn theo đúng loại kính (trước đây luôn 210.000 đ/m²)');
+  ok(/^Kính hộp cường lực/.test(dkn.ghi_chu_gc) && /nan hoa/.test(dkn.ghi_chu_gc) && /^Kính hộp/.test(dkh.ghi_chu_gc), 'ghi chú gia công: kính hộp cường lực / nan hoa không bị ghi như kính cường lực đơn');
   const htmlDk = M.htmlPhieuDatKinh([{ ky_hieu: 'D1', so_luong: 2, cau_hinh: M.apMau({ ky_hieu: 'D1', rong: 1600, cao: 2700, so_luong: 2 }, M.timMau('D2QT')) }], { khach: 'Anh Minh', cong_trinh: 'Sơn La' });
   ok(htmlDk.includes('PHIẾU ĐẶT HÀNG GIA CÔNG KÍNH NHÀ MÁY') && htmlDk.includes('copyZaloKinh') && M.xlsxDatKinh([{ ky_hieu: 'D1', so_luong: 1, cau_hinh: M.apMau({ ky_hieu: 'D1' }, M.timMau('D2Q')) }]).length > 500, 'M.htmlPhieuDatKinh & M.xlsxDatKinh hoạt động chuẩn');
   const htmlKs = M.htmlPhieuKhaoSat([{ ky_hieu: 'D1', so_luong: 1, cau_hinh: M.apMau({ ky_hieu: 'D1', rong: 1600, cao: 2700 }, M.timMau('D2QT')) }], { khach: 'Anh Minh' });

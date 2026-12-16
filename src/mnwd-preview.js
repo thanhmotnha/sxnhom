@@ -89,20 +89,39 @@
       return '<rect x="' + f(px - 1.6) + '" y="' + f(py - 5.5) + '" width="3.2" height="11" rx="1" fill="#0f172a" stroke="#ffffff" stroke-width="0.35"/>' +
         '<rect x="' + f(dir < 0 ? px - 6.2 : px - 1) + '" y="' + f(py - 1.3) + '" width="7.2" height="2.6" rx="1" fill="#0f172a"/>';
     };
-    // kính nan hoa: lưới nan trang trí trong từng ô kính (cả ô cố định lẫn cánh), ô ~450mm
-    const co_nan = !!(kh.kinh && /nan\s*hoa/.test(M.boDau ? M.boDau(kh.kinh) : String(kh.kinh).toLowerCase()));
+    // Kính hộp nan hoa: nan nhôm dẹt (~10mm) nằm giữa 2 lớp kính, cách mép kính ~12mm, mối giao có hoa nhựa trang trí.
+    // Màu nan theo tên kính (mặc định vàng gold như hàng phổ biến); kiểu: "chữ thập" 1 dọc 1 ngang, "viền" 4 nan quanh mép, còn lại ô vuông ~350mm.
+    const t_kinh = kh.kinh ? (M.boDau ? M.boDau(kh.kinh) : String(kh.kinh).toLowerCase()) : '';
+    const co_nan = M.laKinhNan ? M.laKinhNan(kh.kinh) : /nan\s*hoa/.test(t_kinh);
+    const kieu_nan = /chu\s*thap/.test(t_kinh) ? 'thap' : /\bvien\b|prairie/.test(t_kinh) ? 'vien' : 'o';
+    const mau_nan = /vang\s*hong|\bhong\b/.test(t_kinh) ? ['#d6a08c', '#8f5a48'] : /\bden\b/.test(t_kinh) ? ['#25282c', '#000000']
+      : /trang\s*sua|nan\s*trang\b/.test(t_kinh) ? ['#f2efe6', '#9a968c'] : /cung\s*mau|mau\s*nhom/.test(t_kinh) ? [mau_.khung, mau_.net] : ['#c9a43a', '#7d6115'];
     const veNan = (gx0, gy0, gx1, gy1) => {
       if (!co_nan) return '';
+      gx0 += 12; gy0 += 12; gx1 -= 12; gy1 -= 12;
       const gw = gx1 - gx0, gh = gy1 - gy0;
-      if (gw < 250 || gh < 250) return '';
-      const nc = Math.max(2, Math.round(gw / 450)), nh = Math.max(2, Math.round(gh / 450));
-      const day = co_kt ? 1.8 : 0.9; // nan = lõi màu nhôm + viền mảnh tối, thấy rõ với mọi màu nhôm
-      const vien = ' stroke="' + mau_.net + '" stroke-width="' + f(day + (co_kt ? 1 : 0.5)) + '" stroke-opacity="0.35"/>';
-      const loi = ' stroke="' + mau_.khung + '" stroke-width="' + f(day) + '"/>';
-      const doan = (x1, y1, x2, y2) => { const d = 'x1="' + X(x1) + '" y1="' + Y(y1) + '" x2="' + X(x2) + '" y2="' + Y(y2) + '"'; return '<line class="svg-nan" ' + d + vien + '<line class="svg-nan" ' + d + loi; };
+      if (gw < 230 || gh < 230) return '';
+      const doc = [], ngang = []; // tim nan (mm)
+      if (kieu_nan === 'thap') { doc.push(gx0 + gw / 2); ngang.push(gy0 + gh / 2); }
+      else if (kieu_nan === 'vien') { const d = Math.max(70, Math.min(150, Math.min(gw, gh) * 0.18)); doc.push(gx0 + d, gx1 - d); ngang.push(gy0 + d, gy1 - d); }
+      else {
+        const nc = Math.max(2, Math.round(gw / 350)), cw = gw / nc, nh = Math.max(2, Math.round(gh / cw));
+        for (let i = 1; i < nc; i++) doc.push(gx0 + cw * i);
+        for (let j = 1; j < nh; j++) ngang.push(gy0 + (gh * j) / nh);
+      }
+      const b = Math.max(co_kt ? 1.6 : 1, 10 * s) / s; // bản nan (mm), tối thiểu ~1 điểm ảnh để hình nhỏ vẫn thấy
+      const vien = ' stroke="' + mau_nan[1] + '" stroke-width="' + (co_kt ? 0.4 : 0.25) + '" stroke-opacity="0.6"';
+      const thanh = (x, y, w, h) => '<rect class="svg-nan" x="' + X(x) + '" y="' + Y(y) + '" width="' + f(w * s) + '" height="' + f(h * s) + '" fill="' + mau_nan[0] + '"' + vien + '/>';
       let t = '';
-      for (let i = 1; i < nc; i++) { const x = gx0 + (gw * i) / nc; t += doan(x, gy0, x, gy1); }
-      for (let j = 1; j < nh; j++) { const y = gy0 + (gh * j) / nh; t += doan(gx0, y, gx1, y); }
+      ngang.forEach((y) => { t += thanh(gx0, y - b / 2, gw, b); });
+      doc.forEach((x) => { t += thanh(x - b / 2, gy0, b, gh); });
+      // hoa ở mối giao: 4 cánh tròn + nhuỵ
+      const r = Math.max(co_kt ? 2.2 : 1.4, 22 * s) / s; // hoa cỡ ~6cm
+      doc.forEach((x) => ngang.forEach((y) => {
+        let g = '<g class="svg-hoa-nan" fill="' + mau_nan[0] + '"' + vien + '>';
+        [[0, -1], [1, 0], [0, 1], [-1, 0]].forEach((v) => { g += '<circle cx="' + X(x + v[0] * r * 0.75) + '" cy="' + Y(y + v[1] * r * 0.75) + '" r="' + f(r * 0.62 * s) + '"/>'; });
+        t += g + '<circle cx="' + X(x) + '" cy="' + Y(y) + '" r="' + f(r * 0.45 * s) + '" fill="' + mau_nan[1] + '" stroke="none"/></g>';
+      }));
       return t;
     };
     const la = (x0, y0, x1, y1) => { // một lá cánh: viền cánh kép chuẩn CAD + cắt góc 45 độ + ánh kính

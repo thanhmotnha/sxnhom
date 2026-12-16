@@ -181,6 +181,10 @@ T('Nhập nhanh 1 loạt cửa, hiển thị hình SVG ở Danh sách, và vẽ 
   await pg.locator('#mnwd-host button[data-the="cd"]').click();
   const txtCd = await pg.locator('#mnwd-host section[data-s="cd"]').innerText();
   ok(/Bảng Giá vốn & Định mức Nhôm các hệ/.test(txtCd) && /Bảng Giá vốn & Giá bán Phụ kiện Khoá/.test(txtCd) && /Bảng Giá vốn & Giá bán Kính/.test(txtCd), 'Cài đặt hiển thị đầy đủ 3 bảng Giá vốn Nhôm các hệ, Phụ kiện Khoá và Kính');
+  const txtKinh = await pg.locator('#mnwd-host section[data-s="cd"] details.cd-kinh').evaluate((el) => { el.open = true; return el.innerText; });
+  ok(/Kính đơn/.test(txtKinh) && /Kính hộp cường lực 19mm/.test(txtKinh) && /Nan hoa — cộng thêm/.test(txtKinh), 'bảng giá kính chia nhóm: Kính đơn / Kính hộp / Nan hoa (cộng thêm)');
+  const chip = await pg.locator('#mnwd-host .chip-kinh').evaluateAll((ds) => ds.map((x) => x.textContent));
+  ok(chip.includes('Hộp cường lực') && chip.includes('Hộp nan hoa'), 'nút chọn nhanh có Hộp cường lực, Hộp nan hoa');
   eq(pg.loi, [], 'không lỗi script');
   await pg.close();
 });

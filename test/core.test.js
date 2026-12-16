@@ -226,8 +226,15 @@ T('Giá vốn và lãi theo bảng giá xưởng', () => {
 T('Kính hộp các loại & kính hộp nan hoa: bảng giá, đọc tin nhắn, tên kính, hình vẽ nan hoa, khớp tên WindoorCraft', () => {
   const ma = (t) => M.timKinhChuan(t, {}).ma;
   eq(['Kính hộp nan hoa 5-9-5mm', 'kinh hop low-e', 'Kính hộp 5-12-5mm', 'Kính hộp an toàn 6.38-9-5mm', 'KINH HOP 19MM', 'Kính hộp 5-9-5mm', 'Kính cường lực 12mm', 'Kính cường lực 10mm', 'Kính dán an toàn 10.38mm', 'KINH 8.38TS', 'Kính cường lực 8mm', 'KINH 6.38TS'].map(ma),
-    ['KHOP-NAN', 'KHOP-LOWE', 'KHOP22', 'KHOP-AT', 'KHOP19', 'KHOP19', 'CL12', 'CL10', 'K1038', 'K838', 'CL8', 'K638'], 'dò đúng loại kính trong bảng giá (kính hộp thường, 12 ly, an toàn, Low-E, nan hoa)');
-  ok(M.KINH_CHUAN.some((k) => k.ma === 'KHOP-NAN' && /nan hoa/i.test(k.ten)), 'bảng giá có kính hộp nan hoa (sửa giá ở Cài đặt)');
+    ['KHOP19+NAN', 'KHOP-LOWE', 'KHOP19', 'KHOP-AT', 'KHOP19', 'KHOP19', 'CL12', 'CL10', 'K1038', 'K838', 'CL8', 'K638'], 'dò đúng loại kính trong bảng giá (kính hộp thường, an toàn, Low-E, nan hoa)');
+  eq(['Kính hộp cường lực 16mm (5+6A+5)', 'KINH HOP 16MM', 'Kính hộp dán 2 mặt 21.76mm', 'Kính hộp cường lực 6.38-9-5mm', 'Kính dán mờ 6.38mm', 'Kính mờ 6.38mm', 'Kính phản quang 8mm', 'Kính hộp cường lực nan đồng 5-9-5mm', 'kính hộp nan trang trí'].map(ma),
+    ['KHOP16CL', 'KHOP16', 'KHOP-DAN', 'KHOP-ATCL', 'K638M', 'K638M', 'KPQ8', 'KHOP19CL+NAN', 'KHOP19+NAN'], 'kính hộp 16 / cường lực / dán 2 mặt, kính mờ, phản quang; nan đồng = nan trang trí = nan hoa');
+  eq(M.KINH_CHUAN.filter((k) => k.nhom !== 'nan').filter((k) => ma(k.ten) !== k.ma).map((k) => k.ma), [], 'tên mỗi loại trong bảng giá dò ra đúng chính nó');
+  eq(['don', 'hop', 'nan'].map((n) => M.KINH_CHUAN.filter((k) => k.nhom === n).length > 0), [true, true, true], 'bảng giá chia nhóm: kính đơn, kính hộp, nan hoa');
+  const k19 = M.timKinhChuan('Kính hộp 5-9-5mm', {}), k19n = M.timKinhChuan('Kính hộp nan hoa 5-9-5mm', {}), nan = M.KINH_CHUAN.filter((k) => k.ma === 'NAN')[0];
+  eq([k19.gia_von_m2, k19n.gia_von_m2, k19n.gia_ban_m2], [550000, 550000 + nan.gia_von_m2, k19.gia_ban_m2 + nan.gia_ban_m2], 'kính hộp 19mm = 550.000 đ/m² (bảng giá Kính Thăng Long); nan hoa cộng thêm');
+  const cdr = { gia_von: { theo_kinh: { NAN: { gia_von_m2: 420000 }, KHOP19: { gia_von_m2: 500000 } } } };
+  eq(M.timKinhChuan('Kính hộp nan hoa 5-9-5mm', cdr).gia_von_m2, 920000, 'giá xưởng tự sửa ở Cài đặt (kính hộp + nan) được dùng');
   const s2 = (kinh) => M.uocTinhBo(M.apMau({ rong: 1200, cao: 1400, kinh: kinh }, M.timMau('S2Q')), {});
   ok(s2('Kính hộp nan hoa 5-9-5mm').von_kinh > s2('Kính hộp 5-9-5mm').von_kinh && s2('Kính hộp 5-9-5mm').von_kinh > s2('Kính dán an toàn 6.38mm').von_kinh, 'giá ước tính: nan hoa > kính hộp > kính dán');
   // đọc tin nhắn: loại kính trong câu → ô Kính, không lẫn vào vị trí
@@ -238,6 +245,13 @@ T('Kính hộp các loại & kính hộp nan hoa: bảng giá, đọc tin nhắn
   eq(z.map((c) => c.ma_mau), z0.map((c) => c.ma_mau), 'mẫu cửa đoán như cũ');
   const zc = M.docTinZaloKhach('Cửa sổ 1200x1400\nCửa đi 900x2200 kính cường lực 10mm\nTất cả kính hộp nan hoa nhé');
   eq(zc.map((c) => c.kinh), ['Kính hộp nan hoa 5-9-5mm', 'Kính cường lực 10mm'], 'dòng chỉ ghi loại kính → áp cho các cửa chưa ghi kính');
+  const zn = M.docTinZaloKhach('Cửa sổ phòng ngủ 1200x1400 kính hộp cường lực nan đồng vàng hồng kiểu Pháp\nCửa sổ phòng ngủ 1200x1400 kinh hop nan trang tri den nham chu thap\nCửa sổ phòng ngủ 1200x1400');
+  eq(zn.map((c) => c.kinh || ''), ['Kính hộp cường lực nan hoa vàng hồng kiểu Pháp 5-9-5mm', 'Kính hộp nan hoa đen nhám kiểu chữ thập 5-9-5mm', ''], 'nhận màu nan (vàng hồng, đen nhám…) và kiểu nan (kiểu Pháp, chữ thập)');
+  eq(zn.map((c) => c.vi_tri), [zn[2].vi_tri, zn[2].vi_tri, zn[2].vi_tri], 'màu / kiểu nan không lẫn vào vị trí');
+  const zm = M.docTinZaloKhach('S1 600x800 WC kính mờ\nS2 600x800 WC kinh dan mo 6.38\nS3 2000x2400 mặt tiền kính phản quang 10 ly\nS4 2000x2400 mặt tiền');
+  eq(zm.map((c) => c.kinh || ''), ['Kính dán mờ 6.38mm', 'Kính dán mờ 6.38mm', 'Kính phản quang 10mm', ''], 'nhận kính mờ (WC) và kính phản quang');
+  eq(zm.map((c) => c.vi_tri), [zm[0].vi_tri, zm[0].vi_tri, zm[3].vi_tri, zm[3].vi_tri], 'chữ "kính mờ" / "phản quang" không lẫn vào vị trí');
+  eq([M.timKinhChuan('Kính phản quang 10mm', {}).ma, M.timKinhChuan('Kính dán mờ 6.38mm', {}).ma], ['KPQ8', 'K638M'], 'tính giá đúng nhóm');
   // tên kính kỹ thuật WindoorCraft → tên đẹp trên báo giá
   eq([M.lamDepTenKinh('KINH HOP 5-9-5 NAN HOA'), M.lamDepTenKinh('KINH HOP 19MM'), M.lamDepTenKinh('KINH HOP LOW-E 5-9-5')], ['Kính hộp nan hoa 5-9-5mm', 'Kính hộp cách âm 19mm', 'Kính hộp Low-E 5-9-5mm'], 'tên đẹp kính hộp nan hoa / Low-E');
   // khoá so tên: tên tiếng Việt ↔ mã kỹ thuật WindoorCraft
@@ -247,6 +261,12 @@ T('Kính hộp các loại & kính hộp nan hoa: bảng giá, đọc tin nhắn
   const hinh = (ma_mau, kinh) => M.veSvg(M.tinh(M.chuanHoa(M.apMau({ rong: 1800, cao: 2200, kinh: kinh }, M.timMau(ma_mau)))), { rong: 300, cao_max: 300 });
   ok(/class="svg-nan"/.test(hinh('S2Q', 'Kính hộp nan hoa 5-9-5mm')) && /class="svg-nan"/.test(hinh('V1', 'Kính hộp nan hoa 5-9-5mm')), 'vẽ nan hoa trên cánh và ô cố định');
   ok(!/svg-nan/.test(hinh('S2Q', 'Kính hộp 5-9-5mm')), 'kính hộp trơn không vẽ nan');
+  // nan thật: màu vàng gold mặc định, hoa trang trí ở mối giao; chọn màu / kiểu theo tên kính
+  const h0 = hinh('S2Q', 'Kính hộp nan hoa 5-9-5mm');
+  ok(/class="svg-nan"[^>]*fill="#c9a43a"/.test(h0) && /class="svg-hoa-nan"/.test(h0), 'mặc định nan vàng gold, có hoa ở mối giao');
+  ok(/class="svg-nan"[^>]*fill="#d6a08c"/.test(hinh('S2Q', 'Kính hộp nan hoa vàng hồng 5-9-5mm')) && /class="svg-nan"[^>]*fill="#25282c"/.test(hinh('S2Q', 'Kính hộp nan hoa đen nhám 5-9-5mm')), 'nan vàng hồng / đen');
+  const dem = (svg) => (svg.match(/class="svg-hoa-nan"/g) || []).length;
+  eq([dem(hinh('V1', 'Kính hộp nan hoa chữ thập 5-9-5mm')), dem(hinh('V1', 'Kính hộp nan hoa kiểu viền 5-9-5mm')), dem(hinh('V1', 'Kính hộp nan hoa kiểu Pháp 5-9-5mm')) === dem(hinh('V1', 'Kính hộp nan hoa 5-9-5mm'))], [1, 4, true], 'chữ thập: 1 hoa giữa ô; kiểu viền: 4 hoa ở 4 góc');
 });
 
 T('Phụ kiện Khoá · Bản lề · Chốt · Bánh xe và Giá vốn Nhôm các hệ (v0.4.0)', () => {

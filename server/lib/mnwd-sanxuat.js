@@ -1517,9 +1517,12 @@
     let tong_tam = 0, tong_m2 = 0, tong_tien_von = 0;
     const ghiChuGiaCong = (ten) => {
       const s = String(ten || '').toLowerCase();
-      if (/cường\s*lực|cuong\s*luc|\bcl\b|\btemper/i.test(s)) return 'Mài xiết cạnh + Cường lực đóng tem góc';
-      if (/nan\s*hoa/i.test(s)) return 'Kính hộp + nan hoa trong hộp (ghi kiểu nan) + Mài cạnh bơm keo';
-      if (/hộp|hop/i.test(s)) return 'Kính hộp cách âm + Mài cạnh bơm keo';
+      const cl = /cường\s*lực|cuong\s*luc|\bcl\b|\btemper/i.test(s);
+      const nan = /nan\s*(hoa|đồng|dong|trang\s*trí|trang\s*tri|nhôm|nhom)|(có|co|với|voi)\s*nan\b/i.test(s);
+      if (/hộp|hop|low\s*-?\s*e\b/i.test(s) || nan) {
+        return 'Kính hộp' + (cl ? ' cường lực (tôi từng lớp)' : '') + (nan ? ' + nan hoa trong hộp (màu, kiểu nan theo tên kính)' : '') + ' + Mài cạnh bơm keo';
+      }
+      if (cl) return 'Mài xiết cạnh + Cường lực đóng tem góc';
       return 'Cắt thành phẩm + Mài xiết cạnh an toàn';
     };
     (bo || []).forEach((b, idx) => {
@@ -1535,7 +1538,8 @@
         const loai_raw = ten_k_bo || k.ten || k.loai || 'Kính dán an toàn 6.38mm';
         const loai_dep = M.lamDepTenKinh ? M.lamDepTenKinh(loai_raw) : loai_raw;
         const dt = Math.round((rong * cao * sl) / 1e4) / 100;
-        const dg_k = M.traKinhChuan ? M.traKinhChuan(loai_dep, cd) : { gia_von_m2: 210000 };
+        const tra_gia = M.timKinhChuan || M.traKinhChuan; // máy chủ xưởng chỉ có tệp này → giá mặc định
+        const dg_k = tra_gia ? tra_gia(loai_dep, cd) : { gia_von_m2: 210000 };
         const tien_von = Math.round(dt * (dg_k.gia_von_m2 || 210000));
         const vt_kinh = M.TEN_KINH[k.kieu] || k.kieu || 'Kính cửa';
         const gc = ghiChuGiaCong(loai_dep);

@@ -147,6 +147,7 @@ tr.dang td{background:#eef3f9}
 .cd-bang-gia{max-height:230px;overflow:auto;border:1px solid #dde3ec;border-radius:6px;padding:5px 7px;background:#fff;margin-bottom:6px}
 .cd-luoi-he{display:grid;grid-template-columns:1.5fr 76px 62px 82px;gap:4px 6px;align-items:center;font-size:11.5px}
 .cd-luoi-pk{display:grid;grid-template-columns:1.6fr 42px 78px 78px;gap:4px 6px;align-items:center;font-size:11.5px}
+.cd-luoi-pk .nhom-k{grid-column:1/-1;font-weight:700;font-size:11px;color:#1e3a5f;margin-top:6px;border-bottom:1px dashed #cbd5e1;padding-bottom:2px}
 .cd-luoi-he .tieu,.cd-luoi-pk .tieu{font-size:10.5px;font-weight:700;color:#5b6a80;text-align:right;border-bottom:1px solid #e2e8f0;padding-bottom:3px}
 .cd-luoi-he .tieu:first-child,.cd-luoi-pk .tieu:first-child{text-align:left}
 .thanh-don-wc{margin:0 0 8px;padding:7px 10px;border-radius:7px;border:1px solid #cbd5e1;background:#f8fafc;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12px;line-height:1.45}
@@ -662,6 +663,7 @@ tr.dang td{background:#eef3f9}
       ['Kính cường lực 8mm', '8 Cường lực'],
       ['Kính cường lực 10mm', '10 Cường lực'],
       ['Kính hộp 5-9-5mm', 'Kính hộp'],
+      ['Kính hộp cường lực 5-9-5mm', 'Hộp cường lực'],
       ['Kính hộp nan hoa 5-9-5mm', 'Hộp nan hoa'],
       ['Kính mờ 6.38mm', 'Kính mờ WC'],
     ];
@@ -3725,14 +3727,15 @@ tr.dang td{background:#eef3f9}
         h('span', { class: 'tieu', text: 'Giá vốn (đ)' }),
         h('span', { class: 'tieu', text: 'Giá bán (đ)' }),
       ]);
-      M.KINH_CHUAN.forEach((kc) => {
+      M.KINH_CHUAN.forEach((kc, i) => {
         const rk = gv.theo_kinh[kc.ma] || {};
+        if (kc.nhom && (i === 0 || M.KINH_CHUAN[i - 1].nhom !== kc.nhom)) luoi_k.appendChild(h('span', { class: 'nhom-k', text: (M.TEN_NHOM_KINH || {})[kc.nhom] || kc.nhom }));
         luoi_k.appendChild(h('span', { text: kc.ten }));
         luoi_k.appendChild(h('span', { class: 'nho2', style: 'text-align:right', text: 'm²' }));
         luoi_k.appendChild(oSo(() => rk.gia_von_m2 || kc.gia_von_m2, (n) => { gv.theo_kinh[kc.ma] = Object.assign({}, gv.theo_kinh[kc.ma] || {}, { gia_von_m2: n }); }));
         luoi_k.appendChild(oSo(() => rk.gia_ban_m2 || kc.gia_ban_m2, (n) => { gv.theo_kinh[kc.ma] = Object.assign({}, gv.theo_kinh[kc.ma] || {}, { gia_ban_m2: n }); }));
       });
-      s.appendChild(h('details', null, [
+      s.appendChild(h('details', { class: 'cd-kinh' }, [
         h('summary', { text: '🪟 Bảng Giá vốn & Giá bán Kính các loại (' + M.KINH_CHUAN.length + ' loại)' }),
         h('div', { class: 'trong' }, [h('div', { class: 'cd-bang-gia' }, [luoi_k])]),
       ]));
