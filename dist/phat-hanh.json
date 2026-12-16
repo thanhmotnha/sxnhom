@@ -1,8 +1,8 @@
 {
-  "ban": "0.5.19",
+  "ban": "0.5.20",
   "tep": "https://raw.githubusercontent.com/thanhmotnha/sxnhom/main/dist/mn-windoor.js",
-  "sha256": "3e38c734ed6c8a6981adf06134ceb4601f5e65a33582a9f9871170fe29a583cd",
-  "chu_ky": "1zl4WYuDWEhY2woAzMM8hxYwAK4KREncu2wraX0Y0nhJNziX8fjsdByHPK6rXa9p62kD3nKXFLrBBsWrFqZxtA==",
-  "luc": "2026-12-16T10:35:42.539Z",
-  "ghi_chu": "0.5.19: cai dat luu dung, nhieu tab khong de nhau, nut co ban moi"
+  "sha256": "a6b0ada3ef84ce6ed9b0f5d143ac8af95976566908dd7adbc96e62ec9ad75300",
+  "chu_ky": "oQEnTBhRlFPSe/BQY5+lpDGQ0zLYXobLJ/4cAsGsnJ5a45iYiCh+GErjy2RVC5fZyp2Fh0AGzFR8Od5jaTAmYg==",
+  "luc": "2026-12-16T11:18:20.170Z",
+  "ghi_chu": "0.5.20: kinh hop 20.38 / 21.76 khop KINH HOP 20MM / 22MM"
 }

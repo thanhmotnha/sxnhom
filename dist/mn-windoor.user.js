@@ -1,13 +1,13 @@
 // ==UserScript==
 // @name         Một Nhà · Vẽ cửa
 // @namespace    motnha.vn
-// @version      0.5.19
+// @version      0.5.20
 // @description  Vẽ cửa nhôm vào WindoorCraft từ kích thước và mẫu có sẵn
 // @match        https://ln.windoorcraft.com/*
 // @run-at       document-idle
 // @grant        none
 // ==/UserScript==
-/* Một Nhà · Vẽ cửa v0.5.19 — tiện ích vẽ cửa nhôm trong WindoorCraft. */
+/* Một Nhà · Vẽ cửa v0.5.20 — tiện ích vẽ cửa nhôm trong WindoorCraft. */
 // ===== src/mnwd-core.js =====
 /* Một Nhà · Vẽ cửa — LÕI TÍNH TOÁN
  * Không phụ thuộc trình duyệt: chạy được trong Node (phép thử) và trong trang WindoorCraft.
@@ -18,7 +18,7 @@
 (function (G) {
   'use strict';
   const M = G.MNWD = G.MNWD || {};
-  M.PHIEN_BAN = '0.5.19';
+  M.PHIEN_BAN = '0.5.20';
   // Nguồn bản mới & khoá công khai kiểm chữ ký (giống bộ nạp nap.js, khoá phải trùng src/khoa-cong.json)
   M.NGUON_BAN = 'https://raw.githubusercontent.com/thanhmotnha/sxnhom/main/dist/phat-hanh.json';
   M.TEP_BAN_HOP_LE = /^https:\/\/raw\.githubusercontent\.com\/thanhmotnha\/sxnhom\/[\w.-]+\/dist\/mn-windoor\.js$/;
@@ -1332,7 +1332,8 @@
    *  · hệ chưa có đúng loại nhưng có loại CÙNG KIỂU, CÙNG ĐỘ DÀY (VD kính hộp nan hoa 5-9-5 ↔ KINH HOP 19MM,
    *    kính hộp cường lực / Low-E 19mm ↔ KINH HOP 19MM, kính mờ 6.38 ↔ KINH 6.38TS) → vẽ bằng loại đó, thay: true.
    *    Cùng độ dày nên nẹp kính, gioăng, bóc tách sản xuất vẫn đúng; giá bù bằng M.buGiaKinh.
-   *  · khác độ dày → null (vẽ bằng kính dày khác sẽ sai nẹp kính).
+   *  · không có cùng độ dày nhưng có loại lệch ≤ 0,5mm (20.38 ↔ 20MM, 21.76 ↔ 22MM) → lấy loại gần nhất, thay: true.
+   *  · khác độ dày hơn 0,5mm → null (vẽ bằng kính dày khác sẽ sai nẹp kính).
    */
   M.chonKinhTrongHe = function (ten, ds, mac_dinh) {
     const ten_ds = (ds || []).map((x) => String(x)).filter((v, i, a) => v && a.indexOf(v) === i);
@@ -1344,8 +1345,16 @@
     if (cung.length) return { ten: cung.indexOf(mac_dinh) >= 0 ? mac_dinh : cung[0], thay: false };
     const goc = (kk) => kk.split('|').slice(0, 2).join('|');
     const the = k.split('|').slice(2);
-    const cung_day = ten_ds.filter((x) => { const kx = M.khoaKinh(x); return kx && goc(kx) === goc(k); });
-    if (!cung_day.length) return null;
+    let cung_day = ten_ds.filter((x) => { const kx = M.khoaKinh(x); return kx && goc(kx) === goc(k); });
+    if (!cung_day.length) {
+      // lệch dưới 0,5mm vẫn cùng nẹp kính (VD kính hộp dán 20.38mm ↔ KINH HOP 20MM, 21.76mm ↔ KINH HOP 22MM): lấy loại gần nhất
+      const loai = k.split('|')[0], day = parseFloat(k.split('|')[1]);
+      const lech = (x) => { const p = (M.khoaKinh(x) || '').split('|'); return p[0] === loai ? Math.abs(parseFloat(p[1]) - day) : Infinity; };
+      const gan = ten_ds.filter((x) => lech(x) <= 0.5 + 1e-9);
+      if (!gan.length) return null;
+      const it = Math.min.apply(null, gan.map(lech));
+      cung_day = gan.filter((x) => Math.abs(lech(x) - it) < 1e-9);
+    }
     // ưu tiên loại có nhiều đặc điểm trùng (cường lực, nan, Low-E…), ít đặc điểm thừa
     const diem = (x) => { const tx = M.khoaKinh(x).split('|').slice(2); return tx.filter((t) => the.indexOf(t) >= 0).length * 2 - tx.filter((t) => the.indexOf(t) < 0).length; };
     const tot = cung_day.slice().sort((a, b) => diem(b) - diem(a) || (b === mac_dinh) - (a === mac_dinh))[0];
@@ -1353,7 +1362,9 @@
   };
   /** Lời báo vẽ thay kính (cùng độ dày) */
   M.chuThayKinh = function (chon, ve) {
-    return 'Hệ nhôm chưa có kính "' + chon + '" trong WindoorCraft → vẽ bằng "' + ve + '" (cùng độ dày, nẹp kính đúng). Báo giá, phiếu đặt kính vẫn ghi "' + chon + '"; giá kính bù theo bảng giá kính của xưởng.';
+    const day = (t) => parseFloat((M.khoaKinh(t) || '').split('|')[1]);
+    const lech = Math.round(Math.abs(day(chon) - day(ve)) * 100) / 100;
+    return 'Hệ nhôm chưa có kính "' + chon + '" trong WindoorCraft → vẽ bằng "' + ve + '" (' + (lech > 0 ? 'dày lệch ' + String(lech).replace('.', ',') + 'mm, cùng nẹp kính' : 'cùng độ dày, nẹp kính đúng') + '). Báo giá, phiếu đặt kính vẫn ghi "' + chon + '"; giá kính bù theo bảng giá kính của xưởng.';
   };
   /**
    * Bù giá khi WindoorCraft tính theo kính `ten_ve` nhưng khách chọn `ten_chon` (vẽ thay, cùng độ dày):

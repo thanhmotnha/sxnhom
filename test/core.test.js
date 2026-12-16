@@ -430,6 +430,24 @@ T('Kính hộp các loại khi hệ nhôm WindoorCraft chỉ có kính hộp tr�
   eq(g3.bu_kinh.ban, Math.round((900000 - kh19.gia_ban_m2) * 1.8), 'bù theo giá xưởng tự đặt ở Cài đặt');
 });
 
+T('Kính hộp trên danh mục thật của tài khoản (16/12/2026): hệ có 12–30MM vẽ được mọi loại, hệ chỉ có 12MM báo cần thêm', () => {
+  const B = ['KINH CL 8MM', 'KINH 6.38TS', 'KINH HOP 12MM', 'KINH HOP 14MM', 'KINH HOP 16MM', 'KINH HOP 18MM', 'KINH HOP 20MM', 'KINH HOP 22MM', 'KINH HOP 15MM', 'KINH HOP 17MM', 'KINH HOP 19MM', 'KINH HOP 23MM', 'KINH HOP 25MM', 'KINH HOP 21MM', 'KINH HOP 30MM', 'HOP19', 'KINH HOP 19 ND'];
+  const hop = M.KINH_CHUAN.filter((k) => /^KHOP/.test(k.ma));
+  eq(hop.map((k) => { const c = M.chonKinhTrongHe(k.ten, B, 'KINH 6.38TS'); return k.ma + ':' + (c ? c.ten : '-'); }),
+    ['KHOP16:KINH HOP 16MM', 'KHOP16CL:KINH HOP 16MM', 'KHOP19:KINH HOP 19MM', 'KHOP19CL:KINH HOP 19MM', 'KHOP-AT:KINH HOP 20MM', 'KHOP-ATCL:KINH HOP 20MM', 'KHOP-DAN:KINH HOP 22MM', 'KHOP-LOWE:KINH HOP 19MM'], 'hệ 12–30MM: 16/19 đúng độ dày, dán 20.38 → 20MM, 21.76 → 22MM');
+  eq(M.chonKinhTrongHe('Kính hộp dán an toàn 20.38mm (6.38-9-5)', B, '').thay, true, '20.38 vẽ thay (báo rõ)');
+  ok(/dày lệch 0,38mm, cùng nẹp kính/.test(M.chuThayKinh('Kính hộp dán an toàn 20.38mm (6.38-9-5)', 'KINH HOP 20MM')), 'lời báo nói rõ lệch 0,38mm');
+  ok(/cùng độ dày, nẹp kính đúng/.test(M.chuThayKinh('Kính hộp nan hoa 5-9-5mm', 'KINH HOP 19MM')), 'cùng độ dày giữ lời báo cũ');
+  eq(M.chonKinhTrongHe('Kính hộp 16mm (5-6-5)', ['KINH HOP 15MM', 'KINH HOP 17MM'], ''), null, 'lệch 1mm → không vẽ thay');
+  eq(M.chonKinhTrongHe('Kính cường lực 10mm', ['KINH CL 10MM', 'KINH 10.38TS'], '').ten, 'KINH CL 10MM', 'kính thường không đổi');
+  const A = ['KINH CL 8MM', 'KINH CL 10MM', 'KHONG', 'KINH 6.38TS', 'KINH 8.38TS', 'KINH 10.38TS', 'KINH CL 19MM', 'KINH HOP 12MM'];
+  eq(hop.map((k) => M.chonKinhTrongHe(k.ten, A, 'KINH 6.38TS')).filter(Boolean), [], 'hệ chỉ có KINH HOP 12MM (XF55 / A55 mở quay): chưa vẽ được kính hộp nào');
+  ok(/hệ chưa có kính hộp dày 19mm\. Thêm 1 loại kính dày 19mm .*"KINH HOP 19MM"/.test(M.baoThieuKinh('Kính hộp nan hoa 5-9-5mm', A)), 'báo rõ cần thêm KINH HOP 19MM', M.baoThieuKinh('Kính hộp nan hoa 5-9-5mm', A));
+  const g = M.buGiaKinh({ tong: 1000000, von: [{ loai: 'glass', ma: 'KH20', sl: 2, gia_wc: 0, tien_wc: 0 }] }, 'Kính hộp dán an toàn 20.38mm (6.38-9-5)', 'KINH HOP 20MM', {});
+  const at = M.KINH_CHUAN.filter((k) => k.ma === 'KHOP-AT')[0], h19 = M.KINH_CHUAN.filter((k) => k.ma === 'KHOP19')[0];
+  eq(g.bu_kinh.ban, (at.gia_ban_m2 - h19.gia_ban_m2) * 2, 'bù giá kính dán 20.38 so với kính hộp thường');
+});
+
 T('Nhận cài đặt từ tab khác: chép tại chỗ, giữ object con', () => {
   const gv = { theo_kinh: { K638: { gia_von_m2: 1 } }, nhom_kg: 0 };
   const cd = { gia_von: gv, mau_rieng: [1, 2], bo: 'x' };
