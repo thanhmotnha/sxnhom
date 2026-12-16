@@ -1,5 +1,5 @@
 MỘT NHÀ · VẼ CỬA — tiện ích Chrome cho WindoorCraft (ln.windoorcraft.com)
-Phiên bản 0.5.15 — 16/12/2026
+Phiên bản 0.5.16 — 16/12/2026
 
 CÀI ĐẶT (làm một lần trên mỗi máy, khoảng 2 phút)
 0. Giải nén file MN-Ve-cua-v….zip, chép thư mục "MN-Ve-cua" vào chỗ CỐ ĐỊNH, ví dụ  C:\MotNha\MN-Ve-cua
@@ -11,7 +11,7 @@ CÀI ĐẶT (làm một lần trên mỗi máy, khoảng 2 phút)
 4. Bấm biểu tượng mảnh ghép 🧩 trên thanh Chrome → ghim (📌) "Một Nhà · Vẽ cửa" để luôn thấy biểu tượng.
 5. Vào https://ln.windoorcraft.com, đăng nhập, mở Thiết kế.
    Nút "Một Nhà · Vẽ cửa" hiện trên thanh trên cùng, cạnh logo (hoặc bấm biểu tượng tiện ích để bật/tắt bảng).
-6. Kiểm tra: thẻ Cài đặt → dòng cuối ghi "Một Nhà · Vẽ cửa v0.5.15" (hoặc mới hơn) là xong.
+6. Kiểm tra: thẻ Cài đặt → dòng cuối ghi "Một Nhà · Vẽ cửa v0.5.16" (hoặc mới hơn) là xong.
 Máy đã cài bản cũ: không cần làm gì — mở WindoorCraft, bấm F5 là tự lên bản mới (xem TỰ CẬP NHẬT bên dưới).
    Muốn cài lại cho sạch: chrome://extensions → "Xoá" (Remove) bản cũ → làm lại từ bước 0.
    Danh sách cửa, cài đặt, mẫu riêng lưu theo trang WindoorCraft trong trình duyệt nên KHÔNG mất khi cài lại.
@@ -20,6 +20,14 @@ TỰ CẬP NHẬT (từ 0.3.0): mỗi lần mở WindoorCraft, tiện ích tự 
    kiểm chữ ký của Một Nhà rồi mới chạy — không cần chép đè thư mục nữa. Bản mới lên thì F5 là có (chậm nhất ~5 phút).
    Mất mạng: dùng bản đã tải lần trước. Cài đặt → dòng cuối ghi phiên bản đang chạy.
    Chỉ khi đổi khoá ký mới phải cài lại thư mục này.
+
+MỚI Ở 0.5.16
+• Thẻ Danh sách gọn hơn: hàng trên còn 4 nút thêm cửa; Đổi đồng loạt, Xuất CSV, Xoá hết nằm trong nút "Khác ▾".
+• Giấy tờ dưới cùng chia 3 hàng rõ ràng: Khách (Hợp đồng, Báo giá Excel, Phối cảnh 3D, Quyết toán),
+  Công trình (Khảo sát, Mặt đứng, Phiếu giao, Bảo hành), Xưởng (Bản vẽ, Vật tư, File cắt, Đặt kính, Tem, Gửi xưởng).
+• Trang báo giá: thanh nút còn 1 hàng — Màu nhôm, Thêm ▾, 📸 Gửi Zalo, 🖨 In / Lưu PDF.
+  Thêm hạng mục, QR đặt cọc, Đổi logo, cỡ hình, khổ giấy, tải Excel / Word nằm trong "Thêm ▾".
+  Nút "Gửi Zalo" chép ảnh báo giá và mở hộp có sẵn tin nhắn chữ + nút tạo Link Online.
 
 MỚI Ở 0.5.15
 • Thẻ Danh sách tự mở rộng bảng để thấy đủ cột Lãi và các nút Vẽ / Sửa / Xoá (nút ◫ trên thẻ này thu hẹp lại).

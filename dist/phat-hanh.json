@@ -1,8 +1,8 @@
 {
-  "ban": "0.5.15",
+  "ban": "0.5.16",
   "tep": "https://raw.githubusercontent.com/thanhmotnha/sxnhom/main/dist/mn-windoor.js",
-  "sha256": "09c9cc73714d4882b2a220d6c2369e35a78d4e65755e842415d2f81a335a2b9b",
-  "chu_ky": "0hvUn0B4H7sU6lwGEGS5452/Zm1Fb6vSZXFeHU+KA1z3dg1In8qu4kEdXAN7Mfc4E0WkMfrI3FRmK3hKR7oecg==",
-  "luc": "2026-12-16T08:41:35.602Z",
-  "ghi_chu": "0.5.15: Danh sach tu mo rong, sua loi trang in ([object Object], Lo Ban, lai/lo, thanh nut che tieu de)"
+  "sha256": "f4bf14313208e4bf333fe2ac8f9625252ba31ad7a27e11eb3fc312df9606fbe8",
+  "chu_ky": "/DkT97Vdefbi0e4Bd+g7vUMov+NCGJzSMmjRTb1GCeBy569AvKBQkzx5qh2v1i6aY0r2P6a5dIyg9tTyBcl0NQ==",
+  "luc": "2026-12-16T08:56:58.480Z",
+  "ghi_chu": "0.5.16: Danh sach va trang bao gia gon nut"
 }

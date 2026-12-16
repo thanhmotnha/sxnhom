@@ -147,7 +147,7 @@ T('Nhập nhanh 1 loạt cửa, hiển thị hình SVG ở Danh sách, và vẽ 
   await pg.locator('#mnwd-host button.mo').click();
   await pg.locator('#mnwd-host button[data-the="ds"]').click();
   await pg.locator('#mnwd-host section[data-s="ds"] button:has-text("+ Thêm loạt cửa")').click();
-  await pg.locator('#mnwd-host section[data-s="ds"] details summary').click(); // ô gõ chữ nằm trong mục thu gọn (v0.5.5)
+  await pg.locator('#mnwd-host section[data-s="ds"] details:not(.menu-ds) summary').click(); // ô gõ chữ nằm trong mục thu gọn (v0.5.5)
   await pg.locator('#mnwd-host section[data-s="ds"] textarea').fill('900x2200, 1200x2400x2 Phòng ngủ, S2L 1400x1200x3');
   eq(await pg.locator('#mnwd-host section[data-s="ds"] .luoi-the-lo .the-cua-lo svg').count(), 3, 'xem trước 3 hình SVG trong hộp nhập nhanh loạt cửa');
   await pg.locator('#mnwd-host section[data-s="ds"] button:has-text("⚡ Thêm & Vẽ lưu ngay cả loạt")').click();

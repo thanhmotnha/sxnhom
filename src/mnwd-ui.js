@@ -96,6 +96,11 @@ input.sai{border-color:#c0392b;background:#fdf1ef}
 .tb .nuts{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
 .viec{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
 .viec .nut.chinh{flex:1}
+.menu-ds{position:relative;display:flex}
+.menu-ds>summary{list-style:none;display:inline-flex;align-items:center;box-sizing:border-box;user-select:none}
+.menu-ds>summary::-webkit-details-marker{display:none}
+.menu-ds .menu-hop{position:absolute;right:0;top:calc(100% + 4px);z-index:20;background:#fff;border:1px solid #c5cedb;border-radius:8px;box-shadow:0 8px 22px rgba(16,36,64,.22);padding:6px;display:flex;flex-direction:column;gap:4px;min-width:150px}
+.menu-ds .menu-hop .nut{text-align:left}
 details{border:1px solid #dde3ec;border-radius:7px;margin:6px 0;background:#fbfcfe}
 summary{cursor:pointer;padding:6px 9px;font-size:12px;color:#33435a;font-weight:600;user-select:none}
 details .trong{padding:2px 9px 6px}
@@ -195,7 +200,7 @@ tr.dang td{background:#eef3f9}
 .nut-loc-ds.chon{background:#0a2540;border-color:#0a2540;color:#fff}
 .nhom-sx-luoi{display:flex;flex-direction:column;gap:5px;width:100%}
 .nhom-sx-hang{display:flex;align-items:center;gap:5px;flex-wrap:wrap;padding:4px 6px;background:rgba(255,255,255,.72);border:1px solid #d4e2ce;border-radius:6px}
-.nhom-sx-hang .nhan-nhom,.nhom-sx-hang .nhan-sx{font-size:11px;font-weight:700;color:#0a2540;min-width:118px}
+.nhom-sx-hang .nhan-nhom,.nhom-sx-hang .nhan-sx{font-size:11px;font-weight:700;color:#0a2540;min-width:86px}
 .dai-mau-lo{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:5px;max-height:146px;overflow-y:auto;padding:5px;background:#fff;border:1px solid #cbd5e1;border-radius:6px;margin:4px 0}
 .the-mau-lo{display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 3px;border:1.5px solid #dbe4f0;border-radius:6px;background:#f8fafc;cursor:pointer;text-align:center;font-size:10.5px;line-height:1.15;color:#1e293b;transition:all .12s}
 .the-mau-lo:hover{border-color:#60a5fa;background:#eff6ff;transform:translateY(-1px)}
@@ -2316,14 +2321,22 @@ tr.dang td{background:#eef3f9}
     const so_undo = (this._lich_su_ds && this._lich_su_ds.length) || 0;
     s.appendChild(h('div', { class: 'viec', style: 'margin:0 0 8px' }, [
       h('button', { class: 'nut nho chinh', disabled: ban, title: 'Nhập nhanh 1 loạt cửa (nhiều kích thước cùng lúc) rồi vẽ 1 lần', text: '+ Thêm loạt cửa', onclick: () => self.moThemLo() }),
-      h('button', { class: 'nut nho', disabled: ban, style: 'background:#f0fdf4;border-color:#86efac;color:#166534;font-weight:700', title: '1-Click tạo trọn bộ cửa mẫu theo Công trình (Nhà ống 3 tầng, Biệt thự 2 tầng, Nhà cấp 4) chuẩn số Đỏ Lỗ Ban', text: '🏠 Combo mẫu', onclick: () => { self._mo_combo = !self._mo_combo; self.veDs(); } }),
       h('button', { class: 'nut nho', disabled: ban, title: 'Dán trực tiếp tin nhắn Zalo của khách/thợ (VD: "Cửa chính 4 cánh 2m8x2m7, 3 cửa phòng ngủ 930x2200") hoặc bảng Excel', text: '📋 Dán từ Zalo / Excel', onclick: () => self.moDan() }),
+      h('button', { class: 'nut nho', disabled: ban, title: '1-Click tạo trọn bộ cửa mẫu theo Công trình (Nhà ống 3 tầng, Biệt thự 2 tầng, Nhà cấp 4) chuẩn số Đỏ Lỗ Ban', text: '🏠 Combo mẫu', onclick: () => { self._mo_combo = !self._mo_combo; self.veDs(); } }),
       h('button', { class: 'nut nho', disabled: ban, title: 'Đồng bộ / Lấy các bộ cửa từ đơn hàng đang mở trên WindoorCraft về Danh sách', text: '🔄 Đồng bộ từ Windoor', onclick: () => self.dongBoTuWindoor() }),
-      h('button', { class: 'nut nho', disabled: ban || !this.ds.length, title: 'Đổi đồng loạt Chiều mở (Mở ra ngoài / vào trong), Loại kính, Hãng phụ kiện hoặc % đơn giá cho cả đơn', text: '⚙️ Đổi đồng loạt', onclick: () => self.moDoiDongLoat() }),
-      h('button', { class: 'nut nho', disabled: !this.ds.length, text: 'Xuất CSV', onclick: () => self.xuatCsv() }),
-      so_undo > 0 ? h('button', { class: 'nut nho', disabled: ban, style: 'background:#fffbeb;border-color:#f59e0b;color:#92400e;font-weight:700', title: 'Hoàn tác (khôi phục) lại thao tác vừa xoá hoặc sửa trong Danh sách', text: '↩ Hoàn tác (' + so_undo + ')', onclick: () => self.hoanTacDs() }) : null,
       h('span', { style: 'flex:1' }),
-      h('button', { class: 'nut nho nguy', disabled: ban || !this.ds.length, text: 'Xoá hết', onclick: () => { self.hoi = { html: 'Xoá cả <b>' + self.ds.length + '</b> dòng trong danh sách? (Không đụng tới đơn đã lưu trong WindoorCraft.)', nut: [{ ten: 'Xoá hết', chinh: true, lam: () => { self.ghiLichSuDs('Xoá hết ' + self.ds.length + ' cửa'); self.ds = []; self.dang_mo = null; self.luuDs(); self.demDs(); } }, { ten: 'Thôi', lam: () => {} }] }; self.veDs(); } }),
+      so_undo > 0 ? h('button', { class: 'nut nho', disabled: ban, style: 'background:#fffbeb;border-color:#f59e0b;color:#92400e;font-weight:700', title: 'Hoàn tác (khôi phục) lại thao tác vừa xoá hoặc sửa trong Danh sách', text: '↩ Hoàn tác (' + so_undo + ')', onclick: () => self.hoanTacDs() }) : null,
+      (() => {
+        const menu = h('details', { class: 'menu-ds' });
+        const dong = (f) => () => { menu.open = false; f(); };
+        menu.appendChild(h('summary', { class: 'nut nho', title: 'Đổi đồng loạt · Xuất CSV · Xoá hết', text: 'Khác ▾' }));
+        menu.appendChild(h('div', { class: 'menu-hop' }, [
+          h('button', { class: 'nut nho', disabled: ban || !this.ds.length, title: 'Đổi đồng loạt Chiều mở (Mở ra ngoài / vào trong), Loại kính, Hãng phụ kiện hoặc % đơn giá cho cả đơn', text: '⚙️ Đổi đồng loạt', onclick: dong(() => self.moDoiDongLoat()) }),
+          h('button', { class: 'nut nho', disabled: !this.ds.length, text: 'Xuất CSV', onclick: dong(() => self.xuatCsv()) }),
+          h('button', { class: 'nut nho nguy', disabled: ban || !this.ds.length, text: 'Xoá hết', onclick: () => { menu.open = false; self.hoi = { html: 'Xoá cả <b>' + self.ds.length + '</b> dòng trong danh sách? (Không đụng tới đơn đã lưu trong WindoorCraft.)', nut: [{ ten: 'Xoá hết', chinh: true, lam: () => { self.ghiLichSuDs('Xoá hết ' + self.ds.length + ' cửa'); self.ds = []; self.dang_mo = null; self.luuDs(); self.demDs(); } }, { ten: 'Thôi', lam: () => {} }] }; self.veDs(); } }),
+        ]));
+        return menu;
+      })(),
     ]));
     const hop_cb = this.veHopCombo ? this.veHopCombo(ban) : null;
     if (hop_cb) s.appendChild(hop_cb);
@@ -2533,32 +2546,33 @@ tr.dang td{background:#eef3f9}
 
     const co_sx = ds_ve.length > 0;
     const sx = this.cd.san_xuat || {};
+    const nutSx = (chu, tieu_de, lam) => h('button', { class: 'nut nho', disabled: ban || !co_sx, title: tieu_de, text: chu, onclick: lam });
     s.appendChild(h('div', { class: 'tong-gia sx' }, [
       h('div', { class: 'nhom-sx-luoi' }, [
         h('div', { class: 'nhom-sx-hang' }, [
-          h('b', { class: 'nhan-sx', text: '💼 Báo giá & Chốt khách:' }),
-          h('button', { class: 'nut nho', disabled: ban || !co_sx, title: 'Xuất Bảng báo giá ra file Excel (.xlsx) đầy đủ quy cách, phụ kiện, đơn giá & thành tiền', text: '📊 Báo giá Excel', onclick: () => self.xuatExcelBaoGia() }),
-          h('button', { class: 'nut nho', disabled: ban || !co_sx, style: 'background:linear-gradient(135deg,#0284c7,#0369a1);border-color:#0284c7;color:#fff', title: 'Mở Phòng Trưng Bày Phối Cảnh 3D Đóng/Mở Cánh & Ướm thử cửa trực tiếp lên Ảnh chụp nhà thật của khách', text: '🏠 Phối cảnh 3D & Ướm ảnh', onclick: () => self.moPhoiCanh3D(false) }),
+          h('b', { class: 'nhan-sx', text: '💼 Khách' }),
+          nutSx('Hợp đồng', 'Hợp đồng thi công & đặt cọc (A4, chọn % đặt cọc, xuất Word / PDF)', () => self.moHopDong()),
+          nutSx('Báo giá Excel', 'Bảng báo giá file Excel (.xlsx): quy cách, phụ kiện, đơn giá, thành tiền', () => self.xuatExcelBaoGia()),
+          nutSx('Phối cảnh 3D', 'Xem cửa 3D đóng / mở cánh, ướm thử lên ảnh chụp nhà khách', () => self.moPhoiCanh3D(false)),
+          nutSx('Quyết toán', 'Nghiệm thu khối lượng thực tế & thu công nợ cuối (tự trừ tiền đã tạm ứng)', () => self.moQuyetToan()),
         ]),
         h('div', { class: 'nhom-sx-hang' }, [
-          h('b', { class: 'nhan-sx', text: '📋 Hồ sơ · Nghiệm thu:' }),
-          h('button', { class: 'nut nho', disabled: ban || !co_sx, title: 'Xuất Hợp đồng Thi công & Đặt cọc Cửa Nhôm Kính (in A4 chuẩn pháp lý, chọn % đặt cọc, xuất Word/PDF)', text: '📝 Hợp đồng', onclick: () => self.moHopDong() }),
-          h('button', { class: 'nut nho', disabled: ban || !co_sx, title: 'Bảng Quyết toán Nghiệm thu Khối lượng Thực tế & Thu Công nợ Cuối (so sánh KT Hợp đồng vs Thực tế, tự trừ tiền đặt cọc Đợt 1 + Đợt 2)', text: '🧾 Quyết toán HĐ', onclick: () => self.moQuyetToan() }),
-          h('button', { class: 'nut nho', disabled: ban || !co_sx, title: 'Bảng Phối cảnh Mặt đứng Toàn Công trình theo đúng tỷ lệ thực tế (gom theo Tầng, có người mẫu 1m70 đối chiếu cao độ)', text: '🏢 Mặt đứng tỷ lệ', onclick: () => self.moBangMatDung() }),
-          h('button', { class: 'nut nho', disabled: ban || !co_sx, title: 'Xuất Phiếu Khảo sát & Chốt Kích thước Ô chờ Thực tế tại công trình (kèm hình vẽ CAD & Thước Lỗ Ban 52.2cm)', text: '📏 Phiếu khảo sát', onclick: () => self.moPhieuKhaoSat() }),
-          h('button', { class: 'nut nho', disabled: ban || !co_sx, title: 'Biên bản bàn giao & nghiệm thu cửa nhôm kính (A4, 3 bên ký nhận)', text: 'Phiếu giao', onclick: () => self.sanXuat('phieu_giao') }),
-          h('button', { class: 'nut nho', disabled: ban || !co_sx, style: 'background:#fef3c7;border-color:#f59e0b;color:#92400e', title: 'Xuất Sổ Bảo Hành Điện Tử & Chứng Nhận Chất Lượng Cửa Nhôm Kính A4 (có Mã QR tra cứu bảo hành 10 năm)', text: '🛡 Sổ bảo hành QR', onclick: () => self.moSoBaoHanh() }),
+          h('b', { class: 'nhan-sx', text: '📋 Công trình' }),
+          nutSx('Phiếu khảo sát', 'Phiếu khảo sát & chốt kích thước ô chờ tại công trình (hình vẽ, thước Lỗ Ban)', () => self.moPhieuKhaoSat()),
+          nutSx('Mặt đứng', 'Phối cảnh mặt đứng toàn công trình đúng tỷ lệ (gom theo tầng, người mẫu 1m70)', () => self.moBangMatDung()),
+          nutSx('Phiếu giao', 'Biên bản bàn giao & nghiệm thu cửa (A4, 3 bên ký)', () => self.sanXuat('phieu_giao')),
+          nutSx('Sổ bảo hành', 'Sổ bảo hành & chứng nhận chất lượng có mã QR (A4)', () => self.moSoBaoHanh()),
         ]),
         h('div', { class: 'nhom-sx-hang' }, [
-          h('b', { class: 'nhan-sx', text: '🏭 Bản vẽ · Lệnh xưởng:' }),
-          h('button', { class: 'nut nho chinh', disabled: ban || !co_sx, title: 'Mở ngay Bản vẽ kỹ thuật theo Khung tên riêng của xưởng (A4 Ngang, 100% tiếng Việt, sửa trực tiếp chữ & logo trên trang)', text: '📐 Bản vẽ Khung tên', onclick: () => self.sanXuat('khung_ten') }),
-          h('button', { class: 'nut nho', disabled: ban || !co_sx, title: 'Xuất Phiếu Đặt Hàng Gia Công Kính Nhà Máy (A4 Gộp trùng kích thước + Copy đơn kính gửi Zalo nhà máy)', text: '🪟 Đặt kính', onclick: () => self.moPhieuDatKinh() }),
-          h('button', { class: 'nut nho', disabled: ban || !co_sx, title: 'Tải file Excel (.xlsx) Đơn đặt kính nhà máy (2 Sheet: Gộp trùng kích thước & Chi tiết theo cửa)', text: '📊 Excel Kính', onclick: () => self.xuatExcelDatKinh() }),
-          h('button', { class: 'nut nho', disabled: ban || !co_sx, title: 'Bảng Tổng hợp Vật tư Sản xuất (Số cây nhôm 5.8m, Sơ đồ cắt thanh trực quan, Phiếu soạn Phụ kiện kho & Dự toán Lãi/Lỗ)', text: '📦 Vật tư & Cắt nhôm', onclick: () => self.moBangVatTu() }),
-          h('button', { class: 'nut nho', disabled: ban || !co_sx, title: 'Bản vẽ sản xuất tiếng Việt: mỗi bộ một trang A4 — hình, thanh nhôm (dài cắt, góc, vị trí), kính, phụ kiện', text: 'Bản vẽ SX', onclick: () => self.sanXuat('ban_ve') }),
-          h('button', { class: 'nut nho', disabled: ban || !co_sx, title: 'In tem nhãn dán cửa thành phẩm (mỗi bộ SL chiếc sẽ in 1/SL, 2/SL…)', text: 'Tem nhãn', onclick: () => self.sanXuat('tem') }),
-          h('button', { class: 'nut nho', disabled: ban || !co_sx, title: 'File Excel cắt nhôm: danh sách cắt (nhập máy cắt), tối ưu cây, kính, phụ kiện', text: 'File cắt Excel', onclick: () => self.sanXuat('excel') }),
-          h('button', { class: 'nut nho chinh', disabled: ban || !co_sx || !sx.may_chu, title: sx.may_chu ? 'Gửi đơn lên phần mềm xưởng ' + sx.may_chu + ' — xưởng theo dõi tiến độ, máy cắt lấy file về là cắt. Gửi lại cùng hợp đồng = cập nhật phiên bản mới.' : 'Chưa đặt máy chủ (Cài đặt → Sản xuất)', text: 'Gửi xưởng', onclick: () => self.sanXuat('gui') }),
+          h('b', { class: 'nhan-sx', text: '🏭 Xưởng' }),
+          nutSx('Bản vẽ khung tên', 'Bản vẽ kỹ thuật theo khung tên của xưởng (A4 ngang, trình khách ký)', () => self.sanXuat('khung_ten')),
+          nutSx('Bản vẽ SX', 'Bản vẽ sản xuất: mỗi bộ một trang A4 đứng — hình, thanh nhôm (dài cắt, góc, vị trí), kính, phụ kiện', () => self.sanXuat('ban_ve')),
+          nutSx('Vật tư & cắt nhôm', 'Tổng hợp vật tư: số cây nhôm, sơ đồ cắt thanh, phiếu soạn phụ kiện, dự toán lãi / lỗ', () => self.moBangVatTu()),
+          nutSx('File cắt Excel', 'File Excel cắt nhôm: danh sách cắt (nhập máy cắt), tối ưu cây, kính, phụ kiện', () => self.sanXuat('excel')),
+          nutSx('Đặt kính', 'Phiếu đặt kính nhà máy (gộp trùng kích thước, copy gửi Zalo nhà máy)', () => self.moPhieuDatKinh()),
+          nutSx('Excel kính', 'File Excel đơn đặt kính nhà máy', () => self.xuatExcelDatKinh()),
+          nutSx('Tem nhãn', 'Tem dán cửa thành phẩm (mỗi bộ SL chiếc in 1/SL, 2/SL…)', () => self.sanXuat('tem')),
+          h('button', { class: 'nut nho chinh', style: 'flex:none', disabled: ban || !co_sx || !sx.may_chu, title: sx.may_chu ? 'Gửi đơn lên phần mềm xưởng ' + sx.may_chu + ' — xưởng theo dõi tiến độ, máy cắt lấy file về là cắt. Gửi lại cùng hợp đồng = cập nhật phiên bản mới.' : 'Chưa đặt máy chủ (Cài đặt → Sản xuất)', text: 'Gửi xưởng', onclick: () => self.sanXuat('gui') }),
         ]),
       ]),
     ]));
@@ -2571,7 +2585,6 @@ tr.dang td{background:#eef3f9}
     } else {
       if (this.kq_lo) s.appendChild(h('div', { class: 'tb ' + this.kq_lo.loai, html: this.kq_lo.html }, this.kq_lo.nut ? [h('div', { class: 'nuts' }, this.kq_lo.nut)] : []));
       s.appendChild(h('div', { class: 'viec' }, [
-        h('button', { class: 'nut chinh', disabled: ban || !ds_ve.length, title: 'Tự mở trang Thiết kế (nếu cần), vẽ và lưu toàn bộ ' + ds_ve.length + ' bộ cửa trong danh sách vào 1 đơn hàng', text: '⚡ Vẽ & lưu ngay cả loạt (' + ds_ve.length + ' bộ)', onclick: () => self.chayLoNgay(true) }),
         h('button', { class: 'nut', disabled: ban || !con.length, text: 'Vẽ và lưu cả ' + con.length + ' dòng vào một đơn hàng', onclick: () => self.hoiLo() }),
         h('button', { class: 'nut', disabled: ban || !con.length, title: 'Vẽ dòng chưa vẽ kế tiếp, anh tự xem rồi bấm Lưu lại trong WindoorCraft', text: 'Vẽ dòng kế', onclick: () => { const d = self.ds.filter((x) => x.trang_thai === 'cho' && !x.can_chon_mau)[0] || con[0]; if (d) self.veDong(d.id); } }),
       ]));

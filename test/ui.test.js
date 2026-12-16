@@ -487,4 +487,26 @@ T('Thẻ Danh sách tự mở rộng để thấy đủ cột, không tràn kh�
   await pg.context().close();
 });
 
+T('Danh sách gọn: việc ít dùng nằm trong menu Khác, giấy tờ chia 3 hàng', async () => {
+  const pg = await mo({ rong: 1366, cao: 900 });
+  await pg.bam('+ Danh sách'); await pg.bam('+ Danh sách');
+  await pg.the('ds');
+  const sr = (f) => pg.K(f);
+  eq(await sr(() => Array.from(document.querySelector('#mnwd-host').shadowRoot.querySelectorAll('section[data-s="ds"] > .viec')[0].children).filter((x) => x.tagName === 'BUTTON').map((b) => b.textContent).filter((t) => !/^↩ Hoàn tác/.test(t))),
+    ['+ Thêm loạt cửa', '📋 Dán từ Zalo / Excel', '🏠 Combo mẫu', '🔄 Đồng bộ từ Windoor'], 'hàng trên chỉ còn 4 nút thêm cửa (+ Hoàn tác khi có)');
+  ok(!(await pg.h.getByRole('button', { name: 'Xoá hết', exact: true }).isVisible()), 'Xoá hết ẩn trong menu');
+  await pg.h.locator('.menu-ds > summary').click();
+  ok(await pg.h.getByRole('button', { name: 'Xoá hết', exact: true }).isVisible(), 'mở menu Khác thấy Xoá hết');
+  ok(await pg.h.getByRole('button', { name: 'Xuất CSV', exact: true }).isVisible() && await pg.h.getByRole('button', { name: '⚙️ Đổi đồng loạt', exact: true }).isVisible(), 'menu có Xuất CSV, Đổi đồng loạt');
+  await pg.bam('Xoá hết');
+  ok(await pg.h.locator('section[data-s="ds"] .tb.hoi').filter({ hasText: 'Xoá cả' }).isVisible(), 'bấm Xoá hết vẫn hỏi lại trước khi xoá');
+  eq(await sr(() => document.querySelector('#mnwd-host').shadowRoot.querySelector('.menu-ds').open), false, 'menu tự đóng sau khi chọn');
+  eq(await sr(() => MNWD.ui.ds.length), 2, 'chưa xoá khi chưa xác nhận');
+  eq(await sr(() => Array.from(document.querySelector('#mnwd-host').shadowRoot.querySelectorAll('.nhom-sx-hang .nhan-sx')).map((b) => b.textContent)), ['💼 Khách', '📋 Công trình', '🏭 Xưởng'], 'giấy tờ chia 3 hàng: Khách, Công trình, Xưởng');
+  eq(await sr(() => document.querySelector('#mnwd-host').shadowRoot.querySelectorAll('.nhom-sx-hang button').length), 16, 'đủ 16 loại giấy tờ');
+  eq(await pg.h.getByRole('button', { name: /Vẽ & lưu ngay cả loạt/ }).count(), 0, 'bỏ nút lưu cả loạt thứ ba (đã có trên thanh đơn WindoorCraft)');
+  eq(pg.loi, [], 'không lỗi script');
+  await pg.context().close();
+});
+
 (async () => { br = await chromium.launch(); await chay('bảng điều khiển'); await br.close(); })();

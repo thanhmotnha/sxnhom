@@ -365,5 +365,21 @@ T('Phụ kiện Khoá · Bản lề · Chốt · Bánh xe và Giá vốn Nhôm c
   ok(/dongBoNguocDs/.test(htmlBg) && /taiExcelBg/.test(htmlBg), 'M.htmlBaoGia hỗ trợ đồng bộ ngược giá sửa về tiện ích và hàm tải Excel trực tiếp');
 });
 
+T('Thanh nút báo giá gọn: nút chính ở ngoài, việc ít dùng trong menu Thêm', () => {
+  const ds = [{ cau_hinh: M.apMau({ ky_hieu: 'D1', so_luong: 1, rong: 900, cao: 2200 }, M.timMau('D1Q'), {}, true) }];
+  ds[0].gia = M.uocTinhBo(ds[0].cau_hinh, {});
+  const thanh = (html) => html.slice(html.indexOf('<div class="in">'), html.indexOf('<input type="file" id="inp-logo"'));
+  const ngoaiMenu = (t) => t.replace(/<details>[\s\S]*?<\/details>/, '');
+  const noiBo = thanh(M.htmlBaoGia(ds, {}, { khach: 'Anh A' }));
+  eq((ngoaiMenu(noiBo).match(/<button/g) || []).length, 2, 'bản nội bộ: ngoài menu chỉ còn Gửi Zalo và In');
+  ok(/copyAnhZalo\(true\)/.test(ngoaiMenu(noiBo)) && /window\.print\(\)/.test(ngoaiMenu(noiBo)), 'ngoài menu: Gửi Zalo, In / Lưu PDF');
+  ok(['themDongPhuBg()', 'moCauHinhQr()', 'chonLogo()', 'taiWord()', 'taiHtml()', 'kho-doc', 'hinh-lon', 'an-bang-pk'].every((k) => /<details>[\s\S]*<\/details>/.exec(noiBo)[0].includes(k)), 'menu Thêm có đủ việc ít dùng');
+  ok(!/moHopZalo\(true\)/.test(noiBo) && !/onclick="copyZalo\(\)"/.test(noiBo), 'bỏ 2 nút Zalo trùng (đã có trong hộp Gửi Zalo)');
+  ok(/document\.addEventListener\("click"/.test(noiBo) && /this\.parentNode\.open=false/.test(noiBo), 'menu tự đóng khi chọn hoặc bấm ra ngoài');
+  const khach = thanh(M.htmlBaoGia(ds, {}, { khach: 'Anh A', che_do_khach: true }));
+  eq((ngoaiMenu(khach).match(/<button/g) || []).length, 1, 'bản gửi khách: ngoài menu chỉ còn nút In');
+  ok(!/themDongPhuBg|chonLogo|taiWord/.test(khach), 'bản gửi khách không có nút sửa / xuất file');
+});
+
 chay('lõi');
 
