@@ -273,7 +273,9 @@ T('Giá: vẽ xong hiện giá; tính giá cả danh sách không lưu; mở bá
   ok(await pg.h.locator('section[data-s="cd"] b:text-is("XF-1")').count() === 1, 'bảng giá vốn hiện mã nhôm đã gặp');
   await pg.the('ds');
   const lai1 = await pg.h.locator('section[data-s="ds"] tbody tr td:nth-child(6)').first().innerText();
-  ok(lai0 !== lai1 && /^[\d.]+ · [\d,]+%$/.test(lai1), 'đặt giá nhôm 100.000 đ/kg → lãi tự tính lại, không cần vẽ lại', [lai0, lai1]);
+  ok(lai0 !== lai1 && /^-?[\d.]+ · -?[\d,]+%\*?$/.test(lai1), 'đặt giá nhôm 100.000 đ/kg → lãi tự tính lại, không cần vẽ lại', [lai0, lai1]);
+  ok(/\*$/.test(lai1) && /phụ kiện .*tiện ích tính/.test(await pg.h.locator('section[data-s="ds"] tbody tr td:nth-child(6)').first().getAttribute('title')), 'WindoorCraft giả lập không khai phụ kiện → cột Lãi có dấu * và ghi rõ phụ kiện do tiện ích tính');
+  ok(/\* phụ kiện 2 dòng do tiện ích tính/.test(await pg.h.locator('.tong-gia:not(.sx)').innerText()), 'dòng tổng ghi chú phụ kiện tiện ích tính');
   await pg.K(() => { window.__bg = null; window.open = (u) => { window.__bg = u; return {}; }; });
   await pg.bam('Báo giá', '.tong-gia');
   const html = await pg.K(async () => (await fetch(window.__bg)).text());

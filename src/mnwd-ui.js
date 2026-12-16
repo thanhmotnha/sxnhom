@@ -1370,7 +1370,7 @@ tr.dang td{background:#eef3f9}
     this.ban = null;
     this.nhip();
     if (r && !im) this.capNhatXem(); else this.veNut(); // vẽ xong: làm mới dòng "đã nhớ hệ nhôm", hệ đang chọn…
-    if (r && !im) this.giaSauVe();
+    if (r && !im) this.giaSauVe(f);
     return r;
   };
   /** Đồng bộ bộ cửa vừa lưu trên WindoorCraft (`l = {ma_bo, ma_don}`) vào `this.ds` */
@@ -1504,7 +1504,7 @@ tr.dang td{background:#eef3f9}
     }
   };
   /** Vẽ một bộ xong → hỏi WindoorCraft giá của bộ đó (không lưu) rồi hiện dưới kết quả vẽ */
-  U.giaSauVe = async function () {
+  U.giaSauVe = async function (f) {
     const kq = this.kq;
     if (!kq) return;
     const self = this;
@@ -1516,7 +1516,7 @@ tr.dang td{background:#eef3f9}
       if (this.kq !== kq) return; // người dùng đã làm việc khác
       this.gia_ve = g;
       M.ghiMaDaGap(this.cd.gia_von, g.von); ghi(KHO.cd, this.cd);
-      const lai = this.chuLai({ tong: g.tong, von: g.von });
+      const lai = this.chuLai({ tong: g.tong, von: g.von }, f);
       o.innerHTML = 'Giá theo WindoorCraft: <b>' + M.tien(g.tong) + ' đ</b> · ' + g.so_luong + ' bộ · ' + String(g.dien_tich).replace('.', ',') + ' m²' + (g.dien_tich > 0 ? ' · ' + M.tien(g.tong / g.dien_tich) + ' đ/m²' : '') + (lai ? '<br>' + lai : '') + (g.chua_loi_nhuan ? '<br><span style="color:#8a2219">Hệ nhôm có đặt % lợi nhuận — số trên chưa cộng phần đó.</span>' : '');
       const ct = h('details', { class: 'ct-gia' }, [h('summary', { text: 'Chi tiết ' + g.dong.length + ' dòng giá' }), h('table', null, [h('tbody', null, g.dong.map((x) => h('tr', null, [h('td', { text: x.ten }), h('td', { class: 's', text: M.tien(x.don_gia) + ' × ' + String(x.sl).replace('.', ',') }), h('td', { class: 's', text: M.tien(x.thanh_tien) })])))])]);
       o.appendChild(ct);
@@ -2428,7 +2428,7 @@ tr.dang td{background:#eef3f9}
         td_kt,
         td_sl,
         td_gia,
-        an_von ? null : (() => { const l = M.laiBo(d.gia, self.cd.gia_von); return h('td', { class: 's', style: l && l.lai < 0 ? 'color:#b03a2e' : '', title: l ? 'Giá vốn ' + M.tien(l.von) + ' đ · ' + String(l.kg_nhom).replace('.', ',') + ' kg nhôm' : 'Chưa có số bóc tách', text: l ? M.tien(l.lai) + ' · ' + String(l.pt).replace('.', ',') + '%' : '—' }); })(),
+        an_von ? null : (() => { const l = d.gia ? self.vonDong(d) : null; return h('td', { class: 's', style: l && l.lai < 0 ? 'color:#b03a2e' : '', title: M.chuVonBo(l), text: l ? M.tien(l.lai) + ' · ' + String(l.pt).replace('.', ',') + '%' + (l.pk_uoc ? '*' : '') : '—' }); })(),
         h('td', null, [tt, d.trang_thai === 'loi' && d.loi ? h('div', { class: 'nho2', style: 'color:#8a2219;max-width:120px', text: d.loi }) : null]),
         h('td', { style: 'white-space:nowrap;text-align:right' }, [
           self.ds.length > 1 ? h('button', { class: 'lien', disabled: ban, title: 'Chuyển dòng này lên trên', text: '↑', onclick: () => self.diChuyenDong(d.id, -1) }) : null,
@@ -2455,10 +2455,11 @@ tr.dang td{background:#eef3f9}
     s.appendChild(h('div', { class: 'tong-gia' }, [
       h('span', { html: bgia.dong.length ? 'Tổng ' + bgia.dong.length + ' dòng có giá: <b class="lon">' + M.tien(bgia.tong) + ' đ</b> · ' + String(bgia.dien_tich).replace('.', ',') + ' m²' + (() => {
         let ban = 0, von = 0, kg = 0, du = true;
-        self.ds.forEach((d) => { if (!d.gia) return; const l = M.laiBo(d.gia, self.cd.gia_von); if (!l) { du = false; return; } ban += l.ban; von += l.von; kg += l.kg_nhom; });
+        let pk_uoc = 0;
+        self.ds.forEach((d) => { if (!d.gia || d.can_chon_mau) return; const l = self.vonDong(d); if (!l) { du = false; return; } ban += l.ban; von += l.von; kg += l.kg_nhom; if (l.pk_uoc) pk_uoc++; });
         if (!von || an_von) return '';
         const lai = ban - von;
-        return '<br>Giá vốn ' + M.tien(von) + ' đ (' + String(Math.round(kg * 10) / 10).replace('.', ',') + ' kg nhôm) · lãi <b style="color:' + (lai < 0 ? '#b03a2e' : '#1d5c37') + '">' + M.tien(lai) + ' đ (' + String(Math.round((lai / ban) * 1000) / 10).replace('.', ',') + '%)</b>' + (du ? '' : ' · có dòng chưa đủ số bóc tách');
+        return '<br>Giá vốn ' + M.tien(von) + ' đ (' + String(Math.round(kg * 10) / 10).replace('.', ',') + ' kg nhôm) · lãi <b style="color:' + (lai < 0 ? '#b03a2e' : '#1d5c37') + '">' + M.tien(lai) + ' đ (' + String(Math.round((lai / ban) * 1000) / 10).replace('.', ',') + '%)</b>' + (pk_uoc ? ' <span class="nho2">· * phụ kiện ' + pk_uoc + ' dòng do tiện ích tính (WindoorCraft chưa khai)</span>' : '') + (du ? '' : ' · có dòng chưa đủ số bóc tách');
       })() + (chua_gia.length ? ' · <b>' + chua_gia.length + '</b> dòng chưa có giá' : '') : 'Chưa có giá. Bấm <b>⚡ Tính nhanh 1 giây</b> hoặc <b>Tính giá</b> — tiện ích hỏi giá WindoorCraft, <b>không lưu</b> gì.' }),
       h('span', { style: 'flex:1' }),
       (() => {
@@ -2518,7 +2519,7 @@ tr.dang td{background:#eef3f9}
           h('span', { class: 'tieu s', text: 'Kg nhôm' }),
           h('span', { class: 'tieu s', text: 'Vốn đ/kg' }),
           h('span', { class: 'tieu s', text: 'Vốn Nhôm' }),
-          h('span', { class: 'tieu s', text: 'Vốn Kính+PK' }),
+          h('span', { class: 'tieu s', text: 'Kính, PK, công' }),
           h('span', { class: 'tieu s', text: 'Tổng vốn' }),
           h('span', { class: 'tieu s', text: 'Giá bán' }),
         ]);
@@ -2528,7 +2529,7 @@ tr.dang td{background:#eef3f9}
           luoi_he.appendChild(h('b', { class: 's', text: String(hn.kg_nhom).replace('.', ',') }));
           luoi_he.appendChild(h('span', { class: 's nho2', text: M.tien(hn.gia_von_kg) }));
           luoi_he.appendChild(h('span', { class: 's', text: M.tien(hn.von_nhom) }));
-          luoi_he.appendChild(h('span', { class: 's', title: 'Kính: ' + M.tien(hn.von_kinh) + ' đ + PK: ' + M.tien(hn.von_pk) + ' đ', text: M.tien(hn.von_kinh + hn.von_pk) }));
+          luoi_he.appendChild(h('span', { class: 's', title: 'Kính: ' + M.tien(hn.von_kinh) + ' đ + phụ kiện: ' + M.tien(hn.von_pk) + ' đ' + (hn.von_khac ? ' + vật tư phụ, công: ' + M.tien(hn.von_khac) + ' đ' : ''), text: M.tien(hn.von_kinh + hn.von_pk + (hn.von_khac || 0)) }));
           luoi_he.appendChild(h('b', { class: 's', text: M.tien(hn.tong_von) }));
           luoi_he.appendChild(h('b', { class: 's', style: 'color:#17365d', text: M.tien(hn.tong_ban) }));
         });
@@ -3061,11 +3062,15 @@ tr.dang td{background:#eef3f9}
     return { tong: g.tong, dien_tich: g.dien_tich, so_luong: g.so_luong, he_nhom: g.he_nhom, kinh: (r && r.kinh && r.kinh.ten) || '', von: g.von || [], boc_tach: g.boc_tach || null, luc: Date.now() };
   };
   /** Chữ "vốn … · lãi … (…%)" cho một bộ */
-  U.chuLai = function (gia) {
+  U.chuLai = function (gia, f) {
     if (this.anVon()) return '';
-    const l = M.laiBo(gia, this.cd.gia_von);
+    const l = M.vonBo(gia, f || null, this.cd);
     if (!l) return '';
     return 'Giá vốn <b>' + M.tien(l.von) + '</b> · lãi <b style="color:' + (l.lai < 0 ? '#b03a2e' : '#1d5c37') + '">' + M.tien(l.lai) + ' đ (' + String(l.pt).replace('.', ',') + '%)</b>' + (this.coGiaVonRieng() ? '' : ' <span class="nho2">— đang dùng giá vốn trong WindoorCraft; đặt giá của xưởng ở Cài đặt → Giá vốn</span>');
+  };
+  /** Giá vốn một dòng Danh sách — cùng cách tính với Bảng vật tư (M.vonBo) */
+  U.vonDong = function (d) {
+    return M.vonBo(d.gia, d.cau_hinh, this.cd, this.tenHe(this.heCuaDong(d)) || (this.tt && this.tt.he_nhom && this.tt.he_nhom.ten) || '');
   };
   U.coGiaVonRieng = function () { const gv = this.cd.gia_von || {}; return Number(gv.nhom_kg) > 0 || Object.keys(gv.theo_ma || {}).length > 0; };
   U.hoiTinhGia = async function () {
@@ -3299,7 +3304,8 @@ tr.dang td{background:#eef3f9}
       let kh = null; try { kh = self.keHoach(f); } catch (e) { kh = null; }
       let svg = ''; try { svg = kh && M.veSvg ? M.veSvg(kh, { rong: 420, cao_max: 380, co_kt: true }) : ''; } catch (e) { svg = ''; }
       const pk_bo = M.tinhPhuKienBo ? M.tinhPhuKienBo(f, self.cd) : null;
-      return { id: d.id, cau_hinh: f, pk_bo: pk_bo, phu_kien: pk_bo ? pk_bo.tom_tat : '', ky_hieu: c.ky_hieu || '', so_luong: c.so_luong || 1, vi_tri: c.vi_tri || '', ghi_chu: c.ghi_chu || '', mo_ta: M.moTa(c), he_nhom: (d.gia && d.gia.he_nhom) || self.tenHe(self.heCuaDong(d)), kinh: c.kinh || (d.gia && d.gia.kinh) || '', rong: kh ? kh.rong : c.rong, cao: kh ? kh.cao : c.cao, anh: self.anh[d.id] || '', svg: svg, ma_don: d.ma_don || '', boc_tach: (d.gia && d.gia.boc_tach) || null, gia: d.gia ? { tong: d.gia.tong, von: (() => { const l = M.laiBo(d.gia, self.cd.gia_von); return l ? l.von : null; })() } : null };
+      const von_bo = d.gia ? self.vonDong(d) : null; // cùng cách tính với cột Lãi ở Danh sách
+      return { id: d.id, cau_hinh: f, pk_bo: pk_bo, phu_kien: pk_bo ? pk_bo.tom_tat : '', ky_hieu: c.ky_hieu || '', so_luong: c.so_luong || 1, vi_tri: c.vi_tri || '', ghi_chu: c.ghi_chu || '', mo_ta: M.moTa(c), he_nhom: (d.gia && d.gia.he_nhom) || self.tenHe(self.heCuaDong(d)), kinh: c.kinh || (d.gia && d.gia.kinh) || '', rong: kh ? kh.rong : c.rong, cao: kh ? kh.cao : c.cao, anh: self.anh[d.id] || '', svg: svg, ma_don: d.ma_don || '', boc_tach: (d.gia && d.gia.boc_tach) || null, gia: d.gia ? { tong: d.gia.tong, von: von_bo ? von_bo.von : null } : null, von_bo: von_bo };
     });
   };
   U.tenDonSx = function (bo) {
@@ -3615,7 +3621,7 @@ tr.dang td{background:#eef3f9}
     const a = h('a', { href: URL.createObjectURL(new Blob([noi_dung], { type: kieu })), download: ten });
     document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
   };
-  U.xuatCsv = function () { this.taiVe('danh-sach-cua-' + new Date().toISOString().slice(0, 10) + '.csv', M.xuatCsv(this.ds, this.cd.gia_von, this.anVon()), 'text/csv;charset=utf-8'); };
+  U.xuatCsv = function () { this.taiVe('danh-sach-cua-' + new Date().toISOString().slice(0, 10) + '.csv', M.xuatCsv(this.ds, this.cd.gia_von, this.anVon(), this.cd), 'text/csv;charset=utf-8'); };
 
   // ------------------------------------------------------------------ THẺ CÀI ĐẶT
   U.dungCd = function () {

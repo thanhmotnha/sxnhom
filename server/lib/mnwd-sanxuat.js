@@ -1891,7 +1891,7 @@
     const ds_cat = M.dsCat(bo_day_du);
     const ds_cay = M.toiUuCay(ds_cat, sx);
     const tk_kinh = M.tongHopDatKinh(bo_day_du, cd);
-    const ds_goc = (bo || []).map((b) => ({ id: b.id, cau_hinh: b.cau_hinh || b, gia: b.gia }));
+    const ds_goc = (bo || []).map((b) => ({ id: b.id, cau_hinh: b.cau_hinh || b, gia: b.gia, von_bo: b.von_bo }));
     const th_pk = M.tongHopPhuKienVaNhom ? M.tongHopPhuKienVaNhom(ds_goc, cd) : { phu_kien: [], he_nhom: [], tong_kg: 0, tong_von: 0, tong_ban: 0, tong_lai: 0 };
 
     // 1. Gộp tổng số cây nhôm 5.8m cần xuất kho theo từng Mã thanh
@@ -2001,7 +2001,8 @@
         '<table><thead><tr><th style="width:28px">Soạn</th><th style="width:28px">STT</th><th style="width:72px">Mã PK</th><th>Tên Phụ kiện · Khoá · Bản lề · Vật tư</th><th style="width:48px">ĐVT</th><th style="width:58px">Số lượng</th><th>Dùng cho cửa</th><th class="cot-von" style="width:78px">Giá vốn</th><th class="cot-von" style="width:88px">Thành tiền vốn</th></tr></thead><tbody>' + hang_pk + '</tbody></table>' +
         '<div class="khung-tai-chinh" style="background:#f0fdf4;border:1px solid #86efac;border-left:4px solid #16a34a;border-radius:5px;padding:8px 12px;margin-top:8px">' +
           '<b>💰 TỔNG HỢP CHI PHÍ VẬT TƯ &amp; HIỆU QUẢ ĐƠN HÀNG (CHỈ CHỦ XƯỞNG XEM):</b><br>' +
-          '• Vốn Nhôm (' + so1(th_pk.tong_kg) + ' kg): <b>' + tien(th_pk.tong_von_nhom) + ' đ</b> &nbsp;|&nbsp; Vốn Kính (' + so2(tk_kinh.tong_m2) + ' m²): <b>' + tien(th_pk.tong_von_kinh) + ' đ</b> &nbsp;|&nbsp; Vốn Phụ kiện: <b>' + tien(th_pk.tong_von_pk) + ' đ</b><br>' +
+          '• Vốn Nhôm (' + so1(th_pk.tong_kg) + ' kg): <b>' + tien(th_pk.tong_von_nhom) + ' đ</b> &nbsp;|&nbsp; Vốn Kính (' + so2(tk_kinh.tong_m2) + ' m²): <b>' + tien(th_pk.tong_von_kinh) + ' đ</b> &nbsp;|&nbsp; Vốn Phụ kiện: <b>' + tien(th_pk.tong_von_pk) + ' đ</b>' + (th_pk.tong_von_khac ? ' &nbsp;|&nbsp; Vật tư phụ, công: <b>' + tien(th_pk.tong_von_khac) + ' đ</b>' : '') + '<br>' +
+          (th_pk.so_pk_uoc ? '<span style="font-size:10.5px;color:#64748b">Phụ kiện ' + th_pk.so_pk_uoc + ' bộ do tiện ích tính vì hệ nhôm trong WindoorCraft chưa khai phụ kiện. Cùng cách tính với cột Lãi ở Danh sách.</span><br>' : '') +
           '• <b>Tổng giá vốn vật tư: ' + tien(th_pk.tong_von) + ' đ</b> &nbsp;→&nbsp; <b>Giá bán báo khách: ' + tien(th_pk.tong_ban) + ' đ</b> &nbsp;→&nbsp; <b style="color:' + (th_pk.tong_lai < 0 ? '#b03a2e' : '#15803d') + '">' + (th_pk.tong_lai < 0 ? 'Lỗ dự kiến: −' + tien(-th_pk.tong_lai) : 'Lãi gộp dự kiến: ' + tien(th_pk.tong_lai)) + ' đ (' + (th_pk.tong_ban > 0 ? so1((th_pk.tong_lai / th_pk.tong_ban) * 100) : '0') + '%)</b>' +
         '</div>' +
         '<div class="ky">' +

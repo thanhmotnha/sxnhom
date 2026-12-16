@@ -381,5 +381,33 @@ T('Thanh nút báo giá gọn: nút chính ở ngoài, việc ít dùng trong me
   ok(!/themDongPhuBg|chonLogo|taiWord/.test(khach), 'bản gửi khách không có nút sửa / xuất file');
 });
 
+T('Giá vốn thống nhất: Danh sách, Bảng vật tư, CSV cùng một cách tính (M.vonBo)', () => {
+  const cd = M.gopCaiDat({});
+  const c = M.apMau({ ky_hieu: 'D1', so_luong: 1, rong: 900, cao: 2200 }, M.timMau('D1Q'), {}, true);
+  const pk = M.tinhPhuKienBo(c, cd).tong_von;
+  ok(pk > 0, 'cửa đi 1 cánh có phụ kiện tiện ích tính', pk);
+  const dong = (loai, ma, tien) => ({ loai: loai, ma: ma, ten: ma, sl: 1, gia_wc: tien, tien_wc: tien });
+  const gia_wc = { tong: 10000000, von: [dong('profile', 'XF-1', 2000000), dong('glass', 'K638', 1000000), dong('addon', 'SX', 500000)] };
+  const v = M.vonBo(gia_wc, c, cd);
+  eq([v.nhom, v.kinh, v.pk, v.khac, v.von, v.pk_uoc, v.uoc_tinh], [2000000, 1000000, pk, 500000, 3500000 + pk, true, false], 'WindoorCraft chưa khai phụ kiện → cộng khoá, bản lề tiện ích tính; vẫn giữ công SX của WindoorCraft');
+  eq(v.lai, 10000000 - 3500000 - pk, 'lãi = giá bán − vốn');
+  const gia_co_pk = { tong: 10000000, von: gia_wc.von.concat([dong('hardware', 'KHOA', 800000)]) };
+  const v2 = M.vonBo(gia_co_pk, c, cd);
+  eq([v2.pk, v2.pk_uoc, v2.von], [800000, false, 4300000], 'WindoorCraft có dòng phụ kiện → dùng đúng số đó, không cộng trùng');
+  const c_k = Object.assign({}, c, { kieu_khoa: 'khong' });
+  eq(M.vonBo(gia_wc, c_k, cd).von, 3500000, 'chọn "Không tính phụ kiện" → không cộng');
+  const ut = M.uocTinhBo(c, cd);
+  const v3 = M.vonBo(ut, c, cd);
+  eq([v3.von, v3.uoc_tinh, v3.pk_uoc], [ut.tong_von, true, false], 'dòng ước tính: vốn theo định mức, không cộng phụ kiện lần nữa');
+  const ds = [{ cau_hinh: c, gia: gia_wc }, { cau_hinh: c, gia: gia_co_pk }, { cau_hinh: c, gia: ut }];
+  const th = M.tongHopPhuKienVaNhom(ds, cd);
+  eq([th.tong_von, th.tong_ban, th.tong_lai, th.so_pk_uoc], [v.von + v2.von + v3.von, 20000000 + ut.tong, 20000000 + ut.tong - v.von - v2.von - v3.von, 1], 'Bảng vật tư / bảng hệ nhôm cộng đúng bằng tổng cột Lãi ở Danh sách');
+  eq(th.tong_von_nhom + th.tong_von_kinh + th.tong_von_pk + th.tong_von_khac, th.tong_von, 'nhôm + kính + phụ kiện + vật tư phụ, công = tổng vốn');
+  const th2 = M.tongHopPhuKienVaNhom([{ cau_hinh: c, gia: { tong: 10000000, von: 3500000 }, von_bo: v }], cd);
+  eq(th2.tong_von, v.von, 'bảng vật tư nhận sẵn số vốn từ Danh sách (gia.von chỉ là con số gửi xưởng)');
+  ok(new RegExp(';' + v.von + ';' + v.lai + '\\r\\n$').test(M.xuatCsv([{ cau_hinh: c, gia: Object.assign({ dien_tich: 1.98 }, gia_wc) }], cd.gia_von, false, cd)), 'CSV ghi cùng số vốn, lãi');
+  ok(/phụ kiện .*tiện ích tính/.test(M.chuVonBo(v)) && /vật tư phụ, công 500\.000/.test(M.chuVonBo(v)), 'chữ chi tiết vốn khi rê chuột', M.chuVonBo(v));
+});
+
 chay('lõi');
 
