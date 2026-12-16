@@ -538,4 +538,82 @@ T('Kính hộp nan hoa khi hệ nhôm chỉ có KINH HOP 19MM: vẫn vẽ, tính
   await pg.context().close();
 });
 
+T('Cài đặt: sửa bảng giá nhôm / phụ kiện / kính → ô hiện số mới, báo đã lưu, F5 vẫn còn', async () => {
+  const pg = await mo();
+  await pg.the('cd');
+  await pg.K(() => document.querySelector('#mnwd-host').shadowRoot.querySelectorAll('section[data-s="cd"] details').forEach((d) => { d.open = true; }));
+  const o = [pg.h.locator('.cd-luoi-he input.so').nth(0), pg.h.locator('.cd-luoi-pk input.so').nth(0), pg.h.locator('details.cd-kinh input.so').nth(0)];
+  const moi = ['120000', '999000', '222000'];
+  for (let i = 0; i < 3; i++) { await o[i].fill(moi[i]); await o[i].press('Tab'); }
+  eq(await Promise.all(o.map((x) => x.inputValue())), moi, 'ô giữ số vừa gõ (trước đây nhảy về số cũ)');
+  ok(await o[2].evaluate((el) => el.classList.contains('da-luu')), 'ô chớp xanh: đã lưu');
+  const kho = await pg.K(() => JSON.parse(localStorage.getItem('mnwd.caidat')).gia_von);
+  eq([kho.theo_he['XF55-DI'].gia_von_kg, kho.theo_kinh.K638.gia_von_m2], [120000, 222000], 'đã ghi vào trình duyệt');
+  await o[0].fill('121000'); await o[0].press('Tab');
+  eq(await pg.K(() => JSON.parse(localStorage.getItem('mnwd.caidat')).gia_von.theo_he['XF55-DI']), { gia_von_kg: 121000 }, 'sửa lần 2 cùng ô vẫn lưu');
+  await pg.reload(); await pg.waitForTimeout(250);
+  await pg.h.locator('button.mo').click(); await pg.waitForTimeout(100);
+  await pg.the('cd');
+  await pg.K(() => document.querySelector('#mnwd-host').shadowRoot.querySelectorAll('section[data-s="cd"] details').forEach((d) => { d.open = true; }));
+  eq(await Promise.all(o.map((x) => x.inputValue())), ['121000', '999000', '222000'], 'F5 xong vẫn đúng số đã sửa');
+  eq(pg.loi, [], 'không lỗi script');
+  await pg.context().close();
+});
+
+T('Mở WindoorCraft 2 tab: tab kia ghi cài đặt không làm mất giá vừa sửa', async () => {
+  const a = await mo();
+  const b = await a.context().newPage();
+  b.loi = []; b.on('pageerror', (e) => b.loi.push(e.message));
+  await b.goto(TRANG); await b.waitForTimeout(250);
+  const hb = b.locator('#mnwd-host'); await hb.locator('button.mo').click(); await b.waitForTimeout(100);
+  await hb.locator('.the button[data-the="ds"]').click(); await b.waitForTimeout(80);
+  // tab A sửa giá kính
+  await a.the('cd');
+  await a.K(() => document.querySelector('#mnwd-host').shadowRoot.querySelectorAll('section[data-s="cd"] details').forEach((d) => { d.open = true; }));
+  const oa = a.h.locator('details.cd-kinh input.so').nth(0);
+  await oa.fill('222000'); await oa.press('Tab'); await a.waitForTimeout(150);
+  eq(await b.evaluate(() => (MNWD.ui.cd.gia_von.theo_kinh.K638 || {}).gia_von_m2), 222000, 'tab B tự nhận giá mới');
+  // tab B ghi cài đặt (gõ tên khách ở Danh sách)
+  await hb.locator('input.o-khach-ds').fill('Anh Ba'); await hb.locator('input.o-khach-ds').press('Tab'); await b.waitForTimeout(100);
+  const kho = await a.K(() => JSON.parse(localStorage.getItem('mnwd.caidat')));
+  eq([kho.gia_von.theo_kinh.K638.gia_von_m2, kho.bao_gia_khach], [222000, 'Anh Ba'], 'giữ cả giá kính tab A lẫn tên khách tab B');
+  ok(await oa.isVisible(), 'tab A: bảng giá kính đang mở không bị gập lại khi tab B lưu');
+  // tab B đang mở thẻ Cài đặt, tab A sửa tiếp → ô ở tab B hiện số mới, sửa ô khác ở tab B không đè
+  await hb.locator('.the button[data-the="cd"]').click(); await b.waitForTimeout(80);
+  await b.evaluate(() => document.querySelector('#mnwd-host').shadowRoot.querySelectorAll('section[data-s="cd"] details').forEach((d) => { d.open = true; }));
+  await oa.fill('230000'); await oa.press('Tab'); await a.waitForTimeout(150);
+  eq(await hb.locator('details.cd-kinh input.so').nth(0).inputValue(), '230000', 'ô ở tab B cập nhật theo tab A');
+  const ob = hb.locator('details.cd-kinh input.so').nth(1);
+  await ob.fill('300000'); await ob.press('Tab'); await b.waitForTimeout(100);
+  eq(await a.K(() => JSON.parse(localStorage.getItem('mnwd.caidat')).gia_von.theo_kinh.K638), { gia_von_m2: 230000, gia_ban_m2: 300000 }, 'hai tab sửa hai ô cùng loại kính → giữ cả hai');
+  eq([a.loi, b.loi], [[], []], 'không lỗi script');
+  await a.context().close();
+});
+
+T('Có bản mới: tải sẵn (kiểm chữ ký) rồi hiện nút cập nhật; sai chữ ký thì bỏ qua', async () => {
+  const cr = require('crypto');
+  const { privateKey, publicKey } = cr.generateKeyPairSync('ec', { namedCurve: 'P-256' });
+  const ma = '/* Một Nhà · Vẽ cửa v9.9.9 thử */\n';
+  const ky = cr.sign('sha256', Buffer.from(ma), { key: privateKey, dsaEncoding: 'ieee-p1363' }).toString('base64');
+  const pg = await mo();
+  const tep = 'https://raw.githubusercontent.com/thanhmotnha/sxnhom/main/dist/mn-windoor.js';
+  let chu_ky = 'sai' + ky.slice(3), hoi = 0;
+  await pg.context().route('https://raw.githubusercontent.com/thanhmotnha/sxnhom/main/dist/phat-hanh.json*', (r) => { hoi++; r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ ban: '9.9.9', tep: tep, chu_ky: chu_ky, ghi_chu: 'thử' }) }); });
+  await pg.context().route(tep, (r) => r.fulfill({ status: 200, contentType: 'text/plain', headers: { 'access-control-allow-origin': '*' }, body: ma }));
+  eq(await pg.K(() => MNWD.ui.xemBanMoi()), null, 'bản chạy thẳng (không qua bộ nạp tiện ích) → không xem');
+  await pg.evaluate((k) => { window.__mnwd_nguon = { nguon: 'goc', ban: MNWD.PHIEN_BAN }; MNWD.KHOA_CONG = k; }, publicKey.export({ format: 'jwk' }));
+  eq(await pg.K(() => MNWD.ui.xemBanMoi()), null, 'sai chữ ký → bỏ qua');
+  ok(!(await pg.h.locator('.dau button.ban-moi').isVisible()) && !(await pg.K(() => localStorage.getItem('mnwd.ban_tai'))), 'không hiện nút, không ghi mã lạ');
+  chu_ky = ky;
+  eq(await pg.K(() => MNWD.ui.xemBanMoi()), '9.9.9', 'đúng chữ ký → nhận bản 9.9.9');
+  eq(await pg.h.locator('.dau button.ban-moi').innerText(), '🔄 Có bản 9.9.9', 'hiện nút trên đầu bảng');
+  eq(await pg.K(() => { const k = JSON.parse(localStorage.getItem('mnwd.ban_tai')); return [k.ban, k.ma, k.chu_ky]; }), ['9.9.9', ma, ky], 'đã tải sẵn mã cho bộ nạp (F5 là chạy, không chờ mạng)');
+  let hoi_xn = '';
+  pg.once('dialog', (d) => { hoi_xn = d.message(); d.dismiss(); });
+  await pg.h.locator('.dau button.ban-moi').click(); await pg.waitForTimeout(150);
+  ok(/Cập nhật lên bản 9\.9\.9\?/.test(hoi_xn) && await pg.K(() => !!window.MNWD.ui), 'bấm nút hỏi trước, chọn Huỷ thì không tải lại trang', hoi_xn);
+  eq(pg.loi, [], 'không lỗi script');
+  await pg.context().close();
+});
+
 (async () => { br = await chromium.launch(); await chay('bảng điều khiển'); await br.close(); })();

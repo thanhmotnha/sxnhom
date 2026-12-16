@@ -46,6 +46,9 @@ textarea{height:auto;padding:6px 7px;resize:vertical;font-family:Consolas,"Couri
 input[type=text]:focus,select:focus,textarea:focus{outline:2px solid rgba(23,54,93,.25);border-color:#17365d}
 input.so{text-align:right}
 input.sai{border-color:#c0392b;background:#fdf1ef}
+input.da-luu{border-color:#3d9a55;background:#e6f6ea}
+.dau button.ban-moi{width:auto;padding:0 8px;background:#f6c344;color:#1d2a3a;font-size:12px;font-weight:700;border-radius:12px}
+.dau button.ban-moi:hover{background:#ffd666}
 .hang{display:flex;gap:6px;align-items:center;margin-bottom:6px}
 .hang>label{flex:none;width:74px}
 .hang .o{flex:1;min-width:0}
@@ -333,6 +336,7 @@ tr.dang td{background:#eef3f9}
     const bang = this.e.bang = h('div', { class: 'bang an' });
     this.e.dau = h('div', { class: 'dau' }, [
       h('b', { text: 'Một Nhà · Vẽ cửa' }), h('span', { class: 'pb', text: 'v' + M.PHIEN_BAN }), h('span', { class: 'gian' }),
+      (this.e.ban_moi = h('button', { class: 'ban-moi', style: 'display:none', onclick: () => self.capNhatNgay() })),
       (this.e.nut_khoa = h('button', { class: 'khoa', title: '', text: '🔓', onclick: () => self.bamKhoa() })),
       h('button', { title: 'Đổi bảng hẹp / rộng', text: '◫', onclick: () => { if (self.the === 'ds') { self.ds_rong = self.ds_rong === false; self.rongDs(); } else self.datRong(!self.rong_bang, true); } }),
       h('button', { title: 'Thu gọn / mở rộng', text: '–', onclick: () => { self.gon = !self.gon; self.e.than.classList.toggle('gon', self.gon); self.e.the.style.display = self.gon ? 'none' : ''; } }),
@@ -363,6 +367,10 @@ tr.dang td{background:#eef3f9}
     this.dungVe(); this.dungDs(); this.dungCd(); this.veKhoa();
     this.doiThe(this.the);
     this._nhip = G.setInterval(() => self.nhip(), 1200);
+    // Mở WindoorCraft ở nhiều tab: tab khác lưu cài đặt → tab này nhận bản mới, không ghi đè bằng bản cũ đang giữ
+    this._khi_kho = function (ev) { if (ev && ev.key === KHO.cd && ev.newValue) self.nhanCaiDatTabKhac(ev.newValue); };
+    G.addEventListener('storage', this._khi_kho);
+    this._xem_ban = Date.now() - 29 * 60000; // xem bản mới sau ~1 phút (bộ nạp vừa hỏi lúc mở trang), rồi 30 phút / lần
     this.nhip();
     try {
       const tv = G.sessionStorage && JSON.parse(G.sessionStorage.getItem('mnwd.tu_ve') || 'null');
@@ -392,8 +400,61 @@ tr.dang td{background:#eef3f9}
     const self = this;
     ['keydown', 'keyup', 'keypress'].forEach((k) => G.removeEventListener(k, self._chan_phim, true));
     G.removeEventListener('resize', this._khi_doi_co); G.clearTimeout(this._hen_co);
+    if (this._khi_kho) { G.removeEventListener('storage', this._khi_kho); this._khi_kho = null; }
     if (this.host && this.host.parentNode) this.host.parentNode.removeChild(this.host);
     this.host = null;
+  };
+  /**
+   * Tab khác vừa lưu cài đặt: chép vào cài đặt đang giữ NGAY TẠI CHỖ (không dựng lại thẻ — bảng đang mở, ô đang gõ giữ nguyên),
+   * rồi làm mới số trong các ô giá không đang gõ. Lần ghi sau của tab này mang theo thay đổi của tab kia, không đè mất.
+   */
+  U.nhanCaiDatTabKhac = function (chu) {
+    let j = null;
+    try { j = JSON.parse(chu); } catch (e) { return; }
+    if (!j || typeof j !== 'object') return;
+    const khoa_cu = !!(this.cd.nhan_vien && this.cd.nhan_vien.khoa);
+    M.dongBoSau(this.cd, M.gopCaiDat(j));
+    if (!!(this.cd.nhan_vien && this.cd.nhan_vien.khoa) !== khoa_cu) { this.lamMoiHet(); return; }
+    const dang = this.sh && this.sh.activeElement;
+    if (this.e.s && this.e.s.cd) Array.prototype.forEach.call(this.e.s.cd.querySelectorAll('input.so'), (i) => { if (i._lay && i !== dang) i.value = String(i._lay()).replace('.', ','); });
+  };
+  /**
+   * Xem có bản mới trên GitHub không. Có thì tải sẵn mã (kiểm chữ ký) vào chỗ bộ nạp đọc (mnwd.ban_tai)
+   * và hiện nút "Có bản mới" — bấm là tải lại trang dùng ngay, không phải chờ hay F5 hai lần.
+   * Chỉ chạy khi tiện ích nạp qua bộ nạp tự cập nhật (bản Chrome).
+   */
+  U.xemBanMoi = async function () {
+    this._xem_ban = Date.now();
+    if (!G.__mnwd_nguon || typeof G.fetch !== 'function') return null;
+    try {
+      const r = await G.fetch(M.NGUON_BAN + '?t=' + Math.floor(Date.now() / 60000), { cache: 'no-store', credentials: 'omit' });
+      if (!r.ok) return null;
+      const j = await r.json();
+      if (!j || !j.ban || !j.chu_ky || !M.TEP_BAN_HOP_LE.test(String(j.tep || '')) || !M.moiHon(j.ban, M.PHIEN_BAN)) return null;
+      const k = doc('mnwd.ban_tai', null);
+      if (!(k && k.ban === j.ban && k.ma && k.chu_ky === j.chu_ky)) {
+        const r2 = await G.fetch(j.tep, { cache: 'no-store', credentials: 'omit' });
+        if (!r2.ok) return null;
+        const ma = await r2.text();
+        if (!(await M.dungChuKy(ma, j.chu_ky))) return null;
+        ghi('mnwd.ban_tai', { ban: j.ban, ma: ma, chu_ky: j.chu_ky, ghi_chu: String(j.ghi_chu || ''), luc: Date.now() });
+      }
+      this.ban_moi = j.ban; this.ghi_chu_ban = String(j.ghi_chu || '');
+      this.veBanMoi();
+      return j.ban;
+    } catch (e) { return null; }
+  };
+  U.veBanMoi = function () {
+    const v = this.ban_moi || (G.__mnwd_ban_moi && M.moiHon(G.__mnwd_ban_moi, M.PHIEN_BAN) ? G.__mnwd_ban_moi : '');
+    const b = this.e.ban_moi;
+    if (!b) return;
+    b.style.display = v ? '' : 'none';
+    if (v) { b.textContent = '🔄 Có bản ' + v; b.title = 'Bấm để cập nhật lên bản ' + v + (this.ghi_chu_ban ? ' — ' + this.ghi_chu_ban : '') + '. Lưu bộ cửa đang vẽ trong WindoorCraft trước.'; }
+  };
+  U.capNhatNgay = function () {
+    const v = this.ban_moi || G.__mnwd_ban_moi || '';
+    if (G.confirm && !G.confirm('Cập nhật lên bản ' + v + '?\nTrang WindoorCraft sẽ tải lại — bộ cửa đang vẽ mà chưa bấm Lưu lại sẽ mất.')) return;
+    G.location.reload();
   };
   U.batTat = function (mo) {
     this.mo = mo;
@@ -534,6 +595,8 @@ tr.dang td{background:#eef3f9}
   U.nhip = function () {
     if (!this.host || !this.host.isConnected) return;
     this._hienNutMo();
+    if (Date.now() - (this._xem_ban || 0) > 30 * 60000) this.xemBanMoi();
+    if (G.__mnwd_ban_moi && !this.ban_moi) this.veBanMoi();
     let tt = null;
     try { tt = this.dr.sanSang().ok ? this.dr.trangThai() : null; } catch (e) { tt = null; }
     this.tt = tt;
@@ -3633,7 +3696,7 @@ tr.dang td{background:#eef3f9}
     try { this.he = this.dr.dsHeNhom(); } catch (e) { this.he = this.he || []; }
     s.textContent = '';
     const luu = () => { ghi(KHO.cd, cd); if (self._da_gan_in) self.vietHoaTatCaTrangIn(true); };
-    const oSo = (lay, dat, tt) => { const i = h('input', Object.assign({ type: 'text', class: 'so', inputmode: 'decimal', value: String(lay()).replace('.', ',') }, tt || {})); i.addEventListener('change', () => { const n = M.so(i.value); if (isFinite(n) && n >= 0) { dat(n); luu(); } i.value = String(lay()).replace('.', ','); i.classList.remove('sai'); }); return i; };
+    const oSo = (lay, dat, tt) => { const i = h('input', Object.assign({ type: 'text', class: 'so', inputmode: 'decimal', value: String(lay()).replace('.', ',') }, tt || {})); i._lay = lay; i.addEventListener('change', () => { const n = M.so(i.value); let da = false; if (isFinite(n) && n >= 0) { dat(n); luu(); da = true; } i.value = String(lay()).replace('.', ','); i.classList.remove('sai'); if (da) { i.classList.add('da-luu'); G.setTimeout(() => i.classList.remove('da-luu'), 1500); } }); return i; };
 
     // 0. chế độ nhân viên
     const nv = cd.nhan_vien = Object.assign({ khoa: false, ma: '' }, cd.nhan_vien || {});
@@ -3728,11 +3791,11 @@ tr.dang td{background:#eef3f9}
         h('span', { class: 'tieu', text: 'Bán (đ/m²)' }),
       ]);
       M.HE_NHOM_CHUAN.forEach((hn) => {
-        const rh = gv.theo_he[hn.ma] || {};
+        const rh = () => gv.theo_he[hn.ma] || {};
         luoi_he.appendChild(h('span', { style: 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap', title: hn.ten, text: hn.ten }));
-        luoi_he.appendChild(oSo(() => rh.gia_von_kg || hn.gia_von_kg, (n) => { gv.theo_he[hn.ma] = Object.assign({}, gv.theo_he[hn.ma] || {}, { gia_von_kg: n }); }));
-        luoi_he.appendChild(oSo(() => rh.kg_m2 || hn.kg_m2, (n) => { gv.theo_he[hn.ma] = Object.assign({}, gv.theo_he[hn.ma] || {}, { kg_m2: n }); }));
-        luoi_he.appendChild(oSo(() => rh.gia_ban_m2 || hn.gia_ban_m2, (n) => { gv.theo_he[hn.ma] = Object.assign({}, gv.theo_he[hn.ma] || {}, { gia_ban_m2: n }); }));
+        luoi_he.appendChild(oSo(() => rh().gia_von_kg || hn.gia_von_kg, (n) => { gv.theo_he[hn.ma] = Object.assign({}, gv.theo_he[hn.ma] || {}, { gia_von_kg: n }); }));
+        luoi_he.appendChild(oSo(() => rh().kg_m2 || hn.kg_m2, (n) => { gv.theo_he[hn.ma] = Object.assign({}, gv.theo_he[hn.ma] || {}, { kg_m2: n }); }));
+        luoi_he.appendChild(oSo(() => rh().gia_ban_m2 || hn.gia_ban_m2, (n) => { gv.theo_he[hn.ma] = Object.assign({}, gv.theo_he[hn.ma] || {}, { gia_ban_m2: n }); }));
       });
       s.appendChild(h('details', { open: true }, [
         h('summary', { text: '📐 Bảng Giá vốn & Định mức Nhôm các hệ (' + M.HE_NHOM_CHUAN.length + ' hệ nhôm)' }),
@@ -3749,11 +3812,11 @@ tr.dang td{background:#eef3f9}
         h('span', { class: 'tieu', text: 'Giá bán (đ)' }),
       ]);
       M.DANH_MUC_PK.forEach((pk) => {
-        const dg = M.layDonGiaPk(pk.ma, cd);
+        const dg = () => M.layDonGiaPk(pk.ma, cd);
         luoi_pk.appendChild(h('span', { style: 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap', title: pk.ma + ' — ' + pk.ten, text: pk.ten }));
         luoi_pk.appendChild(h('span', { class: 'nho2', style: 'text-align:right', text: pk.dvt }));
-        luoi_pk.appendChild(oSo(() => dg.gia_von, (n) => { gv.phu_kien[pk.ma] = Object.assign({}, gv.phu_kien[pk.ma] || {}, { gia_von: n }); }));
-        luoi_pk.appendChild(oSo(() => dg.gia_ban, (n) => { gv.phu_kien[pk.ma] = Object.assign({}, gv.phu_kien[pk.ma] || {}, { gia_ban: n }); }));
+        luoi_pk.appendChild(oSo(() => dg().gia_von, (n) => { gv.phu_kien[pk.ma] = Object.assign({}, gv.phu_kien[pk.ma] || {}, { gia_von: n }); }));
+        luoi_pk.appendChild(oSo(() => dg().gia_ban, (n) => { gv.phu_kien[pk.ma] = Object.assign({}, gv.phu_kien[pk.ma] || {}, { gia_ban: n }); }));
       });
       s.appendChild(h('details', { open: true }, [
         h('summary', { text: '🔑 Bảng Giá vốn & Giá bán Phụ kiện Khoá · Bản lề (' + M.DANH_MUC_PK.length + ' hạng mục)' }),
@@ -3770,12 +3833,12 @@ tr.dang td{background:#eef3f9}
         h('span', { class: 'tieu', text: 'Giá bán (đ)' }),
       ]);
       M.KINH_CHUAN.forEach((kc, i) => {
-        const rk = gv.theo_kinh[kc.ma] || {};
+        const rk = () => gv.theo_kinh[kc.ma] || {};
         if (kc.nhom && (i === 0 || M.KINH_CHUAN[i - 1].nhom !== kc.nhom)) luoi_k.appendChild(h('span', { class: 'nhom-k', text: (M.TEN_NHOM_KINH || {})[kc.nhom] || kc.nhom }));
         luoi_k.appendChild(h('span', { text: kc.ten }));
         luoi_k.appendChild(h('span', { class: 'nho2', style: 'text-align:right', text: 'm²' }));
-        luoi_k.appendChild(oSo(() => rk.gia_von_m2 || kc.gia_von_m2, (n) => { gv.theo_kinh[kc.ma] = Object.assign({}, gv.theo_kinh[kc.ma] || {}, { gia_von_m2: n }); }));
-        luoi_k.appendChild(oSo(() => rk.gia_ban_m2 || kc.gia_ban_m2, (n) => { gv.theo_kinh[kc.ma] = Object.assign({}, gv.theo_kinh[kc.ma] || {}, { gia_ban_m2: n }); }));
+        luoi_k.appendChild(oSo(() => rk().gia_von_m2 || kc.gia_von_m2, (n) => { gv.theo_kinh[kc.ma] = Object.assign({}, gv.theo_kinh[kc.ma] || {}, { gia_von_m2: n }); }));
+        luoi_k.appendChild(oSo(() => rk().gia_ban_m2 || kc.gia_ban_m2, (n) => { gv.theo_kinh[kc.ma] = Object.assign({}, gv.theo_kinh[kc.ma] || {}, { gia_ban_m2: n }); }));
       });
       s.appendChild(h('details', { class: 'cd-kinh' }, [
         h('summary', { text: '🪟 Bảng Giá vốn & Giá bán Kính các loại (' + M.KINH_CHUAN.length + ' loại)' }),

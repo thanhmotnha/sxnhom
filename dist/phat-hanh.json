@@ -1,8 +1,8 @@
 {
-  "ban": "0.5.18",
+  "ban": "0.5.19",
   "tep": "https://raw.githubusercontent.com/thanhmotnha/sxnhom/main/dist/mn-windoor.js",
-  "sha256": "af136a7d28be123a032aee64849d1dd27ca2e9ae0326af040c5df1af2a3e9656",
-  "chu_ky": "6w5FW1/dkwK4CjQSzMZ+Aq7GprPelnLfMv8BwPY84G6MHKhlx/AWRF91thvo9rW72g6tiP5jfDU1HtWr3pJbeg==",
-  "luc": "2026-12-16T10:00:03.324Z",
-  "ghi_chu": "0.5.18: kinh hop cac loai ve duoc khi he chi co kinh hop tron"
+  "sha256": "3e38c734ed6c8a6981adf06134ceb4601f5e65a33582a9f9871170fe29a583cd",
+  "chu_ky": "1zl4WYuDWEhY2woAzMM8hxYwAK4KREncu2wraX0Y0nhJNziX8fjsdByHPK6rXa9p62kD3nKXFLrBBsWrFqZxtA==",
+  "luc": "2026-12-16T10:35:42.539Z",
+  "ghi_chu": "0.5.19: cai dat luu dung, nhieu tab khong de nhau, nut co ban moi"
 }

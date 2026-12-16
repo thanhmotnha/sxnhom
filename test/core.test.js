@@ -430,5 +430,29 @@ T('Kính hộp các loại khi hệ nhôm WindoorCraft chỉ có kính hộp tr�
   eq(g3.bu_kinh.ban, Math.round((900000 - kh19.gia_ban_m2) * 1.8), 'bù theo giá xưởng tự đặt ở Cài đặt');
 });
 
+T('Nhận cài đặt từ tab khác: chép tại chỗ, giữ object con', () => {
+  const gv = { theo_kinh: { K638: { gia_von_m2: 1 } }, nhom_kg: 0 };
+  const cd = { gia_von: gv, mau_rieng: [1, 2], bo: 'x' };
+  const ds = cd.mau_rieng;
+  M.dongBoSau(cd, { gia_von: { theo_kinh: { K638: { gia_von_m2: 222000 }, K838: { gia_ban_m2: 5 } }, nhom_kg: 9 }, mau_rieng: [3], moi: true });
+  ok(cd.gia_von === gv && cd.mau_rieng === ds, 'giữ nguyên object / mảng con (ô nhập đang giữ vẫn sửa đúng chỗ)');
+  eq(cd, { gia_von: { theo_kinh: { K638: { gia_von_m2: 222000 }, K838: { gia_ban_m2: 5 } }, nhom_kg: 9 }, mau_rieng: [3], moi: true }, 'nội dung giống hệt bản tab kia lưu (khoá thừa bị bỏ)');
+});
+
+T('Tự cập nhật: so phiên bản, kiểm chữ ký bản tải về, khoá trùng bộ nạp', async () => {
+  const fs = require('fs'), path = require('path'), cr = require('crypto');
+  eq(M.KHOA_CONG, JSON.parse(fs.readFileSync(path.join(__dirname, '../src/khoa-cong.json'), 'utf8')), 'khoá công khai trong lõi trùng src/khoa-cong.json (bộ nạp dùng)');
+  eq([M.moiHon('0.5.10', '0.5.9'), M.moiHon('0.6.0', '0.5.99'), M.moiHon('0.5.18', '0.5.18'), M.moiHon('0.5.17', '0.5.18'), M.moiHon('1', '0.9.9')], [true, true, false, false, true], 'so phiên bản theo số');
+  ok(M.TEP_BAN_HOP_LE.test('https://raw.githubusercontent.com/thanhmotnha/sxnhom/main/dist/mn-windoor.js') && !M.TEP_BAN_HOP_LE.test('https://evil.example/dist/mn-windoor.js'), 'chỉ nhận tệp mã trên kho GitHub của xưởng');
+  const { privateKey, publicKey } = cr.generateKeyPairSync('ec', { namedCurve: 'P-256' });
+  const ma = '/* thử */ window.x = 1;\n', ky = cr.sign('sha256', Buffer.from(ma), { key: privateKey, dsaEncoding: 'ieee-p1363' }).toString('base64');
+  const goc = M.KHOA_CONG;
+  M.KHOA_CONG = Object.assign(publicKey.export({ format: 'jwk' }));
+  try {
+    eq([await M.dungChuKy(ma, ky), await M.dungChuKy(ma + ' ', ky), await M.dungChuKy(ma, ''), await M.dungChuKy('', ky)], [true, false, false, false], 'đúng chữ ký mới nhận; sửa 1 ký tự / thiếu chữ ký → bỏ');
+  } finally { M.KHOA_CONG = goc; }
+  ok(!(await M.dungChuKy(ma, ky)), 'chữ ký của khoá lạ không qua được khoá xưởng');
+});
+
 chay('lõi');
 
