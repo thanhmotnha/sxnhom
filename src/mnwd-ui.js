@@ -17,6 +17,7 @@
 .bang{position:fixed;left:212px;top:52px;width:436px;max-height:calc(100vh - 64px);background:#fff;border:1px solid #c5cedb;border-radius:10px;box-shadow:0 10px 34px rgba(16,36,64,.28);display:flex;flex-direction:column;overflow:hidden}
 .bang.an{display:none}
 .bang.haicot{width:880px}
+.bang.rong-ds{width:max(436px,min(880px,calc(100vw - 16px)))}
 .bang.haicot .hai{display:grid;grid-template-columns:412px minmax(0,1fr);gap:18px;align-items:start}
 .bang.haicot .cot-phai{position:sticky;top:0}
 .bang.haicot .cot-phai .xem{margin-top:0}
@@ -328,7 +329,7 @@ tr.dang td{background:#eef3f9}
     this.e.dau = h('div', { class: 'dau' }, [
       h('b', { text: 'Một Nhà · Vẽ cửa' }), h('span', { class: 'pb', text: 'v' + M.PHIEN_BAN }), h('span', { class: 'gian' }),
       (this.e.nut_khoa = h('button', { class: 'khoa', title: '', text: '🔓', onclick: () => self.bamKhoa() })),
-      h('button', { title: 'Đổi bảng 1 cột / 2 cột', text: '◫', onclick: () => { self.datRong(!self.rong_bang, true); } }),
+      h('button', { title: 'Đổi bảng hẹp / rộng', text: '◫', onclick: () => { if (self.the === 'ds') { self.ds_rong = self.ds_rong === false; self.rongDs(); } else self.datRong(!self.rong_bang, true); } }),
       h('button', { title: 'Thu gọn / mở rộng', text: '–', onclick: () => { self.gon = !self.gon; self.e.than.classList.toggle('gon', self.gon); self.e.the.style.display = self.gon ? 'none' : ''; } }),
       h('button', { title: 'Đóng bảng', text: '×', onclick: () => self.batTat(false) }),
     ]);
@@ -393,7 +394,7 @@ tr.dang td{background:#eef3f9}
     this.mo = mo;
     this.e.bang.classList.toggle('an', !mo);
     this._hienNutMo();
-    if (mo) { this.napHeNhom(); this.capNhatXem(); this.nhip(); }
+    if (mo) { this.napHeNhom(); this.capNhatXem(); this.nhip(); this.rongDs(); }
   };
   /** Nút mở bảng nằm trên thanh trên cùng, luôn hiện ở mọi trang (chỉ ẩn ở trang In để không lọt vào bản in) */
   U._hienNutMo = function () {
@@ -460,7 +461,7 @@ tr.dang td{background:#eef3f9}
       h('button', { type: 'button', text: '🖼 Đổi Logo', title: 'Chọn ảnh Logo riêng của xưởng để thay vào khung tên', onclick: () => oLogo.click() }),
       h('button', { type: 'button', text: '✏ Sửa Khung tên', title: 'Sửa tên công ty, SĐT, địa chỉ, website, khách hàng', onclick: () => { self.batTat(true); self.doiThe('cd'); } }),
       this.ds && this.ds.length ? h('button', { type: 'button', style: 'background:#27ae60', text: '📄 Báo giá gửi khách (có hình)', title: 'Mở trang Báo giá A4 có hình vẽ từng bộ cửa để in / lưu PDF / gửi Zalo', onclick: () => self.moBaoGia() }) : null,
-      this.ds && this.ds.length ? h('button', { type: 'button', text: '📐 Bản vẽ CAD riêng', title: 'Mở Bản vẽ Khung tên A4 Ngang chuẩn kỹ thuật', onclick: () => self.sanXuat('ban_ve') }) : null,
+      this.ds && this.ds.length ? h('button', { type: 'button', text: '📐 Bản vẽ CAD riêng', title: 'Mở Bản vẽ Khung tên A4 Ngang chuẩn kỹ thuật', onclick: () => self.sanXuat('khung_ten') }) : null,
     ]);
     G.document.body.appendChild(bar);
     this._bar_in = bar;
@@ -484,10 +485,20 @@ tr.dang td{background:#eef3f9}
   U.doiThe = function (t) {
     this.the = t;
     Array.prototype.forEach.call(this.e.the.children, (b) => b.classList.toggle('chon', b.getAttribute('data-the') === t));
+    this.rongDs();
     for (const k in this.e.s) this.e.s[k].classList.toggle('hien', k === t);
     if (t === 'ds') this.veDs();
     if (t === 'cd') this.dungCd();
     if (t === 've') { this.napHeNhom(); this.capNhatXem(); }
+  };
+  /** Thẻ Danh sách: bảng rộng ~850px, ở bảng 1 cột sẽ bị cắt mất cột Lãi và các nút Vẽ / Sửa / Xoá → tự mở rộng (nút ◫ trên thẻ này tắt/bật lại). */
+  U.rongDs = function () {
+    const b = this.e.bang;
+    const rong = this.the === 'ds' && this.ds_rong !== false;
+    b.classList.toggle('rong-ds', rong);
+    if (!rong) return;
+    const r = b.getBoundingClientRect(), W = G.innerWidth || 1200;
+    if (r.width && r.right > W - 4) b.style.left = Math.max(4, Math.round(W - r.width - 8)) + 'px';
   };
   U.datRong = function (rong, nho) {
     this.rong_bang = !!rong;
@@ -2526,8 +2537,6 @@ tr.dang td{background:#eef3f9}
       h('div', { class: 'nhom-sx-luoi' }, [
         h('div', { class: 'nhom-sx-hang' }, [
           h('b', { class: 'nhan-sx', text: '💼 Báo giá & Chốt khách:' }),
-          h('button', { class: 'nut nho', disabled: ban || !co_sx, style: 'background:#0068ff;border-color:#0068ff;color:#fff', title: 'Copy ngay nội dung Báo giá kèm Link xem Online (có hình vẽ cửa) để dán thẳng vào Zalo gửi khách', text: '🌐 Link Báo giá Online / Copy Zalo', onclick: () => self.copyZaloNhanh() }),
-          h('button', { class: 'nut nho chinh', disabled: ban || !co_sx, title: 'Mở trang Báo giá có hình vẽ từng bộ cửa (in A4, lưu PDF, xuất file Word/HTML hoặc copy gửi Zalo cho khách)', text: '📄 Báo giá gửi khách (có hình)', onclick: () => self.moBaoGia() }),
           h('button', { class: 'nut nho', disabled: ban || !co_sx, title: 'Xuất Bảng báo giá ra file Excel (.xlsx) đầy đủ quy cách, phụ kiện, đơn giá & thành tiền', text: '📊 Báo giá Excel', onclick: () => self.xuatExcelBaoGia() }),
           h('button', { class: 'nut nho', disabled: ban || !co_sx, style: 'background:linear-gradient(135deg,#0284c7,#0369a1);border-color:#0284c7;color:#fff', title: 'Mở Phòng Trưng Bày Phối Cảnh 3D Đóng/Mở Cánh & Ướm thử cửa trực tiếp lên Ảnh chụp nhà thật của khách', text: '🏠 Phối cảnh 3D & Ướm ảnh', onclick: () => self.moPhoiCanh3D(false) }),
         ]),
@@ -3089,7 +3098,17 @@ tr.dang td{background:#eef3f9}
     this.lo = null;
     const b = M.bangBaoGia(this.ds, this.cd.bao_gia);
     let html = 'Đã tính giá <b>' + xong + ' / ' + con.length + '</b> dòng. Tổng có giá: <b>' + M.tien(b.tong) + ' đ</b>.';
-    if (hong.length) html += '<br>Chưa tính được: ' + hong.map((x) => '<b>' + esc(x.d.cau_hinh.ky_hieu || '?') + '</b> (' + esc(x.loi) + ')').join('; ');
+    if (hong.length) {
+      const thieu_kinh = {}, khac = [];
+      hong.forEach((x) => {
+        const kh = x.d.cau_hinh.ky_hieu || '?';
+        const m = /không có loại kính "([^"]*)"(?: — gần giống: (.*?)\.?$)?/.exec(x.loi || '');
+        if (m) { const k = thieu_kinh[m[1]] = thieu_kinh[m[1]] || { cua: [], gan: m[2] || '' }; k.cua.push(kh); } else khac.push('<b>' + esc(kh) + '</b> (' + esc(x.loi) + ')');
+      });
+      const ten_k = Object.keys(thieu_kinh);
+      if (ten_k.length) html += '<br>Chưa tính được vì hệ nhôm chưa có loại kính: ' + ten_k.map((k) => '<b>' + esc(k) + '</b> (' + esc(thieu_kinh[k].cua.join(', ')) + (thieu_kinh[k].gan ? ' — gần giống: ' + esc(thieu_kinh[k].gan) : '') + ')').join('; ') + '. Thêm loại kính vào danh mục của hệ trong WindoorCraft, hoặc đổi sang loại có sẵn.';
+      if (khac.length) html += '<br>Chưa tính được: ' + khac.join('; ');
+    }
     this.kq_lo = { loai: hong.length ? 'cb' : 'tot', html: html, nut: b.dong.length ? [h('button', { class: 'nut nho chinh', text: 'Mở báo giá', onclick: () => self.moBaoGia() })] : null };
     this.luuDs(); this.demDs(); this.veDs(); this.nhip();
     if (sau && !hong.length && xong === con.length) return sau();
@@ -3295,7 +3314,7 @@ tr.dang td{background:#eef3f9}
     const bg = this.cd.bao_gia || {};
     const tt = { don: don, cong_trinh: this.cd.bao_gia_cong_trinh || '', khach: this.cd.bao_gia_khach || '', cong_ty: bg.cong_ty, dia_chi: bg.dia_chi, dien_thoai: bg.dien_thoai, khung_ten: this.cd.khung_ten || {}, cai_dat: this.cd, cay: sx.cay, hao_dau: sx.hao_dau, mach: sx.mach };
     const ten_tep = don.replace(/[^\w\u00C0-\u1EF9 -]+/g, '').trim().replace(/\s+/g, '-');
-    if (viec === 'ban_ve' || viec === 'khung_ten') return this.moTrang(M.htmlBanVe(bo, tt), 'ban-ve-san-xuat-' + ten_tep + '.html');
+    if (viec === 'ban_ve' || viec === 'khung_ten') return this.moTrang(M.htmlBanVe(bo, viec === 'ban_ve' ? Object.assign({}, tt, { che_do: 'sx' }) : tt), 'ban-ve-san-xuat-' + ten_tep + '.html');
     if (viec === 'tem') return this.moTrang(M.htmlTem(bo, tt), 'tem-nhan-' + ten_tep + '.html');
     if (viec === 'phieu_giao') return this.moTrang(M.htmlPhieuGiao(bo, tt), 'phieu-ban-giao-' + ten_tep + '.html');
     if (viec === 'excel') { this.taiVe('cat-nhom-' + ten_tep + '.xlsx', M.xlsxCat(bo, tt), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); this.kq_lo = { loai: 'tot', html: 'Đã tải <b>cat-nhom-' + esc(ten_tep) + '.xlsx</b> — ' + M.dsCat(bo).length + ' dòng cắt, ' + M.toiUuCay(M.dsCat(bo), tt).length + ' cây nhôm.' }; return this.veDs(); }
@@ -3764,7 +3783,7 @@ tr.dang td{background:#eef3f9}
     // 5c. sản xuất
     s.appendChild(h('h4', { text: 'Sản xuất · máy cắt' }));
     const sx = cd.san_xuat = Object.assign({}, M.CAI_DAT.san_xuat, cd.san_xuat || {});
-    s.appendChild(h('div', { class: 'hang' }, [h('label', { text: 'Cây nhôm' }), h('span', { class: 'vua' }, [oSo(() => sx.cay, (n) => { if (n >= 1000) sx.cay = n; })]), h('label', { text: 'Hao đầu' }), h('span', { class: 'hep' }, [oSo(() => sx.hao_dau, (n) => { sx.hao_dau = n; })]), h('label', { text: 'Mạch cưa' }), h('span', { class: 'hep' }, [oSo(() => sx.mach, (n) => { sx.mach = n; })])]));
+    s.appendChild(h('div', { class: 'hang' }, [h('label', { text: 'Cây nhôm' }), h('span', { class: 'vua' }, [oSo(() => sx.cay, (n) => { if (n >= 1000) sx.cay = n; })]), h('label', { style: 'width:auto', text: 'Hao đầu' }), h('span', { class: 'hep', style: 'width:52px' }, [oSo(() => sx.hao_dau, (n) => { sx.hao_dau = n; })]), h('label', { style: 'width:auto', text: 'Mạch cưa' }), h('span', { class: 'hep', style: 'width:52px' }, [oSo(() => sx.mach, (n) => { sx.mach = n; })])]));
     const oMc = h('input', { type: 'text', value: sx.may_chu || '', placeholder: 'https://sxnhom.motnha.vn' });
     oMc.addEventListener('change', () => { const v = oMc.value.trim().replace(/\/+$/, ''); if (!v || /^https?:\/\/[\w.-]+(:\d+)?(\/[\w./-]*)?$/.test(v)) { sx.may_chu = v; luu(); } oMc.value = sx.may_chu; });
     const oK = h('input', { type: 'password', autocomplete: 'off', value: sx.khoa_may || '', placeholder: 'khoá do máy chủ cấp' });

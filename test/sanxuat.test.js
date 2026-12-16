@@ -204,4 +204,20 @@ T('Mã QR vẽ ngay tại chỗ (không gửi nội dung ra trang ngoài): đún
   ok(!/qrserver/.test(bh) && /src="data:image\/svg\+xml/.test(bh), 'sổ bảo hành: QR nhúng sẵn');
 });
 
+T('Trang in: chiều mở, Lỗ Ban, lãi/lỗ, thanh nút không che tiêu đề', () => {
+  const cau_hinh = M.apMau({ ky_hieu: 'D1', rong: 1600, cao: 2700 }, M.timMau('D2QT'));
+  const b = { id: 'b1', ky_hieu: 'D1', vi_tri: 'Tầng 1', rong: 1600, cao: 2700, so_luong: 1, cau_hinh: cau_hinh, he_nhom: 'XINGFA-55-Vách kính cố định (kết hợp khung đảo chiều-Cánh mở ra ngoài)', kinh: 'KINH 6.38TS' };
+  const tem = M.htmlTem([b], { don: 'FG001' }), ks = M.htmlPhieuKhaoSat([b], {}), md = M.htmlBangMatDung([b], {});
+  [['tem', tem], ['khảo sát', ks], ['mặt đứng', md]].forEach(([ten, x]) => ok(!/object Object/.test(x) && /Mở quay ra ngoài/.test(x), ten + ': in chữ chiều mở, không "[object Object]"'));
+  ok(/(★ Đỏ: |R: )(Quý Nhân|Hiểm Họa|Thiên Tai|Thiên Tài|Nhân Lộc|Cô Độc|Thiên Tặc|Tể Tướng)/.test(ks) && !/R: \/ C:/.test(ks), 'khảo sát: có tên cung Lỗ Ban');
+  const pg = M.htmlPhieuGiao([b], {});
+  ok(/Nhôm Xingfa hệ 55/.test(pg) && /Kính dán an toàn 6\.38mm/.test(pg) && !/KINH 6\.38TS/.test(pg), 'phiếu giao: tên hệ, tên kính dễ đọc');
+  const lo = M.htmlBangVatTu([Object.assign({}, b, { gia: { tong: 1000, dien_tich: 4.32 } })], { cai_dat: M.CAI_DAT });
+  ok(/Lỗ dự kiến/.test(lo) && !/\+-/.test(lo), 'vật tư: bán dưới vốn → ghi Lỗ, không "+-"');
+  [['báo giá', M.htmlBaoGia([{ id: 'a', cau_hinh: cau_hinh, gia: M.uocTinhBo(cau_hinh, M.CAI_DAT, 'XINGFA-55') }], {}, { cai_dat: M.CAI_DAT })], ['bản vẽ', M.htmlBanVe([b], {})], ['tem', tem], ['vật tư', lo]].forEach(([ten, x]) => {
+    ok(x.split('id="dem-thanh"').length === 2 && x.lastIndexOf('id="dem-thanh"') < x.lastIndexOf('</body>'), ten + ': có đoạn đẩy nội dung xuống dưới thanh nút (một lần)');
+  });
+  ok(/doiCheDo\("sx"\)/.test(M.htmlBanVe([b], { che_do: 'sx' })) && !/doiCheDo\("sx"\);<\/script>/.test(M.htmlBanVe([b], {})), 'Bản vẽ SX mở thẳng trang bóc tách; Khung tên mở trang trình ký');
+});
+
 chay('Sản xuất');

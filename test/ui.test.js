@@ -470,4 +470,21 @@ T('Sản xuất: bản vẽ SX tiếng Việt, file cắt Excel, gửi máy cắ
   await pg.context().close();
 });
 
+T('Thẻ Danh sách tự mở rộng để thấy đủ cột, không tràn khỏi màn hình', async () => {
+  const pg = await mo({ rong: 1366, cao: 768 });
+  const rong = () => pg.K(() => Math.round(document.querySelector('#mnwd-host').shadowRoot.querySelector('.bang').getBoundingClientRect().width));
+  const phai = () => pg.K(() => Math.round(document.querySelector('#mnwd-host').shadowRoot.querySelector('.bang').getBoundingClientRect().right));
+  eq(await rong(), 436, 'Vẽ nhanh: bảng hẹp');
+  await pg.the('ds');
+  eq(await rong(), 880, 'Danh sách: tự rộng 880');
+  ok(await phai() <= 1366, 'không tràn khỏi màn hình');
+  await pg.h.locator('.dau button[title="Đổi bảng hẹp / rộng"]').click();
+  eq(await rong(), 436, 'nút ◫ trên thẻ Danh sách thu hẹp lại');
+  await pg.h.locator('.dau button[title="Đổi bảng hẹp / rộng"]').click();
+  await pg.the('ve');
+  eq(await rong(), 436, 'về Vẽ nhanh: hẹp như cũ');
+  eq(pg.loi, [], 'không lỗi script');
+  await pg.context().close();
+});
+
 (async () => { br = await chromium.launch(); await chay('bảng điều khiển'); await br.close(); })();
