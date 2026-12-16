@@ -1,5 +1,5 @@
 MỘT NHÀ · VẼ CỬA — tiện ích Chrome cho WindoorCraft (ln.windoorcraft.com)
-Phiên bản 0.5.10 — 15/12/2026
+Phiên bản 0.5.11 — 16/12/2026
 
 CÀI ĐẶT (làm một lần trên mỗi máy, khoảng 2 phút)
 0. Giải nén file MN-Ve-cua-v….zip, chép thư mục "MN-Ve-cua" vào chỗ CỐ ĐỊNH, ví dụ  C:\MotNha\MN-Ve-cua
@@ -11,7 +11,7 @@ CÀI ĐẶT (làm một lần trên mỗi máy, khoảng 2 phút)
 4. Bấm biểu tượng mảnh ghép 🧩 trên thanh Chrome → ghim (📌) "Một Nhà · Vẽ cửa" để luôn thấy biểu tượng.
 5. Vào https://ln.windoorcraft.com, đăng nhập, mở Thiết kế.
    Nút "Một Nhà · Vẽ cửa" hiện trên thanh trên cùng, cạnh logo (hoặc bấm biểu tượng tiện ích để bật/tắt bảng).
-6. Kiểm tra: thẻ Cài đặt → dòng cuối ghi "Một Nhà · Vẽ cửa v0.5.10" (hoặc mới hơn) là xong.
+6. Kiểm tra: thẻ Cài đặt → dòng cuối ghi "Một Nhà · Vẽ cửa v0.5.11" (hoặc mới hơn) là xong.
 Máy đã cài bản cũ: không cần làm gì — mở WindoorCraft, bấm F5 là tự lên bản mới (xem TỰ CẬP NHẬT bên dưới).
    Muốn cài lại cho sạch: chrome://extensions → "Xoá" (Remove) bản cũ → làm lại từ bước 0.
    Danh sách cửa, cài đặt, mẫu riêng lưu theo trang WindoorCraft trong trình duyệt nên KHÔNG mất khi cài lại.
@@ -20,6 +20,10 @@ TỰ CẬP NHẬT (từ 0.3.0): mỗi lần mở WindoorCraft, tiện ích tự 
    kiểm chữ ký của Một Nhà rồi mới chạy — không cần chép đè thư mục nữa. Bản mới lên thì F5 là có (chậm nhất ~5 phút).
    Mất mạng: dùng bản đã tải lần trước. Cài đặt → dòng cuối ghi phiên bản đang chạy.
    Chỉ khi đổi khoá ký mới phải cài lại thư mục này.
+
+MỚI Ở 0.5.11
+• Link Báo giá Online chỉ tạo trên máy chủ xưởng — báo giá của khách không còn gửi ra trang ngoài.
+  Máy chủ xưởng chưa chạy thì vẫn copy được chữ; gửi khách hình bằng "📸 Mở Báo giá".
 
 MỚI Ở 0.5.10
 • Nút "Tính giá N dòng" ở Danh sách tính lại cả các dòng đang là giá ước tính ⚡ (trước đây nút bị khoá,
@@ -59,7 +63,7 @@ DÙNG
 
 TIỆN ÍCH KHÔNG LÀM
 • Không xoá, không sửa đơn hàng cũ; chỉ vẽ và bấm "Lưu lại" như người dùng.
-• Không đọc/gửi mật khẩu; chỉ gửi đơn lên phần mềm xưởng khi anh bấm "Gửi xưởng". Cài đặt lưu trong trình duyệt máy này.
+• Không đọc/gửi mật khẩu; chỉ gửi lên máy chủ xưởng khi anh bấm "Gửi xưởng" hoặc tạo Link Báo giá Online. Cài đặt lưu trong trình duyệt máy này.
 
 CẦN XƯỞNG XÁC NHẬN (số đang để mặc định)
 • Khe hở ô chờ → phủ bì: cửa đi 10/5, cửa sổ 10/10, vách 10/10 mm.

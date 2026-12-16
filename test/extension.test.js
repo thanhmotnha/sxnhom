@@ -185,6 +185,45 @@ T('Nhập nhanh 1 loạt cửa, hiển thị hình SVG ở Danh sách, và vẽ 
   await pg.close();
 });
 
+T('Link báo giá Online: chỉ gửi lên máy chủ xưởng (kèm khoá xưởng), không đưa báo giá của khách ra dịch vụ ngoài', async () => {
+  ok(!/bytebin/i.test(fs.readFileSync(path.join(GOI, 'goc.js'), 'utf8')), 'gói tiện ích không còn đường đăng báo giá lên bytebin');
+  const pg = await mo('/draw?drawType=2', 'draw');
+  const ra_ngoai = [], den_xuong = [];
+  let xuong_chay = true;
+  const CORS = { 'Access-Control-Allow-Origin': 'https://ln.windoorcraft.com', 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, X-Khoa' };
+  await pg.route('**/*', (r) => {
+    const rq = r.request(), u = new URL(rq.url());
+    if (u.hostname === 'ln.windoorcraft.com' || u.hostname === 'raw.githubusercontent.com') return r.fallback();
+    if (u.hostname === 'xuong.test') {
+      if (rq.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: CORS });
+      den_xuong.push([u.pathname, rq.headers()['x-khoa'] || '']);
+      return xuong_chay
+        ? r.fulfill({ status: 200, contentType: 'application/json', headers: CORS, body: JSON.stringify({ ok: true, url: 'https://xuong.test/bg/BG261216-abc123' }) })
+        : r.fulfill({ status: 404, contentType: 'text/html', headers: CORS, body: '<h1>404 Not Found</h1>' });
+    }
+    ra_ngoai.push(u.hostname); return r.abort();
+  });
+  await pg.evaluate(() => { const cd = JSON.parse(localStorage.getItem('mnwd.caidat') || '{}'); cd.san_xuat = Object.assign({}, cd.san_xuat, { may_chu: 'https://xuong.test', khoa_may: 'k-xuong-123' }); localStorage.setItem('mnwd.caidat', JSON.stringify(cd)); });
+  await pg.reload(); await pg.waitForTimeout(2200);
+  const h = pg.locator('#mnwd-host');
+  await h.locator('button.mo').click();
+  await h.getByRole('button', { name: '+ Danh sách', exact: true }).first().click();
+  await h.locator('button[data-the="ds"]').click();
+  const nut = h.locator('section[data-s="ds"] button:has-text("📋 Copy Zalo + Link Online")').first();
+  await nut.click();
+  await h.locator('section[data-s="ds"] .tb.tot:has-text("Link gửi khách")').waitFor({ timeout: 10000 });
+  ok(/https:\/\/xuong\.test\/bg\/BG261216-abc123/.test(await h.locator('section[data-s="ds"] .tb.tot').innerText()), 'link gửi khách là link máy chủ xưởng');
+  eq(den_xuong, [['/api/bao-gia', 'k-xuong-123']], 'gửi lên máy chủ xưởng, kèm khoá xưởng (không bị giới hạn số link)');
+  // máy chủ xưởng chưa chạy → báo rõ lý do, vẫn copy được chữ, không gửi đi đâu khác
+  xuong_chay = false;
+  await nut.click();
+  await h.locator('section[data-s="ds"] .tb:has-text("Chưa có Link Online")').waitFor({ timeout: 10000 });
+  ok(/Chưa có Link Online: máy chủ xưởng chưa chạy/.test(await h.locator('section[data-s="ds"] .tb:has-text("Chưa có Link Online")').innerText()), 'báo ngắn gọn lý do: máy chủ xưởng chưa chạy');
+  eq(ra_ngoai, [], 'không gửi gì ra máy chủ ngoài');
+  eq(pg.loi, [], 'không lỗi script');
+  await pg.close();
+});
+
 
 (async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mnwd-ext-'));

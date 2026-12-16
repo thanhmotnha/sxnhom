@@ -3156,32 +3156,27 @@ tr.dang td{background:#eef3f9}
     } catch (e) { /* bỏ qua */ }
     return ok;
   };
-  /** Đẩy trang Báo giá bản Khách hàng lên Cloud + Máy chủ xưởng để lấy đường Link Online gửi Zalo */
+  /** Đẩy trang Báo giá bản Khách hàng lên MÁY CHỦ XƯỞNG để lấy Link Online gửi Zalo.
+   *  Không đăng lên dịch vụ ngoài (báo giá có tên khách, công trình, giá). Kèm khoá xưởng nếu đã nhập → không bị giới hạn số link.
+   *  Trả { link (gửi khách được), link_phu (chỉ mạng nội bộ), ly_do (khi không có link) } */
   U.taoLinkBaoGiaOnline = async function (html_khach, tt) {
     const sx = (this.cd && this.cd.san_xuat) || {};
-    const may_chu = String(sx.may_chu || 'http://localhost:8080').replace(/\/+$/, '');
-    const p_cloud = (async () => {
-      try {
-        const r = await G.fetch('https://bytebin.lucko.me/post', { method: 'POST', headers: { 'Content-Type': 'text/html; charset=utf-8' }, body: html_khach });
-        if (!r.ok) return '';
-        const j = await r.json();
-        return j && j.key ? ('https://bytebin.lucko.me/' + j.key) : '';
-      } catch (e) { return ''; }
-    })();
-    const p_local = (async () => {
-      if (!may_chu) return '';
-      try {
-        const r = await G.fetch(may_chu + '/api/bao-gia', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ html: html_khach, khach: tt && tt.khach, cong_trinh: tt && tt.cong_trinh }) });
-        if (!r.ok) return '';
-        const j = await r.json();
-        return j && j.ok && j.url ? j.url : '';
-      } catch (e) { return ''; }
-    })();
-    const [cloud, loc] = await Promise.all([p_cloud, p_local]);
-    const la_local = /localhost|127\.0\.0\.1|192\.168\./i.test(loc);
-    const chinh = (!la_local && loc) ? loc : (cloud || loc);
-    const phu = (chinh === cloud && loc) ? loc : ((chinh === loc && cloud) ? cloud : '');
-    return { link: chinh, link_phu: phu };
+    const may_chu = String(sx.may_chu || '').trim().replace(/\/+$/, '');
+    if (!may_chu) return { link: '', link_phu: '', ly_do: 'chưa nhập máy chủ xưởng (Cài đặt → Sản xuất)' };
+    let url = '';
+    try {
+      const dau = { 'Content-Type': 'application/json' };
+      if (sx.khoa_may) dau['X-Khoa'] = sx.khoa_may;
+      const r = await G.fetch(may_chu + '/api/bao-gia', { method: 'POST', headers: dau, body: JSON.stringify({ html: html_khach, khach: tt && tt.khach, cong_trinh: tt && tt.cong_trinh }) });
+      if (r.status === 429) return { link: '', link_phu: '', ly_do: 'máy chủ xưởng đang giới hạn — nhập Khoá gửi ở Cài đặt → Sản xuất' };
+      if (!r.ok) return { link: '', link_phu: '', ly_do: 'máy chủ xưởng chưa chạy' };
+      const j = await r.json();
+      url = j && j.ok && j.url ? String(j.url) : '';
+    } catch (e) { return { link: '', link_phu: '', ly_do: 'không kết nối được máy chủ xưởng' }; }
+    if (!url) return { link: '', link_phu: '', ly_do: 'máy chủ xưởng không trả link' };
+    // máy chủ trong mạng nội bộ: khách ở ngoài không mở được → không đưa vào tin nhắn gửi khách
+    if (/^https?:\/\/(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/i.test(url)) return { link: '', link_phu: url, ly_do: 'máy chủ xưởng chỉ chạy trong xưởng' };
+    return { link: url, link_phu: '', ly_do: '' };
   };
   /** Copy nội dung Báo giá + Tạo Link Online gửi khách ngay tại bảng Danh sách (1-click) */
   U.copyZaloNhanh = async function () {
@@ -3215,7 +3210,9 @@ tr.dang td{background:#eef3f9}
           '🌐 Link gửi khách: <a href="' + esc(link) + '" target="_blank" style="color:#0052cc;font-weight:700;word-break:break-all">' + esc(link) + '</a>' +
           (kq.link_phu ? '<div class="nho2" style="margin-top:2px">🏠 Link mạng nội bộ xưởng: <a href="' + esc(kq.link_phu) + '" target="_blank">' + esc(kq.link_phu) + '</a></div>' : '') +
           '</div>'
-        : '✅ <b>Đã copy nội dung Báo giá vào bộ nhớ tạm!</b> Anh mở Zalo bấm <b>Ctrl+V (Dán)</b> để gửi khách ngay.') +
+        : '✅ <b>Đã copy nội dung báo giá</b> — dán vào Zalo (Ctrl+V).' +
+          '<div class="nho2" style="margin-top:3px">⚠️ Chưa có Link Online: ' + esc(kq.ly_do || 'lỗi không rõ') + '. Cần gửi hình → bấm <b>📸 Mở Báo giá</b>.</div>' +
+          (kq.link_phu ? '<div class="nho2" style="margin-top:2px">🏠 Link trong xưởng: <a href="' + esc(kq.link_phu) + '" target="_blank">' + esc(kq.link_phu) + '</a></div>' : '')) +
         '<textarea readonly rows="5" style="width:100%;margin-top:4px;font:11.5px/1.4 Consolas,monospace;padding:6px;border:1px solid #cbd5e1;border-radius:4px;background:#f8fafc" onclick="this.select()">' + esc(txt_full) + '</textarea>',
       nut: [
         h('button', { class: 'nut nho chinh', text: '📋 Copy lại (Tin nhắn + Link)', onclick: (ev) => { self.chepChu(txt_full); if (ev && ev.target) ev.target.textContent = '✅ Đã Copy! Qua Zalo bấm Ctrl+V'; } }),

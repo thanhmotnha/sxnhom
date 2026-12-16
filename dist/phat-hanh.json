@@ -1,8 +1,8 @@
 {
-  "ban": "0.5.10",
+  "ban": "0.5.11",
   "tep": "https://raw.githubusercontent.com/thanhmotnha/sxnhom/main/dist/mn-windoor.js",
-  "sha256": "83c2ea45bdb7c7ca526b5595c05fdf2d10d746861ca349be8e1503368fe2e1cd",
-  "chu_ky": "IbdvOsLh9Z2ssyPCGIMoOR7U4cUJciuIvQwdCUh0OqOCJIhroYeDQog29y3JlFGLR2m60ElI/j/vCXeQFyd6aw==",
-  "luc": "2026-12-15T03:00:35.919Z",
-  "ghi_chu": "Sửa nút Tính giá N dòng (tính lại cả dòng giá ước tính); gói cài MN-Ve-cua cho máy mới; sửa chữ ký khi dựng trên Windows"
+  "sha256": "6964e108818a21a338b09efe6aa16bb9f1272b777f5c8d2bb6d1d7f4a02bc4f8",
+  "chu_ky": "I3TuF3OyMD2CgMj1lH6kc81jWToRmLSsH6canS3OvXq3RyagxGCn/UJIPEwPil66465uUnTNmkTARvGma6AxlQ==",
+  "luc": "2026-12-16T03:32:52.041Z",
+  "ghi_chu": "0.5.11: Link Báo giá Online chỉ tạo trên máy chủ xưởng (bỏ đăng lên trang ngoài), kèm khoá xưởng; báo ngắn gọn khi máy chủ chưa chạy"
 }

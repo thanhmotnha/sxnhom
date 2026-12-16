@@ -269,8 +269,8 @@ T('Phụ kiện Khoá · Bản lề · Chốt · Bánh xe và Giá vốn Nhôm c
   ok(/@page\{size:A4 landscape/.test(htmlBg) && /Mở quay ra ngoài/.test(htmlBg) && /Mở trượt \(lùa\)/.test(htmlBg) && /doiChieuMoDong/.test(htmlBg), 'báo giá mặc định Khổ Ngang A4 Landscape và ghi rõ Chiều mở');
   // 9. Tin nhắn Zalo kèm Link Online & Chế độ Báo giá Online gửi khách (v0.4.4)
   const dsGia = ds.map((d) => ({ cau_hinh: d.cau_hinh, gia: M.uocTinhBo(d.cau_hinh, {}) }));
-  const tinZalo = M.taoTinZalo(dsGia, {}, { khach: 'Anh Bảo', cong_trinh: 'Biệt thự Sơn La', link_online: 'https://bytebin.lucko.me/test123' });
-  ok(/Anh Bảo/.test(tinZalo) && /Biệt thự Sơn La/.test(tinZalo) && /https:\/\/bytebin\.lucko\.me\/test123/.test(tinZalo) && /Chiều mở:/.test(tinZalo), 'M.taoTinZalo tạo đúng nội dung tóm tắt kèm chiều mở và Link Online');
+  const tinZalo = M.taoTinZalo(dsGia, {}, { khach: 'Anh Bảo', cong_trinh: 'Biệt thự Sơn La', link_online: 'https://sxnhom.motnha.vn/bg/BG261216-abc123' });
+  ok(/Anh Bảo/.test(tinZalo) && /Biệt thự Sơn La/.test(tinZalo) && /https:\/\/sxnhom\.motnha\.vn\/bg\/BG261216-abc123/.test(tinZalo) && /Chiều mở:/.test(tinZalo), 'M.taoTinZalo tạo đúng nội dung tóm tắt kèm chiều mở và Link Online');
   const htmlKhach = M.htmlBaoGia(dsGia, {}, { khach: 'Anh Bảo', che_do_khach: true });
   ok(/BÁO GIÁ ONLINE/.test(htmlKhach) && !/id="khach-bg" contenteditable="true"/.test(htmlKhach) && /hop-zalo-bg/.test(htmlBg) && /chepVaoClipboard/.test(htmlBg), 'chế độ khách khoá sửa chữ và trang báo giá có hộp thoại Copy Zalo + tạo Link Online');
   // 10. Layout in ấn Full-Bleed Khổ Ngang & làm sạch tên hệ nhôm (v0.4.5)
