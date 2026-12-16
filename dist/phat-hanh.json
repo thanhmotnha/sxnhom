@@ -1,8 +1,8 @@
 {
-  "ban": "0.5.11",
+  "ban": "0.5.12",
   "tep": "https://raw.githubusercontent.com/thanhmotnha/sxnhom/main/dist/mn-windoor.js",
-  "sha256": "6964e108818a21a338b09efe6aa16bb9f1272b777f5c8d2bb6d1d7f4a02bc4f8",
-  "chu_ky": "I3TuF3OyMD2CgMj1lH6kc81jWToRmLSsH6canS3OvXq3RyagxGCn/UJIPEwPil66465uUnTNmkTARvGma6AxlQ==",
-  "luc": "2026-12-16T03:32:52.041Z",
-  "ghi_chu": "0.5.11: Link Báo giá Online chỉ tạo trên máy chủ xưởng (bỏ đăng lên trang ngoài), kèm khoá xưởng; báo ngắn gọn khi máy chủ chưa chạy"
+  "sha256": "336124402b01ab61998c6d3a4bbfa889c2337849b1bf1d192240984a83ffe640",
+  "chu_ky": "ZfxhjgE6R9yUgNF8KbWYSNJ4Y1Ci0uqTEZct4h7n+7oJ3shXJmeM0k6grbCqWNRDno2FxczUXZlm2/PlmouBkw==",
+  "luc": "2026-12-16T04:12:16.909Z",
+  "ghi_chu": "0.5.12: mã QR (tem, sổ bảo hành, Link Online) vẽ ngay trong máy, không gửi nội dung ra trang ngoài"
 }

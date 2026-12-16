@@ -153,4 +153,51 @@ T('Tem nhãn & Phiếu bàn giao: tách đủ SL chiếc (1/2, 2/2), tính đún
   ok(htmlBh.includes('SỔ BẢO HÀNH ĐIỆN TỬ') && htmlBh.includes('10 NĂM') && htmlBh.includes('QUÉT QR BẢO HÀNH') && htmlBh.includes('BH-CTG-'), 'M.htmlSoBaoHanh xuất Sổ bảo hành điện tử & Chứng nhận chất lượng kèm mã QR');
 });
 
+T('Mã QR vẽ ngay tại chỗ (không gửi nội dung ra trang ngoài): đúng cấu trúc chuẩn QR, mức sửa lỗi M', () => {
+  ok(typeof M.qrSvg === 'function', 'có M.qrSvg');
+  const crypto = require('crypto');
+  // đọc lại bit định dạng 2 bản sao, kiểm mã BCH — cách máy đọc QR thật làm
+  const kiem = (txt) => {
+    const m = M.qrSvg(txt, { ma_tran: true }), n = m.length, v = (n - 17) / 4;
+    const loi = [];
+    if (!(Number.isInteger(v) && v >= 1 && v <= 40) || m.some((h) => h.length !== n)) return ['kích thước ' + n];
+    for (const [cx, cy] of [[0, 0], [n - 7, 0], [0, n - 7]]) {
+      for (let y = -1; y <= 7; y++) for (let x = -1; x <= 7; x++) {
+        const X = cx + x, Y = cy + y; if (X < 0 || Y < 0 || X >= n || Y >= n) continue;
+        const d = Math.max(Math.abs(x - 3), Math.abs(y - 3));
+        if (m[Y][X] !== (d !== 2 && d !== 4)) loi.push('ô định vị ' + cx + ',' + cy);
+      }
+    }
+    for (let i = 8; i < n - 8; i++) if (m[6][i] !== (i % 2 === 0) || m[i][6] !== (i % 2 === 0)) loi.push('vạch thời gian ' + i);
+    if (!m[n - 8][8]) loi.push('ô tối cố định');
+    let a = 0, b = 0;
+    const bit = (x, y) => (m[y][x] ? 1 : 0);
+    for (let i = 0; i <= 5; i++) a |= bit(8, i) << i;
+    a |= bit(8, 7) << 6; a |= bit(8, 8) << 7; a |= bit(7, 8) << 8;
+    for (let i = 9; i < 15; i++) a |= bit(14 - i, 8) << i;
+    for (let i = 0; i < 8; i++) b |= bit(n - 1 - i, 8) << i;
+    for (let i = 8; i < 15; i++) b |= bit(8, n - 15 + i) << i;
+    if (a !== b) loi.push('2 bản bit định dạng khác nhau');
+    const f = a ^ 0x5412, du = f >> 10;
+    let r = du; for (let i = 0; i < 10; i++) r = (r << 1) ^ ((r >> 9) * 0x537);
+    if ((((du << 10) | r) & 0x7fff) !== f) loi.push('mã BCH bit định dạng sai');
+    if ((du >> 3) !== 0) loi.push('mức sửa lỗi không phải M');
+    return { loi, n, bam: crypto.createHash('sha256').update(m.map((h) => h.map((o) => (o ? 1 : 0)).join('')).join('\n')).digest('hex').slice(0, 16) };
+  };
+  const mau = ['https://sxnhom.motnha.vn/bg/BG261216-abc123', 'https://Ctgdoors.vn/don/261015-001?bo=b1',
+    'BAO HANH CTG WINDOWS & DOOR | Ma: BH-CTG-261216-3 | Khach: Anh Bảo | CT: Biệt thự Sơn La | Hotline: 0912345678 | Web: Ctgdoors.vn', 'x'.repeat(400)];
+  const kq = mau.map(kiem);
+  eq(kq.map((k) => k.loi), [[], [], [], []], 'cấu trúc đúng chuẩn với mọi độ dài (ngắn → phiên bản nhỏ, dài → phiên bản lớn có ô căn chỉnh, ô phiên bản)');
+  eq(kq.map((k) => k.n), [33, 29, 49, 77], 'chọn phiên bản nhỏ nhất đủ chứa ở mức M (43 byte → bản 4, 400 byte → bản 15)');
+  // dấu vân tay các ma trận đã đối chiếu từng ô với thư viện qrcode 1.5.4 (cùng mặt nạ) và đọc lại đúng bằng jsQR 1.4.0
+  eq(kq.map((k) => k.bam), ['04452f89ad14d27f', 'ddf3d87f0403ea5b', 'ca994d4b3d969cb0', '3ed4282a72f331b1'], 'trùng ma trận đã đối chiếu bằng thư viện QR độc lập');
+  const svg = M.qrSvg('https://sxnhom.motnha.vn/bg/BG1');
+  ok(/^<svg[^>]+viewBox="0 0 \d+ \d+"/.test(svg) && /<path d="M/.test(svg), 'xuất SVG');
+  // tem & sổ bảo hành: ảnh QR nhúng sẵn, không gọi trang tạo QR bên ngoài (tem có mã đơn, sổ bảo hành có tên khách, công trình)
+  const tem = M.htmlTem([{ id: 'b1', ky_hieu: 'D1', rong: 1200, cao: 2000, so_luong: 1 }], { ma: '261015-001', don: 'FG001', khach: 'Anh Hùng' });
+  const bh = M.htmlSoBaoHanh([{ ky_hieu: 'D1', rong: 1600, cao: 2600, so_luong: 1 }], { khach: 'Anh Minh', cong_trinh: 'Biệt thự Sơn La' });
+  ok(!/qrserver/.test(tem) && /<img class="qr-tem" src="data:image\/svg\+xml/.test(tem), 'tem: QR nhúng sẵn');
+  ok(!/qrserver/.test(bh) && /src="data:image\/svg\+xml/.test(bh), 'sổ bảo hành: QR nhúng sẵn');
+});
+
 chay('Sản xuất');

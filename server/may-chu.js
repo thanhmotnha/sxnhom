@@ -22,7 +22,7 @@ const Kho = require('./lib/kho.js');
 const XacThuc = require('./lib/xac-thuc.js');
 const D = require('./lib/don.js');
 
-const PHIEN_BAN = '0.6.1';
+const PHIEN_BAN = '0.6.2';
 const CONG = Number(process.env.CONG || 8080);
 const KHOA = String(process.env.KHOA || '').split(',').map((x) => x.trim()).filter(Boolean);
 const KHOA_XEM = String(process.env.KHOA_XEM || '').split(',').map((x) => x.trim()).filter(Boolean);
@@ -118,7 +118,7 @@ const cookie = (req, ten) => { const m = String(req.headers.cookie || '').match(
 const ipCua = (req) => (process.env.SAU_PROXY === '1' ? String(req.headers['x-forwarded-for'] || '').split(',').pop().trim() : '') || req.socket.remoteAddress || '';
 // Link báo giá (khách mở không cần đăng nhập): trang chạy trong HỘP CÁT — khác nguồn với phần mềm xưởng nên mã trong trang
 // không đọc được phiên đăng nhập / đơn hàng; vẫn in, mở cửa sổ, tải file được. Ảnh ngoài chỉ từ dịch vụ mã QR.
-const CSP_BAO_GIA = "sandbox allow-scripts allow-modals allow-popups allow-popups-to-escape-sandbox allow-downloads; default-src 'self'; img-src 'self' data: blob: https://img.vietqr.io https://api.qrserver.com; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'";
+const CSP_BAO_GIA = "sandbox allow-scripts allow-modals allow-popups allow-popups-to-escape-sandbox allow-downloads; default-src 'self'; img-src 'self' data: blob: https://img.vietqr.io; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'";
 // chống lạm dụng tạo link báo giá KHÔNG kèm khoá xưởng: mỗi máy 30 link / 10 phút, tất cả link không khoá 300 / giờ (giữ ổ đĩa).
 // Gửi kèm khoá xưởng (X-Khoa, như Gửi xưởng) thì không bị giới hạn — kẻ lạ làm cạn giới hạn chung cũng không chặn được xưởng.
 const GIOI_HAN_BG = { ip: { toi_da: 30, ms: 10 * 60e3 }, tong: { toi_da: 300, ms: 60 * 60e3 } };

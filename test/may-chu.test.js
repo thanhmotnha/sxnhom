@@ -73,7 +73,7 @@ T('Trang máy cắt + bản vẽ', async () => {
   eq(o.headers.get('access-control-allow-origin'), 'https://ln.windoorcraft.com', 'link báo giá: tiện ích trong WindoorCraft gọi được');
   eq(rBg.headers.get('access-control-allow-origin'), 'null', 'link báo giá: trang báo giá mở từ file gọi được');
   const csp_bg = xemBg.headers.get('content-security-policy') || '';
-  ok(/(^|;)\s*sandbox\b/.test(csp_bg) && !/allow-same-origin/.test(csp_bg) && /allow-scripts/.test(csp_bg) && /allow-modals/.test(csp_bg), 'trang báo giá khách chạy trong hộp cát, khác nguồn với phần mềm xưởng (vẫn in được)', csp_bg);
+  ok(/(^|;)\s*sandbox\b/.test(csp_bg) && !/allow-same-origin/.test(csp_bg) && /allow-scripts/.test(csp_bg) && /allow-modals/.test(csp_bg) && !/qrserver/.test(csp_bg), 'trang báo giá khách chạy trong hộp cát, khác nguồn với phần mềm xưởng (vẫn in được)', csp_bg);
   // mỗi máy tối đa 30 link / 10 phút; IP lấy phần nginx ghi (cuối X-Forwarded-For), không lấy phần người gửi tự đặt
   process.env.SAU_PROXY = '1';
   const taoBg = (xff, them) => goi('/api/bao-gia', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json', 'X-Forwarded-For': xff }, them || {}), body: JSON.stringify({ html: '<html><body><h1>BÁO GIÁ</h1>' + 'x'.repeat(60) + '</body></html>' }) });
