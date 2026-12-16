@@ -321,23 +321,27 @@
     const oi = this.thongTinDon();
     if (!oi || !oi.order_info) throw new Error('Không đọc được bảng Đơn hàng của WindoorCraft.');
     const ds = ((oi.preinstallList && oi.preinstallList['1']) || []).filter((x) => x && x.value);
-    let it = null;
+    let it = null, thay_cho = '';
     if (String(ten === undefined || ten === null ? '' : ten).trim()) {
       // trùng tên, hoặc tên tiếng Việt ("Kính hộp 5-9-5mm", "Kính cường lực 8mm") ↔ mã kỹ thuật cùng loại ("KINH HOP 19MM", "KINH 8CL") — xem M.khopKinh
-      const ten_dm = M.khopKinh(ten, ds.map((x) => x.value));
-      it = ten_dm ? ds.filter((x) => String(x.value) === ten_dm)[0] : null;
+      // hệ chưa có đúng loại mà có loại cùng kiểu, cùng độ dày (VD kính hộp nan hoa 5-9-5 → KINH HOP 19MM) → vẽ bằng loại đó (M.chonKinhTrongHe)
+      const md = ds.filter((x) => Number(x.is_default))[0];
+      const ch = M.chonKinhTrongHe(ten, ds.map((x) => x.value), md ? String(md.value) : '');
+      it = ch ? ds.filter((x) => String(x.value) === ch.ten)[0] : null;
       if (!it) throw new Error(M.baoThieuKinh(ten, ds.map((x) => x.value)));
+      if (ch.thay) thay_cho = String(ten).trim();
     } else {
       it = ds.filter((x) => Number(x.is_default))[0] || null;
       if (!it) return { ten: this.kinhDangChon(), doi: false };
     }
     const truoc = this.kinhDangChon();
-    if (truoc === String(it.value)) return { ten: truoc, doi: false }; // khung mới vẽ đã lấy đúng loại đang chọn
+    const kq = (o) => (thay_cho ? Object.assign(o, { thay_cho: thay_cho }) : o);
+    if (truoc === String(it.value)) return kq({ ten: truoc, doi: false }); // khung mới vẽ đã lấy đúng loại đang chọn
     if (typeof oi.updateComboxValue !== 'function') throw new Error('Phiên bản WindoorCraft này không cho chọn kính tự động — chọn ở ô Kính bên phải rồi lưu.');
     if (typeof oi.$set === 'function') oi.$set(oi.order_info, 'guigelabel', it.value); else oi.order_info.guigelabel = it.value;
     oi.updateComboxValue(it, 'guigelabel', '1');
     if (String(oi.order_info.guigelabel || '') !== String(it.value)) throw new Error('WindoorCraft không nhận loại kính "' + it.value + '".');
-    return { ten: String(it.value), doi: true };
+    return kq({ ten: String(it.value), doi: true });
   };
 
   /**
@@ -377,8 +381,8 @@
     if (this.cc() !== cc) throw new Error('Trang vẽ vừa được tải lại — bấm vẽ lại lần nữa.');
     // loại kính: soát tên trước khi vẽ, để sai tên thì dừng ngay, không để lại bản vẽ dở
     if (kh.kinh) {
-      const ds_kinh = this.dsKinh().map((x) => x.ten);
-      if (!M.khopKinh(kh.kinh, ds_kinh)) throw new Error(M.baoThieuKinh(kh.kinh, ds_kinh));
+      const ds_k = this.dsKinh(), ds_kinh = ds_k.map((x) => x.ten);
+      if (!M.chonKinhTrongHe(kh.kinh, ds_kinh, (ds_k.filter((x) => x.mac_dinh)[0] || {}).ten)) throw new Error(M.baoThieuKinh(kh.kinh, ds_kinh));
     }
 
     // 3. vẽ — gom toàn bộ thành MỘT bước hoàn tác của WindoorCraft
@@ -418,6 +422,7 @@
       // kính: dòng có ghi loại kính → chọn loại đó; vẽ bộ mới mà không ghi → về loại mặc định của hệ
       // (WindoorCraft giữ loại kính của bộ trước, không tự trả về mặc định). Vẽ đè mà không ghi → giữ kính của bộ đang mở.
       if (kh.kinh || nk.che_do === 'moi') nk.kinh = this.chonKinh(kh.kinh || '');
+      if (nk.kinh && nk.kinh.thay_cho) nk.canh_bao.push(M.chuThayKinh(nk.kinh.thay_cho, nk.kinh.ten));
     } finally {
       sm.sashAsDoor = cua_cu;
       if (cu_cp) mm.checkPoint = cu_cp; else delete mm.checkPoint;

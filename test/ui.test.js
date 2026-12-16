@@ -511,4 +511,31 @@ T('Danh sách gọn: việc ít dùng nằm trong menu Khác, giấy tờ chia 3
   await pg.context().close();
 });
 
+T('Kính hộp nan hoa khi hệ nhôm chỉ có KINH HOP 19MM: vẫn vẽ, tính giá được, có bù giá kính', async () => {
+  const pg = await mo();
+  const o_kinh = pg.h.locator('input[list="mnwd-ds-kinh"]');
+  await o_kinh.fill('Kính hộp nan hoa 5-9-5mm');
+  ok(/vẽ bằng "KINH HOP 19MM" \(cùng độ dày/.test(await pg.h.locator('.cot-phai .tb.cb').innerText()), 'báo trước sẽ vẽ bằng KINH HOP 19MM, không chặn');
+  await pg.bam('Vẽ vào WindoorCraft'); await pg.waitForTimeout(300);
+  eq(await pg.K(() => K.oi.order_info.guigelabel), 'KINH HOP 19MM', 'đã vẽ, ô Kính WindoorCraft là KINH HOP 19MM');
+  await pg.h.locator('.cot-phai .gia details.ct-gia').waitFor({ timeout: 5000 });
+  ok(/Bù giá kính Kính hộp nan hoa 5-9-5mm/.test(await pg.h.locator('.cot-phai .gia details.ct-gia').evaluate((el) => el.textContent)), 'giá sau khi vẽ có dòng bù giá kính nan hoa');
+  // Danh sách: tính giá cả loạt không còn báo thiếu kính cho loại cùng độ dày
+  await pg.the('ds');
+  await pg.bam('📋 Dán từ Zalo / Excel');
+  await pg.h.locator('section[data-s="ds"] textarea').fill('Ký hiệu;Mẫu;Rộng;Cao;SL;Kính\nS1;S2Q;1200;1400;1;Kính hộp nan hoa 5-9-5mm\nS2;S2Q;1200;1400;1;Kính hộp 5-9-5mm\nS3;S2Q;1200;1400;1;Kính hộp 16mm (5-6-5)');
+  await pg.bam('Thêm vào danh sách');
+  await pg.bam('Tính giá 3 dòng');
+  await pg.bam('Tính giá', 'section[data-s="ds"] .tb.hoi');
+  for (let i = 0; i < 100 && await pg.K(() => !!MNWD.ui.lo); i++) await pg.waitForTimeout(150);
+  const g = await pg.K(() => MNWD.ui.ds.map((d) => [d.cau_hinh.ky_hieu, !!(d.gia && !d.gia.uoc_tinh), d.gia && d.gia.bu_kinh ? d.gia.bu_kinh.ban > 0 : false]));
+  eq(g, [['S1', true, true], ['S2', true, false], ['S3', false, false]], 'S1 nan hoa có giá WindoorCraft + bù; S2 kính hộp trơn không bù; S3 kính hộp 16mm (hệ chưa có độ dày này) chưa tính được');
+  const tb = await pg.h.locator('section[data-s="ds"] .tb').first().innerText();
+  ok(/Kính hộp 16mm \(5-6-5\)/.test(tb) && !/Kính hộp nan hoa/.test(tb), 'chỉ còn báo thiếu kính hộp 16mm', tb);
+  const [s1, s2] = await pg.K(() => MNWD.ui.ds.slice(0, 2).map((d) => d.gia.tong));
+  ok(s1 > s2, 'cùng kích thước: kính hộp nan hoa đắt hơn kính hộp trơn', [s1, s2]);
+  eq(pg.loi, [], 'không lỗi script');
+  await pg.context().close();
+});
+
 (async () => { br = await chromium.launch(); await chay('bảng điều khiển'); await br.close(); })();

@@ -1110,7 +1110,9 @@ tr.dang td{background:#eef3f9}
     const cb = kh.canh_bao.slice();
     if (kt_bo && Array.isArray(kt_bo.canh_bao)) kt_bo.canh_bao.forEach((w) => { if (cb.indexOf(w) < 0) cb.push(w); });
     if (f.kinh && this.tt && this.kinh_he && this.kinh_he.length && (!f.he_nhom || (this.tt.he_nhom && Number(this.tt.he_nhom.id) === Number(f.he_nhom)))) {
-      if (!M.khopKinh(f.kinh, this.kinh_he.map((k) => k.ten))) cb.push('Hệ nhôm đang mở không có loại kính "' + f.kinh + '" — chọn theo gợi ý ở ô Kính, hoặc để trống để dùng loại mặc định.');
+      const ch = M.chonKinhTrongHe(f.kinh, this.kinh_he.map((k) => k.ten), (this.kinh_he.filter((k) => k.mac_dinh)[0] || {}).ten);
+      if (!ch) cb.push(M.baoThieuKinh(f.kinh, this.kinh_he.map((k) => k.ten)).replace('Hệ nhôm đang chọn', 'Hệ nhôm đang mở'));
+      else if (ch.thay) cb.push(M.chuThayKinh(f.kinh, ch.ten));
     }
     if (cb.length) t += '<div class="tb cb"><ul>' + cb.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul></div>';
     e.tb.innerHTML = t;
@@ -1512,10 +1514,11 @@ tr.dang td{background:#eef3f9}
     kq.nut = (kq.nut || []).concat([o]);
     this.veNut();
     try {
-      const g = await this.dr.tinhGia();
+      let g = await this.dr.tinhGia();
       if (this.kq !== kq) return; // người dùng đã làm việc khác
       this.gia_ve = g;
       M.ghiMaDaGap(this.cd.gia_von, g.von); ghi(KHO.cd, this.cd);
+      if (f && f.kinh) { let k_ve = ''; try { k_ve = this.dr.kinhDangChon(); } catch (e) { k_ve = ''; } const g2 = M.buGiaKinh(g, f.kinh, k_ve, this.cd); if (g2 !== g) { g = Object.assign({}, g2, { dong: (g.dong || []).concat([{ ten: 'Bù giá kính ' + f.kinh, don_gia: Math.round(g2.bu_kinh.ban / g2.bu_kinh.m2), sl: g2.bu_kinh.m2, thanh_tien: g2.bu_kinh.ban }]) }); this.gia_ve = g; } }
       const lai = this.chuLai({ tong: g.tong, von: g.von }, f);
       o.innerHTML = 'Giá theo WindoorCraft: <b>' + M.tien(g.tong) + ' đ</b> · ' + g.so_luong + ' bộ · ' + String(g.dien_tich).replace('.', ',') + ' m²' + (g.dien_tich > 0 ? ' · ' + M.tien(g.tong / g.dien_tich) + ' đ/m²' : '') + (lai ? '<br>' + lai : '') + (g.chua_loi_nhuan ? '<br><span style="color:#8a2219">Hệ nhôm có đặt % lợi nhuận — số trên chưa cộng phần đó.</span>' : '');
       const ct = h('details', { class: 'ct-gia' }, [h('summary', { text: 'Chi tiết ' + g.dong.length + ' dòng giá' }), h('table', null, [h('tbody', null, g.dong.map((x) => h('tr', null, [h('td', { text: x.ten }), h('td', { class: 's', text: M.tien(x.don_gia) + ' × ' + String(x.sl).replace('.', ',') }), h('td', { class: 's', text: M.tien(x.thanh_tien) })])))])]);
@@ -3059,7 +3062,8 @@ tr.dang td{background:#eef3f9}
 
   U._goiGia = function (g, r) {
     M.ghiMaDaGap(this.cd.gia_von, g.von); ghi(KHO.cd, this.cd);
-    return { tong: g.tong, dien_tich: g.dien_tich, so_luong: g.so_luong, he_nhom: g.he_nhom, kinh: (r && r.kinh && r.kinh.ten) || '', von: g.von || [], boc_tach: g.boc_tach || null, luc: Date.now() };
+    if (r && r.kinh && r.kinh.thay_cho) g = M.buGiaKinh(g, r.kinh.thay_cho, r.kinh.ten, this.cd); // vẽ thay kính cùng độ dày → bù giá theo bảng giá kính xưởng
+    return { tong: g.tong, dien_tich: g.dien_tich, so_luong: g.so_luong, he_nhom: g.he_nhom, kinh: (r && r.kinh && r.kinh.ten) || '', von: g.von || [], boc_tach: g.boc_tach || null, bu_kinh: g.bu_kinh || undefined, luc: Date.now() };
   };
   /** Chữ "vốn … · lãi … (…%)" cho một bộ */
   U.chuLai = function (gia, f) {

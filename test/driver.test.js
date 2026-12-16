@@ -236,8 +236,17 @@ T('Kính: danh mục theo hệ nhôm, chọn theo tên, sai tên thì dừng tr�
   // chọn bằng tên tiếng Việt (nút chọn nhanh, tin nhắn khách) → khớp mã kỹ thuật cùng loại trong danh mục của hệ
   const r4 = await k.dr.ve(Object.assign(keHoach(k.dr, 'S2Q', { he_nhom: 155849 }), { kinh: 'Kính hộp 5-9-5mm' }));
   eq([r4.kinh, k.oi.order_info.guigelabel], [{ ten: 'KINH HOP 19MM', doi: true }, 'KINH HOP 19MM'], 'Kính hộp 5-9-5mm → KINH HOP 19MM (5+9+5 = 19mm)');
-  e = null; try { await k.dr.ve(Object.assign(keHoach(k.dr, 'S2Q', { he_nhom: 155849 }), { kinh: 'Kính hộp nan hoa 5-9-5mm' })); } catch (x) { e = x; }
-  ok(e && /không có loại kính "Kính hộp nan hoa 5-9-5mm"/.test(e.message) && /danh mục kính/.test(e.message), 'hệ chưa có kính nan hoa → không tự đổi sang kính hộp trơn, chỉ cách thêm', e && e.message);
+  // hệ chưa có kính hộp nan hoa nhưng có kính hộp cùng dày 19mm → vẽ bằng KINH HOP 19MM (nẹp kính đúng), báo rõ
+  const r5 = await k.dr.ve(Object.assign(keHoach(k.dr, 'S2Q', { he_nhom: 155849 }), { kinh: 'Kính hộp nan hoa 5-9-5mm' }));
+  eq([r5.kinh.ten, r5.kinh.thay_cho, k.oi.order_info.guigelabel], ['KINH HOP 19MM', 'Kính hộp nan hoa 5-9-5mm', 'KINH HOP 19MM'], 'kính hộp nan hoa 5-9-5 → vẽ bằng KINH HOP 19MM cùng độ dày');
+  ok(r5.canh_bao.some((c) => /chưa có kính "Kính hộp nan hoa 5-9-5mm".*vẽ bằng "KINH HOP 19MM" \(cùng độ dày/.test(c)), 'báo đã vẽ thay, báo giá vẫn ghi kính nan hoa', r5.canh_bao);
+  const r6 = await k.dr.ve(Object.assign(keHoach(k.dr, 'S2Q', { he_nhom: 155849 }), { kinh: 'Kính hộp cường lực 19mm (5-9-5)' }));
+  eq([r6.kinh.ten, r6.kinh.thay_cho], ['KINH HOP 19MM', 'Kính hộp cường lực 19mm (5-9-5)'], 'kính hộp cường lực 19mm → KINH HOP 19MM');
+  // khác độ dày: không vẽ thay (sai nẹp kính) — dừng, nói rõ cần thêm kính dày bao nhiêu
+  const lenh1 = k.nk.lenh.length;
+  e = null; try { await k.dr.ve(Object.assign(keHoach(k.dr, 'S2Q', { he_nhom: 155849 }), { kinh: 'Kính hộp dán an toàn 20.38mm (6.38-9-5)' })); } catch (x) { e = x; }
+  ok(e && /không có loại kính "Kính hộp dán an toàn 20\.38mm \(6\.38-9-5\)" — hệ chưa có kính hộp dày 20\.38mm\. Thêm 1 loại kính dày 20\.38mm .*"KINH HOP 20\.38MM"/.test(e.message), 'kính hộp khác độ dày → dừng, chỉ cách thêm', e && e.message);
+  eq(k.nk.lenh.slice(lenh1).filter((l) => /^khung|^canh|^kinh/.test(l)), [], 'chưa vẽ gì khi kính khác độ dày');
 });
 
 T('Kính: vẽ đè giữ kính của bộ đang mở; hệ không có mặc định thì giữ nguyên; bản không hỗ trợ thì báo', async () => {
