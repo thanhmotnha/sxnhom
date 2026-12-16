@@ -321,15 +321,12 @@
     const oi = this.thongTinDon();
     if (!oi || !oi.order_info) throw new Error('Không đọc được bảng Đơn hàng của WindoorCraft.');
     const ds = ((oi.preinstallList && oi.preinstallList['1']) || []).filter((x) => x && x.value);
-    const chuan = (t) => M.boDau(String(t === undefined || t === null ? '' : t)).replace(/\s+/g, ' ').trim();
-    const can = chuan(ten);
     let it = null;
-    if (can) {
-      it = ds.filter((x) => chuan(x.value) === can)[0] || null;
-      if (!it) {
-        const gan = ds.filter((x) => chuan(x.value).indexOf(can) >= 0 || can.indexOf(chuan(x.value)) >= 0).map((x) => String(x.value)).filter((v, i, a) => a.indexOf(v) === i).slice(0, 5);
-        throw new Error('Hệ nhôm đang chọn không có loại kính "' + String(ten).trim() + '"' + (gan.length ? ' — gần giống: ' + gan.join(', ') : ds.length ? '' : ' (hệ này chưa có danh mục kính)') + '.');
-      }
+    if (String(ten === undefined || ten === null ? '' : ten).trim()) {
+      // trùng tên, hoặc tên tiếng Việt ("Kính hộp 5-9-5mm", "Kính cường lực 8mm") ↔ mã kỹ thuật cùng loại ("KINH HOP 19MM", "KINH 8CL") — xem M.khopKinh
+      const ten_dm = M.khopKinh(ten, ds.map((x) => x.value));
+      it = ten_dm ? ds.filter((x) => String(x.value) === ten_dm)[0] : null;
+      if (!it) throw new Error(M.baoThieuKinh(ten, ds.map((x) => x.value)));
     } else {
       it = ds.filter((x) => Number(x.is_default))[0] || null;
       if (!it) return { ten: this.kinhDangChon(), doi: false };
@@ -380,12 +377,8 @@
     if (this.cc() !== cc) throw new Error('Trang vẽ vừa được tải lại — bấm vẽ lại lần nữa.');
     // loại kính: soát tên trước khi vẽ, để sai tên thì dừng ngay, không để lại bản vẽ dở
     if (kh.kinh) {
-      const chuan = (t) => M.boDau(String(t || '')).replace(/\s+/g, ' ').trim();
-      const ds_kinh = this.dsKinh();
-      if (!ds_kinh.some((x) => chuan(x.ten) === chuan(kh.kinh))) {
-        const gan = ds_kinh.filter((x) => chuan(x.ten).indexOf(chuan(kh.kinh)) >= 0 || chuan(kh.kinh).indexOf(chuan(x.ten)) >= 0).map((x) => x.ten).slice(0, 5);
-        throw new Error('Hệ nhôm đang chọn không có loại kính "' + kh.kinh + '"' + (gan.length ? ' — gần giống: ' + gan.join(', ') : ds_kinh.length ? '' : ' (hệ này chưa có danh mục kính)') + '.');
-      }
+      const ds_kinh = this.dsKinh().map((x) => x.ten);
+      if (!M.khopKinh(kh.kinh, ds_kinh)) throw new Error(M.baoThieuKinh(kh.kinh, ds_kinh));
     }
 
     // 3. vẽ — gom toàn bộ thành MỘT bước hoàn tác của WindoorCraft

@@ -1518,6 +1518,7 @@
     const ghiChuGiaCong = (ten) => {
       const s = String(ten || '').toLowerCase();
       if (/cường\s*lực|cuong\s*luc|\bcl\b|\btemper/i.test(s)) return 'Mài xiết cạnh + Cường lực đóng tem góc';
+      if (/nan\s*hoa/i.test(s)) return 'Kính hộp + nan hoa trong hộp (ghi kiểu nan) + Mài cạnh bơm keo';
       if (/hộp|hop/i.test(s)) return 'Kính hộp cách âm + Mài cạnh bơm keo';
       return 'Cắt thành phẩm + Mài xiết cạnh an toàn';
     };

@@ -223,6 +223,32 @@ T('Giá vốn và lãi theo bảng giá xưởng', () => {
   ok(/;6399600;\d+;-?\d+\r\n$/.test(M.xuatCsv([{ cau_hinh: M.chuanHoa({ ky_hieu: 'X', rong: 1, cao: 1 }), gia: Object.assign({ dien_tich: 2.16 }, gia) }], { nhom_kg: 120000 })), 'CSV có giá vốn, lãi');
 });
 
+T('Kính hộp các loại & kính hộp nan hoa: bảng giá, đọc tin nhắn, tên kính, hình vẽ nan hoa, khớp tên WindoorCraft', () => {
+  const ma = (t) => M.timKinhChuan(t, {}).ma;
+  eq(['Kính hộp nan hoa 5-9-5mm', 'kinh hop low-e', 'Kính hộp 5-12-5mm', 'Kính hộp an toàn 6.38-9-5mm', 'KINH HOP 19MM', 'Kính hộp 5-9-5mm', 'Kính cường lực 12mm', 'Kính cường lực 10mm', 'Kính dán an toàn 10.38mm', 'KINH 8.38TS', 'Kính cường lực 8mm', 'KINH 6.38TS'].map(ma),
+    ['KHOP-NAN', 'KHOP-LOWE', 'KHOP22', 'KHOP-AT', 'KHOP19', 'KHOP19', 'CL12', 'CL10', 'K1038', 'K838', 'CL8', 'K638'], 'dò đúng loại kính trong bảng giá (kính hộp thường, 12 ly, an toàn, Low-E, nan hoa)');
+  ok(M.KINH_CHUAN.some((k) => k.ma === 'KHOP-NAN' && /nan hoa/i.test(k.ten)), 'bảng giá có kính hộp nan hoa (sửa giá ở Cài đặt)');
+  const s2 = (kinh) => M.uocTinhBo(M.apMau({ rong: 1200, cao: 1400, kinh: kinh }, M.timMau('S2Q')), {});
+  ok(s2('Kính hộp nan hoa 5-9-5mm').von_kinh > s2('Kính hộp 5-9-5mm').von_kinh && s2('Kính hộp 5-9-5mm').von_kinh > s2('Kính dán an toàn 6.38mm').von_kinh, 'giá ước tính: nan hoa > kính hộp > kính dán');
+  // đọc tin nhắn: loại kính trong câu → ô Kính, không lẫn vào vị trí
+  const z0 = M.docTinZaloKhach('D1 D2QT 1600x2700 Phòng khách\nCửa sổ phòng ngủ 1200x1400\nS3 1000x1200 WC\nCửa sổ bếp 1400x1400\nCửa sổ phòng thờ 900x1200');
+  const z = M.docTinZaloKhach('D1 D2QT 1600x2700 Phòng khách kính hộp nan hoa\nCửa sổ phòng ngủ 1200x1400 kính hộp 5+9A+5\nS3 1000x1200 WC, kính cường lực 8 ly\nCửa sổ bếp 1400x1400\nCửa sổ phòng thờ 900x1200 kinh hop co nan hoa');
+  eq(z.map((c) => c.kinh || ''), ['Kính hộp nan hoa 5-9-5mm', 'Kính hộp 5-9-5mm', 'Kính cường lực 8mm', '', 'Kính hộp nan hoa 5-9-5mm'], 'nhận loại kính từng dòng (có dấu / không dấu)');
+  eq(z.map((c) => c.vi_tri), z0.map((c) => c.vi_tri), 'vị trí không dính chữ kính');
+  eq(z.map((c) => c.ma_mau), z0.map((c) => c.ma_mau), 'mẫu cửa đoán như cũ');
+  const zc = M.docTinZaloKhach('Cửa sổ 1200x1400\nCửa đi 900x2200 kính cường lực 10mm\nTất cả kính hộp nan hoa nhé');
+  eq(zc.map((c) => c.kinh), ['Kính hộp nan hoa 5-9-5mm', 'Kính cường lực 10mm'], 'dòng chỉ ghi loại kính → áp cho các cửa chưa ghi kính');
+  // tên kính kỹ thuật WindoorCraft → tên đẹp trên báo giá
+  eq([M.lamDepTenKinh('KINH HOP 5-9-5 NAN HOA'), M.lamDepTenKinh('KINH HOP 19MM'), M.lamDepTenKinh('KINH HOP LOW-E 5-9-5')], ['Kính hộp nan hoa 5-9-5mm', 'Kính hộp cách âm 19mm', 'Kính hộp Low-E 5-9-5mm'], 'tên đẹp kính hộp nan hoa / Low-E');
+  // khoá so tên: tên tiếng Việt ↔ mã kỹ thuật WindoorCraft
+  eq([M.khoaKinh('Kính hộp 5-9-5mm'), M.khoaKinh('Kính cường lực 8mm'), M.khoaKinh('Kính dán an toàn 8.38mm'), M.khoaKinh('8.38')], [M.khoaKinh('KINH HOP 19MM'), M.khoaKinh('KINH 8CL'), M.khoaKinh('KINH 8.38TS'), ''], 'cùng loại kính → cùng khoá; không rõ loại → không đoán');
+  ok(M.khoaKinh('Kính hộp nan hoa 5-9-5mm') !== M.khoaKinh('KINH HOP 19MM') && M.khoaKinh('Kính hộp nan hoa 5-9-5mm') === M.khoaKinh('KINH HOP 5-9-5 NAN HOA'), 'nan hoa không lẫn với kính hộp trơn');
+  // hình vẽ: kính nan hoa có nan trên cả ô cố định lẫn cánh
+  const hinh = (ma_mau, kinh) => M.veSvg(M.tinh(M.chuanHoa(M.apMau({ rong: 1800, cao: 2200, kinh: kinh }, M.timMau(ma_mau)))), { rong: 300, cao_max: 300 });
+  ok(/class="svg-nan"/.test(hinh('S2Q', 'Kính hộp nan hoa 5-9-5mm')) && /class="svg-nan"/.test(hinh('V1', 'Kính hộp nan hoa 5-9-5mm')), 'vẽ nan hoa trên cánh và ô cố định');
+  ok(!/svg-nan/.test(hinh('S2Q', 'Kính hộp 5-9-5mm')), 'kính hộp trơn không vẽ nan');
+});
+
 T('Phụ kiện Khoá · Bản lề · Chốt · Bánh xe và Giá vốn Nhôm các hệ (v0.4.0)', () => {
   // 1. Cửa đi 2 cánh mở quay (D2Q, SL=2) -> Khoá đa điểm + 6 bản lề 4D/bộ + 2 chốt âm/bộ
   const cD2 = M.apMau({ ky_hieu: 'D1', so_luong: 2 }, M.timMau('D2Q'));

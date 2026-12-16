@@ -233,6 +233,11 @@ T('Kính: danh mục theo hệ nhôm, chọn theo tên, sai tên thì dừng tr�
   eq([r3.doi_he.doi, r3.kinh, k.dr.dsKinh().map((x) => x.ten)], [true, { ten: 'KINH 6.38TS', doi: true }, ['KINH 5MM', 'KINH 6.38TS']], 'đổi hệ rồi mới soát và chọn kính theo danh mục của hệ mới');
   e = null; try { await k.dr.ve(Object.assign(keHoach(k.dr, 'D2L', { he_nhom: 71881 }), { kinh: 'KINH 8.38TS' })); } catch (x) { e = x; }
   ok(e && /chưa có danh mục kính/.test(e.message), 'hệ không có danh mục kính → nói rõ', e && e.message);
+  // chọn bằng tên tiếng Việt (nút chọn nhanh, tin nhắn khách) → khớp mã kỹ thuật cùng loại trong danh mục của hệ
+  const r4 = await k.dr.ve(Object.assign(keHoach(k.dr, 'S2Q', { he_nhom: 155849 }), { kinh: 'Kính hộp 5-9-5mm' }));
+  eq([r4.kinh, k.oi.order_info.guigelabel], [{ ten: 'KINH HOP 19MM', doi: true }, 'KINH HOP 19MM'], 'Kính hộp 5-9-5mm → KINH HOP 19MM (5+9+5 = 19mm)');
+  e = null; try { await k.dr.ve(Object.assign(keHoach(k.dr, 'S2Q', { he_nhom: 155849 }), { kinh: 'Kính hộp nan hoa 5-9-5mm' })); } catch (x) { e = x; }
+  ok(e && /không có loại kính "Kính hộp nan hoa 5-9-5mm"/.test(e.message) && /danh mục kính/.test(e.message), 'hệ chưa có kính nan hoa → không tự đổi sang kính hộp trơn, chỉ cách thêm', e && e.message);
 });
 
 T('Kính: vẽ đè giữ kính của bộ đang mở; hệ không có mặc định thì giữ nguyên; bản không hỗ trợ thì báo', async () => {

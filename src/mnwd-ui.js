@@ -662,6 +662,7 @@ tr.dang td{background:#eef3f9}
       ['Kính cường lực 8mm', '8 Cường lực'],
       ['Kính cường lực 10mm', '10 Cường lực'],
       ['Kính hộp 5-9-5mm', 'Kính hộp'],
+      ['Kính hộp nan hoa 5-9-5mm', 'Hộp nan hoa'],
       ['Kính mờ 6.38mm', 'Kính mờ WC'],
     ];
     e.dai_chip_kinh = h('div', { class: 'dai-chip-kinh' }, DS_KINH_NHANH.map((ki) => h('button', {
@@ -1091,8 +1092,7 @@ tr.dang td{background:#eef3f9}
     const cb = kh.canh_bao.slice();
     if (kt_bo && Array.isArray(kt_bo.canh_bao)) kt_bo.canh_bao.forEach((w) => { if (cb.indexOf(w) < 0) cb.push(w); });
     if (f.kinh && this.tt && this.kinh_he && this.kinh_he.length && (!f.he_nhom || (this.tt.he_nhom && Number(this.tt.he_nhom.id) === Number(f.he_nhom)))) {
-      const chuan = (x) => M.boDau(x).replace(/\s+/g, ' ').trim();
-      if (!this.kinh_he.some((k) => chuan(k.ten) === chuan(f.kinh))) cb.push('Hệ nhôm đang mở không có loại kính "' + f.kinh + '" — chọn theo gợi ý ở ô Kính, hoặc để trống để dùng loại mặc định.');
+      if (!M.khopKinh(f.kinh, this.kinh_he.map((k) => k.ten))) cb.push('Hệ nhôm đang mở không có loại kính "' + f.kinh + '" — chọn theo gợi ý ở ô Kính, hoặc để trống để dùng loại mặc định.');
     }
     if (cb.length) t += '<div class="tb cb"><ul>' + cb.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul></div>';
     e.tb.innerHTML = t;

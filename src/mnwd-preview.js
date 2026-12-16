@@ -89,6 +89,22 @@
       return '<rect x="' + f(px - 1.6) + '" y="' + f(py - 5.5) + '" width="3.2" height="11" rx="1" fill="#0f172a" stroke="#ffffff" stroke-width="0.35"/>' +
         '<rect x="' + f(dir < 0 ? px - 6.2 : px - 1) + '" y="' + f(py - 1.3) + '" width="7.2" height="2.6" rx="1" fill="#0f172a"/>';
     };
+    // kính nan hoa: lưới nan trang trí trong từng ô kính (cả ô cố định lẫn cánh), ô ~450mm
+    const co_nan = !!(kh.kinh && /nan\s*hoa/.test(M.boDau ? M.boDau(kh.kinh) : String(kh.kinh).toLowerCase()));
+    const veNan = (gx0, gy0, gx1, gy1) => {
+      if (!co_nan) return '';
+      const gw = gx1 - gx0, gh = gy1 - gy0;
+      if (gw < 250 || gh < 250) return '';
+      const nc = Math.max(2, Math.round(gw / 450)), nh = Math.max(2, Math.round(gh / 450));
+      const day = co_kt ? 1.8 : 0.9; // nan = lõi màu nhôm + viền mảnh tối, thấy rõ với mọi màu nhôm
+      const vien = ' stroke="' + mau_.net + '" stroke-width="' + f(day + (co_kt ? 1 : 0.5)) + '" stroke-opacity="0.35"/>';
+      const loi = ' stroke="' + mau_.khung + '" stroke-width="' + f(day) + '"/>';
+      const doan = (x1, y1, x2, y2) => { const d = 'x1="' + X(x1) + '" y1="' + Y(y1) + '" x2="' + X(x2) + '" y2="' + Y(y2) + '"'; return '<line class="svg-nan" ' + d + vien + '<line class="svg-nan" ' + d + loi; };
+      let t = '';
+      for (let i = 1; i < nc; i++) { const x = gx0 + (gw * i) / nc; t += doan(x, gy0, x, gy1); }
+      for (let j = 1; j < nh; j++) { const y = gy0 + (gh * j) / nh; t += doan(gx0, y, gx1, y); }
+      return t;
+    };
     const la = (x0, y0, x1, y1) => { // một lá cánh: viền cánh kép chuẩn CAD + cắt góc 45 độ + ánh kính
       const c = Math.min(55, (x1 - x0) * 0.16, (y1 - y0) * 0.16);
       const goc45 = co_kt
@@ -99,7 +115,7 @@
         : '';
       return '<rect class="svg-canh" x="' + X(x0) + '" y="' + Y(y0) + '" width="' + f((x1 - x0) * s) + '" height="' + f((y1 - y0) * s) + '" fill="' + mau_.canh + '" fill-opacity="0.52" stroke="' + mau_.net + '" stroke-width="' + net + '"/>' +
         '<rect class="svg-kinh" x="' + X(x0 + c) + '" y="' + Y(y0 + c) + '" width="' + f((x1 - x0 - 2 * c) * s) + '" height="' + f((y1 - y0 - 2 * c) * s) + '" fill="' + mau_.kinh + '" stroke="' + mau_.net + '" stroke-width="' + net * 0.68 + '"/>' +
-        goc45 + bongKinh(x0 + c, y0 + c, x1 - c, y1 - c);
+        veNan(x0 + c, y0 + c, x1 - c, y1 - c) + goc45 + bongKinh(x0 + c, y0 + c, x1 - c, y1 - c);
     };
     const quay = (x0, y0, x1, y1, huong) => {
       const ym = (y0 + y1) / 2, xm = (x0 + x1) / 2, c = Math.min(55, (x1 - x0) * 0.16, (y1 - y0) * 0.16);
@@ -120,7 +136,7 @@
       const o = kh.o[i];
       const x0 = o.lx0, y0 = o.ly0, x1 = o.lx1, y1 = o.ly1;
       if (o.kieu === 'fix') {
-        p.push(bongKinh(x0, y0, x1, y1));
+        p.push(veNan(x0, y0, x1, y1) + bongKinh(x0, y0, x1, y1));
         continue;
       }
       if (o.kieu === 'quay' || o.kieu === 'hat') {
