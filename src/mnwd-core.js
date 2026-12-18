@@ -7,7 +7,7 @@
 (function (G) {
   'use strict';
   const M = G.MNWD = G.MNWD || {};
-  M.PHIEN_BAN = '0.5.20';
+  M.PHIEN_BAN = '0.5.21';
   // Nguồn bản mới & khoá công khai kiểm chữ ký (giống bộ nạp nap.js, khoá phải trùng src/khoa-cong.json)
   M.NGUON_BAN = 'https://raw.githubusercontent.com/thanhmotnha/sxnhom/main/dist/phat-hanh.json';
   M.TEP_BAN_HOP_LE = /^https:\/\/raw\.githubusercontent\.com\/thanhmotnha\/sxnhom\/[\w.-]+\/dist\/mn-windoor\.js$/;
@@ -1322,6 +1322,8 @@
    *    kính hộp cường lực / Low-E 19mm ↔ KINH HOP 19MM, kính mờ 6.38 ↔ KINH 6.38TS) → vẽ bằng loại đó, thay: true.
    *    Cùng độ dày nên nẹp kính, gioăng, bóc tách sản xuất vẫn đúng; giá bù bằng M.buGiaKinh.
    *  · không có cùng độ dày nhưng có loại lệch ≤ 0,5mm (20.38 ↔ 20MM, 21.76 ↔ 22MM) → lấy loại gần nhất, thay: true.
+   *  · không có loại cùng kiểu → loại KHÁC cùng độ dày (±0,5mm), VD kính hộp 5-9-5 ↔ KINH CL 19MM: thay: true, khac_loai: true
+   *    (WindoorCraft chọn nẹp kính theo độ dày — đã thử trên XF55 mở quay: 19mm ra nẹp XF-C3225 / C3236, 12mm ra C3296 / C3295).
    *  · khác độ dày hơn 0,5mm → null (vẽ bằng kính dày khác sẽ sai nẹp kính).
    */
   M.chonKinhTrongHe = function (ten, ds, mac_dinh) {
@@ -1340,7 +1342,17 @@
       const loai = k.split('|')[0], day = parseFloat(k.split('|')[1]);
       const lech = (x) => { const p = (M.khoaKinh(x) || '').split('|'); return p[0] === loai ? Math.abs(parseFloat(p[1]) - day) : Infinity; };
       const gan = ten_ds.filter((x) => lech(x) <= 0.5 + 1e-9);
-      if (!gan.length) return null;
+      if (!gan.length && loai !== 'hop') return null;
+      if (!gan.length) {
+        // Hệ không có loại cùng kiểu đủ dày (VD XF55 mở quay chỉ có KINH HOP 12MM) → vẽ bằng loại KHÁC cùng độ dày
+        // (VD KINH CL 19MM cho kính hộp 5-9-5): WindoorCraft chọn nẹp kính theo độ dày, nên nẹp ra đúng; tiền kính tính lại ở M.buGiaKinh.
+        const lech2 = (x) => { const p = (M.khoaKinh(x) || '').split('|'); return p[0] ? Math.abs(parseFloat(p[1]) - day) : Infinity; };
+        const gan2 = ten_ds.filter((x) => lech2(x) <= 0.5 + 1e-9);
+        if (!gan2.length) return null;
+        const it2 = Math.min.apply(null, gan2.map(lech2));
+        const ung = gan2.filter((x) => Math.abs(lech2(x) - it2) < 1e-9);
+        return { ten: ung.indexOf(mac_dinh) >= 0 ? mac_dinh : ung[0], thay: true, khac_loai: true };
+      }
       const it = Math.min.apply(null, gan.map(lech));
       cung_day = gan.filter((x) => Math.abs(lech(x) - it) < 1e-9);
     }
@@ -1353,6 +1365,10 @@
   M.chuThayKinh = function (chon, ve) {
     const day = (t) => parseFloat((M.khoaKinh(t) || '').split('|')[1]);
     const lech = Math.round(Math.abs(day(chon) - day(ve)) * 100) / 100;
+    const loai = (t) => (M.khoaKinh(t) || '').split('|')[0];
+    if (loai(chon) && loai(ve) && loai(chon) !== loai(ve)) {
+      return 'Hệ nhôm chưa có kính ' + (loai(chon) === 'hop' ? 'hộp ' : '') + 'dày ' + String(day(chon)).replace('.', ',') + 'mm trong WindoorCraft → vẽ bằng "' + ve + '" (cùng dày, để WindoorCraft ra đúng nẹp kính). Báo giá, phiếu đặt kính vẫn ghi "' + chon + '"; tiền kính tính theo bảng giá kính của xưởng.';
+    }
     return 'Hệ nhôm chưa có kính "' + chon + '" trong WindoorCraft → vẽ bằng "' + ve + '" (' + (lech > 0 ? 'dày lệch ' + String(lech).replace('.', ',') + 'mm, cùng nẹp kính' : 'cùng độ dày, nẹp kính đúng') + '). Báo giá, phiếu đặt kính vẫn ghi "' + chon + '"; giá kính bù theo bảng giá kính của xưởng.';
   };
   /**
@@ -1362,14 +1378,33 @@
   M.buGiaKinh = function (g, ten_chon, ten_ve, cd) {
     if (!g || !ten_chon || !ten_ve || M.khopKinh(ten_chon, [ten_ve])) return g;
     const kx = M.timKinhChuan(ten_chon, cd), ky = M.timKinhChuan(ten_ve, cd);
-    const m2_kinh = (g.von || []).filter((x) => x.loai === 'glass').reduce((a, x) => a + (Number(x.sl) || 0), 0);
+    const kinh_von = (g.von || []).filter((x) => x.loai === 'glass');
+    const m2_kinh = kinh_von.reduce((a, x) => a + (Number(x.sl) || 0), 0);
     const m2 = Math.round((m2_kinh > 0 ? m2_kinh : Number(g.dien_tich) || 0) * 100) / 100;
-    const d_ban = Math.round((kx.gia_ban_m2 - ky.gia_ban_m2) * m2), d_von_m2 = kx.gia_von_m2 - ky.gia_von_m2, d_von = Math.round(d_von_m2 * m2);
-    if (!m2 || (!d_ban && !d_von)) return g;
+    if (!m2) return g;
+    const loai = (t) => (M.khoaKinh(t) || '').split('|')[0];
+    const khac_loai = !!(loai(ten_chon) && loai(ten_ve) && loai(ten_chon) !== loai(ten_ve));
+    let d_ban, d_von;
+    if (khac_loai) {
+      // Vẽ bằng loại kính khác hẳn chỉ để đúng nẹp kính (VD KINH CL 19MM thay kính hộp): bỏ tiền kính WindoorCraft tính
+      // (dòng báo giá mang tên loại kính đang vẽ, dòng vốn loại glass), thay bằng giá xưởng của loại khách chọn.
+      const dong_k = (g.dong || []).filter((x) => x && (String(x.ma || '') === ten_ve || String(x.ten || '').indexOf(ten_ve + '-') === 0 || String(x.ten || '') === ten_ve));
+      const ban_wc = dong_k.length ? dong_k.reduce((a, x) => a + (Number(x.thanh_tien) || 0), 0) : ky.gia_ban_m2 * m2;
+      const m2_ban = dong_k.length ? dong_k.reduce((a, x) => a + (Number(x.sl) || 0), 0) : m2;
+      const gv = (cd && cd.gia_von) || {};
+      const von_wc = kinh_von.reduce((a, x) => { const gd = M.giaVonDong(x, gv); return a + (gd.nguon === 'WindoorCraft' && Number(x.tien_wc) > 0 ? Number(x.tien_wc) : (Number(x.sl) || 0) * (Number(gd.gia) || 0)); }, 0);
+      d_ban = Math.round(kx.gia_ban_m2 * m2_ban - ban_wc);
+      d_von = Math.round(kx.gia_von_m2 * m2 - von_wc);
+    } else {
+      d_ban = Math.round((kx.gia_ban_m2 - ky.gia_ban_m2) * m2);
+      d_von = Math.round((kx.gia_von_m2 - ky.gia_von_m2) * m2);
+    }
+    const d_von_m2 = Math.round(d_von / m2);
+    if (!d_ban && !d_von) return g;
     return Object.assign({}, g, {
       tong: Math.round((Number(g.tong) || 0) + d_ban),
       von: (g.von || []).concat([{ loai: 'glass', ma: 'BU-KINH', ten: 'Bù giá kính ' + ten_chon + ' (WindoorCraft tính ' + ten_ve + ')', sl: m2, gia_wc: d_von_m2, tien_wc: d_von }]),
-      bu_kinh: { chon: ten_chon, ve: ten_ve, m2: m2, ban: d_ban, von: d_von },
+      bu_kinh: { chon: ten_chon, ve: ten_ve, m2: m2, ban: d_ban, von: d_von, khac_loai: khac_loai },
     });
   };
   /** Lời báo khi hệ nhôm không có loại kính `ten` (kèm tên gần giống / cách thêm) */

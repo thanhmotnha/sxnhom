@@ -1,8 +1,8 @@
 {
-  "ban": "0.5.20",
+  "ban": "0.5.21",
   "tep": "https://raw.githubusercontent.com/thanhmotnha/sxnhom/main/dist/mn-windoor.js",
-  "sha256": "a6b0ada3ef84ce6ed9b0f5d143ac8af95976566908dd7adbc96e62ec9ad75300",
-  "chu_ky": "oQEnTBhRlFPSe/BQY5+lpDGQ0zLYXobLJ/4cAsGsnJ5a45iYiCh+GErjy2RVC5fZyp2Fh0AGzFR8Od5jaTAmYg==",
-  "luc": "2026-12-16T11:18:20.170Z",
-  "ghi_chu": "0.5.20: kinh hop 20.38 / 21.76 khop KINH HOP 20MM / 22MM"
+  "sha256": "f350b5ea37c5604f6ee5821e560d1c253eb6597ecfe6949a4d498ced1cf7c6cf",
+  "chu_ky": "VTwDg2t15o2Khfazspx2duOvPXJVdZ4ezwypbBUYM7ITYXFy/ALVlBRfGahJOOD9YkysGOtmFkjxFYL562ahaQ==",
+  "luc": "2026-12-18T02:36:33.059Z",
+  "ghi_chu": "Kinh hop 19mm tren he XF55/A55 mo quay ve bang KINH CL 19MM (dung nep), gia kinh theo bang xuong"
 }

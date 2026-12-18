@@ -430,7 +430,7 @@ T('Kính hộp các loại khi hệ nhôm WindoorCraft chỉ có kính hộp tr�
   eq(g3.bu_kinh.ban, Math.round((900000 - kh19.gia_ban_m2) * 1.8), 'bù theo giá xưởng tự đặt ở Cài đặt');
 });
 
-T('Kính hộp trên danh mục thật của tài khoản (16/12/2026): hệ có 12–30MM vẽ được mọi loại, hệ chỉ có 12MM báo cần thêm', () => {
+T('Kính hộp trên danh mục thật của tài khoản (16/12/2026): hệ có 12–30MM vẽ được mọi loại, hệ chỉ có 12MM vẽ bằng CL 19MM', () => {
   const B = ['KINH CL 8MM', 'KINH 6.38TS', 'KINH HOP 12MM', 'KINH HOP 14MM', 'KINH HOP 16MM', 'KINH HOP 18MM', 'KINH HOP 20MM', 'KINH HOP 22MM', 'KINH HOP 15MM', 'KINH HOP 17MM', 'KINH HOP 19MM', 'KINH HOP 23MM', 'KINH HOP 25MM', 'KINH HOP 21MM', 'KINH HOP 30MM', 'HOP19', 'KINH HOP 19 ND'];
   const hop = M.KINH_CHUAN.filter((k) => /^KHOP/.test(k.ma));
   eq(hop.map((k) => { const c = M.chonKinhTrongHe(k.ten, B, 'KINH 6.38TS'); return k.ma + ':' + (c ? c.ten : '-'); }),
@@ -441,11 +441,31 @@ T('Kính hộp trên danh mục thật của tài khoản (16/12/2026): hệ có
   eq(M.chonKinhTrongHe('Kính hộp 16mm (5-6-5)', ['KINH HOP 15MM', 'KINH HOP 17MM'], ''), null, 'lệch 1mm → không vẽ thay');
   eq(M.chonKinhTrongHe('Kính cường lực 10mm', ['KINH CL 10MM', 'KINH 10.38TS'], '').ten, 'KINH CL 10MM', 'kính thường không đổi');
   const A = ['KINH CL 8MM', 'KINH CL 10MM', 'KHONG', 'KINH 6.38TS', 'KINH 8.38TS', 'KINH 10.38TS', 'KINH CL 19MM', 'KINH HOP 12MM'];
-  eq(hop.map((k) => M.chonKinhTrongHe(k.ten, A, 'KINH 6.38TS')).filter(Boolean), [], 'hệ chỉ có KINH HOP 12MM (XF55 / A55 mở quay): chưa vẽ được kính hộp nào');
-  ok(/hệ chưa có kính hộp dày 19mm\. Thêm 1 loại kính dày 19mm .*"KINH HOP 19MM"/.test(M.baoThieuKinh('Kính hộp nan hoa 5-9-5mm', A)), 'báo rõ cần thêm KINH HOP 19MM', M.baoThieuKinh('Kính hộp nan hoa 5-9-5mm', A));
+  eq(hop.map((k) => M.chonKinhTrongHe(k.ten, A, 'KINH 6.38TS')).filter(Boolean).map((c) => c.ten + (c.khac_loai ? '*' : '')), ['KINH CL 19MM*', 'KINH CL 19MM*', 'KINH CL 19MM*'], 'hệ chỉ có KINH HOP 12MM (XF55 / A55 mở quay): kính hộp 19mm vẽ bằng KINH CL 19MM cùng dày');
+  ok(/hệ chưa có kính hộp dày 16mm\. Thêm 1 loại kính dày 16mm .*"KINH HOP 16MM"/.test(M.baoThieuKinh('Kính hộp 16mm (5-6-5)', A)), 'độ dày hệ không có: báo rõ', M.baoThieuKinh('Kính hộp 16mm (5-6-5)', A));
+  eq(M.chonKinhTrongHe('Kính cường lực 12mm', ['KINH 6.38TS', 'KINH HOP 12MM'], ''), null, 'kính thường không vẽ bằng kính hộp (chỉ kính hộp mới vẽ thay khác loại)');
   const g = M.buGiaKinh({ tong: 1000000, von: [{ loai: 'glass', ma: 'KH20', sl: 2, gia_wc: 0, tien_wc: 0 }] }, 'Kính hộp dán an toàn 20.38mm (6.38-9-5)', 'KINH HOP 20MM', {});
   const at = M.KINH_CHUAN.filter((k) => k.ma === 'KHOP-AT')[0], h19 = M.KINH_CHUAN.filter((k) => k.ma === 'KHOP19')[0];
   eq(g.bu_kinh.ban, (at.gia_ban_m2 - h19.gia_ban_m2) * 2, 'bù giá kính dán 20.38 so với kính hộp thường');
+});
+
+T('Hệ chỉ có KINH HOP 12MM: kính hộp 19mm vẽ bằng KINH CL 19MM (đúng nẹp kính), tiền kính thay bằng giá xưởng', () => {
+  const A = ['KINH CL 8MM', 'KINH CL 10MM', 'KINH CL 12MM', 'KHONG', 'KINH 6.38TS', 'KINH 6.38TT', 'KINH 6.38X', 'KINH 8.38X', 'KINH 8.38TT', 'KINH 8.38TS', 'KINH 10.38TS', 'KINH 10.38TT', 'KINH CL 4MM', 'KINH CL 5MM', 'KINH CL 6MM', 'KINH CL 15MM', 'KINH CL 19MM', 'KINH 10.38X', 'KINH HOP 12MM'];
+  const hop = M.KINH_CHUAN.filter((k) => /^KHOP/.test(k.ma)).concat([{ ma: 'NAN', ten: 'Kính hộp nan hoa 5-9-5mm' }]);
+  eq(hop.map((k) => { const c = M.chonKinhTrongHe(k.ten, A, 'KINH 6.38TS'); return k.ma + ':' + (c ? c.ten + (c.khac_loai ? '*' : '') : '-'); }),
+    ['KHOP16:-', 'KHOP16CL:-', 'KHOP19:KINH CL 19MM*', 'KHOP19CL:KINH CL 19MM*', 'KHOP-AT:-', 'KHOP-ATCL:-', 'KHOP-DAN:-', 'KHOP-LOWE:KINH CL 19MM*', 'NAN:KINH CL 19MM*'], 'kính hộp 19mm các loại → KINH CL 19MM (cùng dày); 16 / 20.38 / 21.76 hệ không có độ dày đó → báo thiếu');
+  eq(M.chonKinhTrongHe('Kính hộp 12mm', A, ''), { ten: 'KINH HOP 12MM', thay: false }, 'còn loại cùng kiểu thì vẫn ưu tiên');
+  ok(/chưa có kính hộp dày 19mm .*vẽ bằng "KINH CL 19MM" \(cùng dày, để WindoorCraft ra đúng nẹp kính\)/.test(M.chuThayKinh('Kính hộp nan hoa 5-9-5mm', 'KINH CL 19MM')), 'lời báo nói rõ vẽ bằng kính cường lực để đúng nẹp');
+  // số đo thật trên tài khoản: cửa đi 2 cánh 1600x2700 hệ XF55 vẽ bằng KINH CL 19MM, WindoorCraft tính kính 210.000đ/m²
+  const g = { tong: 9811100, dien_tich: 4.32,
+    dong: [{ ten: 'NEP KHUNG', ma: 'XF-C3225', don_gia: 190000, sl: 0.8, thanh_tien: 152000 }, { ten: 'KINH CL 19MM-F1', ma: 'KINH CL 19MM', don_gia: 210000, sl: 0.63, thanh_tien: 132300 }, { ten: 'KINH CL 19MM-A1,A2', ma: 'KINH CL 19MM', don_gia: 210000, sl: 2.43, thanh_tien: 510300 }],
+    von: [{ loai: 'profile', ma: 'XF-C3225', ten: 'NEP KHUNG', sl: 0.8, gia_wc: 190000, tien_wc: 0 }, { loai: 'glass', ma: 'KINH CL 19MM', ten: 'KINH CL 19MM-F1', sl: 0.64, gia_wc: 210000, tien_wc: 0 }, { loai: 'glass', ma: 'KINH CL 19MM', ten: 'KINH CL 19MM-A1,A2', sl: 2.44, gia_wc: 210000, tien_wc: 0 }] };
+  const kx = M.timKinhChuan('Kính hộp nan hoa 5-9-5mm', {});
+  const g2 = M.buGiaKinh(g, 'Kính hộp nan hoa 5-9-5mm', 'KINH CL 19MM', {});
+  eq([g2.bu_kinh.khac_loai, g2.bu_kinh.ban, g2.tong], [true, Math.round(kx.gia_ban_m2 * 3.06 - 642600), Math.round(9811100 + kx.gia_ban_m2 * 3.06 - 642600)], 'bỏ 642.600đ kính CL 19MM WindoorCraft tính, thay bằng giá bán xưởng của kính hộp nan hoa × 3,06m²');
+  eq(M.laiBo(g2, {}).theo_loai.glass, Math.round(kx.gia_von_m2 * 3.08), 'giá vốn kính = giá vốn xưởng của kính hộp nan hoa × 3,08m²');
+  const g3 = M.buGiaKinh(Object.assign({}, g, { dong: [] }), 'Kính hộp 19mm (5-9-5)', 'KINH CL 19MM', {});
+  ok(g3.bu_kinh && g3.bu_kinh.khac_loai, 'không thấy dòng báo giá kính vẫn bù (theo bảng giá xưởng)');
 });
 
 T('Nhận cài đặt từ tab khác: chép tại chỗ, giữ object con', () => {

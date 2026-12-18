@@ -220,4 +220,15 @@ T('Trang in: chiều mở, Lỗ Ban, lãi/lỗ, thanh nút không che tiêu đ�
   ok(/doiCheDo\("sx"\)/.test(M.htmlBanVe([b], { che_do: 'sx' })) && !/doiCheDo\("sx"\);<\/script>/.test(M.htmlBanVe([b], {})), 'Bản vẽ SX mở thẳng trang bóc tách; Khung tên mở trang trình ký');
 });
 
+T('Bản vẽ SX: bộ vẽ thay bằng KINH CL 19MM vẫn in kính hộp khách chọn', () => {
+  const bt = { nhom: [{ ma: 'XF-C3225', ten: 'NEP KHUNG', mau: 'Ghi', dai: 396.5, sl: 2, loai: 'fixedBead' }], pk: [],
+    kinh: [{ ten: 'KINH CL 19MM-F1', loai: 'KINH CL 19MM', rong: 1497.6, cao: 426.1, sl: 1, ky: 'F1', kieu: 'fixedGlass' }] };
+  const h = M.htmlBanVe([{ ky_hieu: 'D1', rong: 1600, cao: 2700, so_luong: 1, kinh: 'Kính hộp nan hoa 5-9-5mm', boc_tach: bt }], {});
+  const bang = h.slice(h.indexOf('KINH CL 19MM') >= 0 ? h.indexOf('KINH CL 19MM') - 200 : 0);
+  ok(!/KINH CL 19MM/.test(h), 'không còn tên KINH CL 19MM trên bản vẽ', bang.slice(0, 400));
+  ok(/<td>Kính-F1<\/td><td>Kính hộp nan hoa/.test(h), 'dòng kính ghi kính hộp khách chọn');
+  const h2 = M.htmlBanVe([{ ky_hieu: 'D1', rong: 1600, cao: 2700, so_luong: 1, kinh: 'KINH CL 19MM', boc_tach: bt }], {});
+  ok(/<td>KINH CL 19MM-F1<\/td>/.test(h2), 'chọn đúng CL 19MM thì giữ nguyên');
+});
+
 chay('Sản xuất');

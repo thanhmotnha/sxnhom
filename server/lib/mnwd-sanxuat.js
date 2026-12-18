@@ -1117,7 +1117,10 @@
       const co_svg = !!M.anhSvg(svg_str);
       const hinh_html = (co_anh ? '<img src="' + b.anh + '" class="anh-wc">' : '') + (co_svg ? '<img src="' + e(M.anhSvg(svg_str)) + '" class="anh-svg">' : '') + (!co_anh && !co_svg ? '<i>(chưa có hình)</i>' : '');
       const nhom = bt.nhom.map((t, j) => '<tr><td>' + (j + 1) + '</td><td><b>' + e(t.ma) + '</b></td><td>' + e(t.ten) + '</td><td>' + e(M.tenThanh(t.loai)) + '</td><td class="r"><b>' + so(t.dai) + '</b></td><td class="c">' + t.sl + '</td><td class="c">' + e(t.goc1) + '° / ' + e(t.goc2) + '°</td><td>' + e(M.viTriVN(t.vi_tri)) + '</td></tr>').join('');
-      const kinh = bt.kinh.map((k) => '<tr><td>' + e(k.ten) + '</td><td>' + e(k.loai) + '</td><td class="r">' + so(k.rong) + ' × ' + so(k.cao) + '</td><td class="c">' + k.sl + '</td><td>' + e(M.TEN_KINH[k.kieu] || k.kieu) + '</td></tr>').join('');
+      // vẽ thay bằng loại kính khác cùng độ dày (VD KINH CL 19MM thay kính hộp) → in tên kính khách chọn
+      const lk = (t) => ((M.khoaKinh && M.khoaKinh(t)) || '').split('|')[0];
+      const k_thay = (k) => !!(b.kinh && lk(b.kinh) && lk(k.loai) && lk(b.kinh) !== lk(k.loai));
+      const kinh = bt.kinh.map((k) => '<tr><td>' + e(k_thay(k) ? String(k.ten).replace(k.loai, 'Kính') : k.ten) + '</td><td>' + e(k_thay(k) ? (M.lamDepTenKinh ? M.lamDepTenKinh(b.kinh) : b.kinh) : k.loai) + '</td><td class="r">' + so(k.rong) + ' × ' + so(k.cao) + '</td><td class="c">' + k.sl + '</td><td>' + e(M.TEN_KINH[k.kieu] || k.kieu) + '</td></tr>').join('');
       const ds_pk_gop = (bt.pk || []).slice();
       if (pk_bo && Array.isArray(pk_bo.khoa_va_phu_kien)) {
         pk_bo.khoa_va_phu_kien.forEach((p) => { if (!ds_pk_gop.some((x) => x.ma === p.ma)) ds_pk_gop.push({ ma: p.ma, ten: p.ten, sl: p.sl }); });
