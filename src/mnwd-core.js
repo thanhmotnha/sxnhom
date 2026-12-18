@@ -7,7 +7,7 @@
 (function (G) {
   'use strict';
   const M = G.MNWD = G.MNWD || {};
-  M.PHIEN_BAN = '0.5.21';
+  M.PHIEN_BAN = '0.5.22';
   // Nguồn bản mới & khoá công khai kiểm chữ ký (giống bộ nạp nap.js, khoá phải trùng src/khoa-cong.json)
   M.NGUON_BAN = 'https://raw.githubusercontent.com/thanhmotnha/sxnhom/main/dist/phat-hanh.json';
   M.TEP_BAN_HOP_LE = /^https:\/\/raw\.githubusercontent\.com\/thanhmotnha\/sxnhom\/[\w.-]+\/dist\/mn-windoor\.js$/;

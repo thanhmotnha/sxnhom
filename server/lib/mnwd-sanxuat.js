@@ -184,6 +184,305 @@
     };
   };
 
+  // ------------------------------------------------------------------ học công thức cắt từ bóc tách
+  /** Bình phương tối thiểu nhỏ: X (n×k), y (n) → k hệ số (null nếu suy biến) */
+  const bptt = (X, y) => {
+    const k = X[0].length;
+    const A = [];
+    for (let a = 0; a < k; a++) A.push(new Array(k + 1).fill(0));
+    X.forEach((r, i) => { for (let a = 0; a < k; a++) { for (let b = 0; b < k; b++) A[a][b] += r[a] * r[b]; A[a][k] += r[a] * y[i]; } });
+    for (let c = 0; c < k; c++) {
+      let p = c;
+      for (let r = c + 1; r < k; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r;
+      const t = A[c]; A[c] = A[p]; A[p] = t;
+      if (Math.abs(A[c][c]) < 1e-9) return null;
+      for (let r = 0; r < k; r++) { if (r === c) continue; const f = A[r][c] / A[c][c]; for (let j = c; j <= k; j++) A[r][j] -= f * A[c][j]; }
+    }
+    return A.map((r, i) => r[k] / r[i]);
+  };
+  // hệ số gọn: 1/2, 1/3, 1/4, 2/3… nếu đủ gần; hằng số làm tròn 0,1mm
+  const gonHs = (a) => {
+    for (let m = 1; m <= 12; m++) { const n = Math.round(a * m); if (Math.abs(a - n / m) < 2e-4) return n / m; }
+    return Math.round(a * 10000) / 10000;
+  };
+  // ô phụ đổi kích thước theo từng dòng → biến của công thức: [khoá, vùng, cạnh, chữ]
+  const BIEN = [['t', 'tren', 'cao', 'T'], ['d', 'duoi', 'cao', 'D'], ['l', 'trai', 'rong', 'L'], ['p', 'phai', 'rong', 'P']];
+  const BK = BIEN.map((x) => x[0]);
+  const giaTri = (f, R, C, b) => f.r * R + f.c * C + BK.reduce((a, x) => a + (f[x] || 0) * (Number(b && b[x]) || 0), 0) + f.k;
+  /**
+   * Học công thức cắt của 1 kết cấu cửa trên 1 hệ từ bóc tách WindoorCraft ở nhiều kích thước.
+   * mau = [{rong, cao, bien:{t?,d?,l?,p?}, nhom:[…], kinh:[…], pk:[…]}] (nhom/kinh/pk như M.gonBocTach). bien = cao ô trên (t), ô dưới (d), rộng ô trái (l), ô phải (p).
+   * Cần ≥ 4 kích thước (+1 cho mỗi biến có đổi): suy bằng tất cả, đo độ lệch để kiểm.
+   * Thanh nhôm, kính: dài = r×Rộng + c×Cao + t×T… + k (mm). Phụ kiện: SL = r×R + c×C + rc×R×C + t×T… + k (tính bằng m).
+   * Trả {so_mau, nhom:[{…, dai:{r,c,k,t?…}, lech}], kinh:[{…, rong:{…}, cao:{…}, lech}], pk:[{…, sl:{r,c,rc,k,…}, lech, uoc?}], loi:[chuỗi]}.
+   */
+  M.hocCongThuc = function (mau) {
+    mau = (mau || []).filter((m) => m && Number(m.rong) > 0 && Number(m.cao) > 0);
+    const out = { so_mau: mau.length, nhom: [], kinh: [], pk: [], loi: [] };
+    const bv = (m, x) => Number(m.bien && m.bien[x]) || 0;
+    const bien = mau.length ? BK.filter((x) => mau.some((m) => bv(m, x) !== bv(mau[0], x))) : [];
+    const can = 4 + bien.length;
+    if (mau.length < can) { out.loi.push('Cần ít nhất ' + can + ' kích thước khác nhau.'); return out; }
+    const R = mau.map((m) => Number(m.rong) / 1000), C = mau.map((m) => Number(m.cao) / 1000);
+    const B = mau.map((m) => bien.map((x) => bv(m, x) / 1000));
+    const Bmm = mau.map((m) => { const o = {}; bien.forEach((x) => { o[x] = bv(m, x); }); return o; });
+    // khớp từng dòng giữa các kích thước: cùng khoá → xếp theo `theo` rồi ghép theo thứ tự
+    const ghep = (lay, khoa, theo) => {
+      const nhom = mau.map((m) => { const g = {}; (lay(m) || []).forEach((x) => { const k = khoa(x); (g[k] = g[k] || []).push(x); }); Object.keys(g).forEach((k) => g[k].sort((a, b) => theo(a) - theo(b))); return g; });
+      const kq = [];
+      Object.keys(nhom[0]).forEach((k) => {
+        const n = nhom[0][k].length;
+        if (nhom.some((g) => !g[k] || g[k].length !== n)) { out.loi.push('Dòng "' + k + '" có số dòng đổi theo kích thước — không suy được công thức.'); return; }
+        for (let i = 0; i < n; i++) kq.push(nhom.map((g) => g[k][i]));
+      });
+      nhom.slice(1).forEach((g) => Object.keys(g).forEach((k) => { if (!nhom[0][k]) out.loi.push('Dòng "' + k + '" chỉ có ở một số kích thước.'); }));
+      return kq;
+    };
+    // tuyến tính theo R, C, biến (mm): suy bằng mọi mẫu, gọn hệ số, đo độ lệch lớn nhất
+    const tuyen = (y) => {
+      const hs = bptt(R.map((r, i) => [r, C[i]].concat(B[i], [1])), y);
+      if (!hs) return null;
+      const f = { r: gonHs(hs[0] / 1000), c: gonHs(hs[1] / 1000), k: 0 };
+      bien.forEach((x, j) => { const a = gonHs(hs[2 + j] / 1000); if (a) f[x] = a; });
+      f.k = Math.round((y.reduce((a, v, i) => a + v - (giaTri(f, R[i] * 1000, C[i] * 1000, Bmm[i]) - f.k), 0) / y.length) * 10) / 10;
+      const lech = Math.max.apply(null, y.map((v, i) => Math.abs(v - giaTri(f, R[i] * 1000, C[i] * 1000, Bmm[i]))));
+      return { f: f, lech: Math.round(lech * 100) / 100 };
+    };
+    ghep((m) => m.nhom, (x) => [x.ma, x.loai, x.vi_tri, x.goc1, x.goc2, x.sl].join('|'), (x) => x.dai).forEach((ds) => {
+      const t = tuyen(ds.map((x) => Number(x.dai)));
+      const x = ds[0];
+      out.nhom.push({ ma: x.ma, ten: x.ten, mau: x.mau, loai: x.loai, vi_tri: x.vi_tri, goc1: x.goc1, goc2: x.goc2, sl: x.sl, kg_m: x.kg_m, toi_uu: x.toi_uu, dai: t ? t.f : null, lech: t ? t.lech : null });
+    });
+    ghep((m) => m.kinh, (x) => [x.kieu, x.ky, x.sl].join('|'), (x) => x.rong).forEach((ds) => {
+      const a = tuyen(ds.map((x) => Number(x.rong))), b = tuyen(ds.map((x) => Number(x.cao)));
+      const x = ds[0];
+      out.kinh.push({ ten: x.ten, loai: x.loai, kieu: x.kieu, ky: x.ky, sl: x.sl, rong: a ? a.f : null, cao: b ? b.f : null, lech: a && b ? Math.max(a.lech, b.lech) : null });
+    });
+    ghep((m) => m.pk, (x) => [x.ma, x.ten].join('|'), (x) => Number(x.sl) || 0).forEach((ds) => {
+      const y = ds.map((x) => Number(x.sl) || 0);
+      const x = ds[0];
+      if (y.every((v) => v === y[0])) { out.pk.push({ ma: x.ma, ten: x.ten, dai: x.dai, sl: { r: 0, c: 0, rc: 0, k: y[0] }, lech: 0 }); return; }
+      // công sản xuất, vật tư phụ…: m² cửa WindoorCraft làm tròn 0,1 → R × C (suy bằng bình phương sẽ ra hệ số vô nghĩa)
+      if (y.every((v, i) => Math.abs(v - Math.round(R[i] * C[i] * 10) / 10) < 1e-6)) { out.pk.push({ ma: x.ma, ten: x.ten, dai: x.dai, sl: { r: 0, c: 0, rc: 1, k: 0, tron: 0.1 }, lech: 0 }); return; }
+      // có R×C nếu đủ mẫu, không thì bỏ R×C
+      let co_rc = true;
+      let hs = mau.length > 4 + bien.length ? bptt(R.map((r, i) => [r, C[i], r * C[i]].concat(B[i], [1])), y) : null;
+      if (!hs) { co_rc = false; hs = bptt(R.map((r, i) => [r, C[i]].concat(B[i], [1])), y); }
+      if (!hs) { out.loi.push('Phụ kiện "' + x.ten + '": không suy được.'); return; }
+      const t3 = (v) => Math.round(v * 1000) / 1000;
+      const f = { r: t3(hs[0]), c: t3(hs[1]), rc: co_rc ? t3(hs[2]) : 0, k: t3(hs[hs.length - 1]) };
+      bien.forEach((b, j) => { const a = t3(hs[(co_rc ? 3 : 2) + j]); if (a) f[b] = a; });
+      const tinh = (i) => f.r * R[i] + f.c * C[i] + f.rc * R[i] * C[i] + bien.reduce((a, b, j) => a + (f[b] || 0) * B[i][j], 0) + f.k;
+      const lech = Math.round(Math.max.apply(null, y.map((v, i) => Math.abs(v - tinh(i)))) * 1000) / 1000;
+      const p = { ma: x.ma, ten: x.ten, dai: x.dai, sl: f, lech: lech };
+      if (lech > 0.05) p.uoc = true; // không theo đường thẳng (bản lề theo bậc chiều cao…) → số gần đúng
+      out.pk.push(p);
+    });
+    return out;
+  };
+  /** Bóc tách theo công thức đã học cho bộ cửa rộng R × cao C (mm), n bộ, ô phụ `bien` {t,d,l,p} (mm) — cùng dạng M.gonBocTach */
+  M.apCongThuc = function (ct, R, C, n, bien) {
+    n = Math.max(1, Number(n) || 1);
+    const b = bien || {};
+    const tt = (f) => Math.round(giaTri(f, R, C, b) * 10) / 10;
+    const rm = R / 1000, cm = C / 1000;
+    return {
+      nhom: (ct.nhom || []).filter((x) => x.dai).map((x) => ({ ma: x.ma, ten: x.ten, mau: x.mau, dai: tt(x.dai), sl: x.sl * n, goc1: x.goc1, goc2: x.goc2, loai: x.loai, vi_tri: x.vi_tri, kg_m: x.kg_m, toi_uu: x.toi_uu })),
+      kinh: (ct.kinh || []).filter((x) => x.rong && x.cao).map((x) => ({ ten: x.ten, loai: x.loai, rong: tt(x.rong), cao: tt(x.cao), sl: x.sl * n, ky: x.ky, kieu: x.kieu })),
+      pk: (ct.pk || []).map((x) => {
+        let v = x.sl.r * rm + x.sl.c * cm + x.sl.rc * rm * cm + BK.reduce((a, k) => a + (x.sl[k] || 0) * (Number(b[k]) || 0) / 1000, 0) + x.sl.k;
+        if (x.sl.tron) v = Math.round(v / x.sl.tron) * x.sl.tron; // làm tròn từng bộ như WindoorCraft rồi mới nhân số bộ
+        const p = { ma: x.ma, ten: x.ten, sl: Math.round(v * n * 100) / 100, dai: x.dai };
+        if (x.uoc) p.uoc = true;
+        return p;
+      }),
+    };
+  };
+  // các số hạng của công thức theo thứ tự đọc: R, C, (R × C), T, D, L, P
+  const soHang = (f, co_rc) => [['r', 'R'], ['c', 'C']].concat(co_rc ? [['rc', 'R × C']] : [], BIEN.map((x) => [x[0], x[3]])).filter((x) => f[x[0]]).map((x) => [f[x[0]], x[1]]);
+  /** Số lượng phụ kiện dễ đọc (R, C tính bằng m): {k:8} → "8"; {r:1,c:2,k:-0.2} → "R + 2 × C − 0,2"; m² cửa → "R × C (m², làm tròn 0,1)" */
+  M.chuSlPk = function (s) {
+    if (!s) return '?';
+    const so = (v) => String(Math.round(Math.abs(v) * 1000) / 1000).replace('.', ',');
+    if (s.tron && s.rc === 1 && !s.r && !s.c && !s.k) return 'R × C (m², làm tròn ' + so(s.tron) + ')';
+    const phan = soHang(s, true).map((p) => [p[0], (Math.abs(p[0]) === 1 ? '' : so(p[0]) + ' × ') + p[1]]);
+    if (s.k || !phan.length) phan.push([s.k || 0, so(s.k || 0)]);
+    return phan.map((p, i) => (i ? (p[0] < 0 ? ' − ' : ' + ') : (p[0] < 0 ? '−' : '')) + p[1]).join('');
+  };
+  /** Viết công thức dễ đọc: {r:0.5,c:0,k:-60} → "(R − 120) / 2"; {c:1,t:-1,k:-12.5} → "C − T − 12,5". R = rộng, C = cao, T = cao ô trên (mm) */
+  M.chuCongThuc = function (f) {
+    if (!f) return '?';
+    const so = (v) => String(Math.round(Math.abs(v) * 10) / 10).replace('.', ',');
+    const dau = (v) => (v < 0 ? ' − ' : ' + ');
+    const hang = soHang(f, false);
+    if (!hang.length) return (f.k < 0 ? '−' : '') + so(f.k);
+    if (hang.length === 1) {
+      // a×ten + k → "ten ± k" / "(ten ± k/a) / m" / "a × ten ± k"
+      const a = hang[0][0], ten = hang[0][1], k = f.k;
+      if (a === 1) return ten + (k ? dau(k) + so(k) : '');
+      const m = Math.round(1 / a);
+      if (Math.abs(1 / a - m) < 1e-6 && m > 1) { const kk = k * m; return (kk ? '(' + ten + dau(kk) + so(kk) + ')' : ten) + ' / ' + m; }
+      return (a < 0 ? '−' : '') + so(a) + ' × ' + ten + (k ? dau(k) + so(k) : '');
+    }
+    return hang.map((h, i) => (i ? dau(h[0]) : (h[0] < 0 ? '−' : '')) + (Math.abs(h[0]) === 1 ? h[1] : so(h[0]) + ' × ' + h[1])).join('') + (f.k ? dau(f.k) + so(f.k) : '');
+  };
+
+  // ------------------------------------------------------------------ thư viện công thức của xưởng (lưu trên máy, xuất/nạp file)
+  /** Kích thước ô phụ của 1 bộ cửa: {t: cao ô trên, d: cao ô dưới, l: rộng ô trái, p: rộng ô phải} — chỉ ô có */
+  M.bienCua = function (f) {
+    const b = {};
+    BIEN.forEach((x) => { const v = f && f[x[1]]; if (v && Number(v[x[2]]) > 0) b[x[0]] = Number(v[x[2]]); });
+    return b;
+  };
+  /**
+   * Khoá kết cấu cửa: cùng khoá = cùng công thức cắt. Gồm hệ, kính, loại, khung, chiều mở, đố suốt, cách chia đều,
+   * kiểu ô chính và các ô phụ có/không. Không gồm mã mẫu, kích thước, cao/rộng ô phụ (đã là biến). null = chưa học được (tự chia ô, chưa chọn hệ).
+   */
+  M.chuKyCongThuc = function (f, deu) {
+    if (!f || f.tu_do || !f.he_nhom) return null;
+    const c = f.chinh || {};
+    const ch = [c.kieu];
+    if (c.kieu === 'lua') ch.push(c.canh, c.lua_kieu === null || c.lua_kieu === undefined ? '' : c.lua_kieu);
+    else if (c.kieu === 'xep') ch.push(c.xep_trai, c.xep_phai);
+    else { ch.push(c.so); if (c.kieu === 'quay') ch.push(c.huong); }
+    const vung = BIEN.map((x) => { const v = f[x[1]]; return v && Number(v[x[2]]) > 0 ? x[0] + ':' + v.kieu + ':' + v.so : ''; }).filter(Boolean);
+    return [f.he_nhom, f.kinh || '', f.loai, f.khung, f.mo, f.do_suot, deu || 'tim', ch.join(':'), vung.join(',')].join('|');
+  };
+  /** Kích thước vẽ của 1 bộ (mm): ô chờ thì trừ khe — đúng như M.tinh */
+  M.kichThuocVe = function (f) {
+    const o = f.kieu_so === 'o_cho';
+    return { R: f.rong - (o ? f.khe_rong || 0 : 0), C: f.cao - (o ? f.khe_cao || 0 : 0) };
+  };
+  const c24 = (v) => Math.max(24, Math.round(v / 24) * 24); // chẵn 24mm: chia 2, 3, 4, 6, 8, 12 ô không lẻ
+  /** Các kích thước vẽ thử để học kết cấu của f: 5 mẫu R × C quanh kích thước dòng + 2 mẫu cho mỗi ô phụ */
+  M.mauHoc = function (f) {
+    const R0 = c24(f.rong), C0 = c24(f.cao);
+    const dR = c24(Math.max(120, R0 * 0.12)), dC = c24(Math.max(120, C0 * 0.1));
+    const hR = c24(dR / 2), hC = c24(dC / 2);
+    const b = M.bienCua(f);
+    const ds = [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, 0]].map((x) => ({ rong: R0 + x[0] * dR, cao: C0 + x[1] * dC, bien: Object.assign({}, b) }));
+    Object.keys(b).forEach((k) => {
+      const d = c24(Math.max(48, b[k] * 0.15));
+      const tru = Object.assign({}, b), cong = Object.assign({}, b);
+      tru[k] = Math.max(24, b[k] - d); cong[k] = b[k] + d;
+      ds.push({ rong: R0 + hR, cao: C0 - hC, bien: tru }, { rong: R0 - hR, cao: C0 + hC, bien: cong });
+    });
+    return ds;
+  };
+  /** Cấu hình vẽ thử 1 mẫu học: bản sao f, 1 bộ, không trừ khe; s = {rong, cao, bien} (null = giữ kích thước) */
+  M.cauHinhHoc = function (f, s) {
+    const g = JSON.parse(JSON.stringify(f));
+    g.ky_hieu = 'HOC'; g.so_luong = 1; g.kieu_so = 'phu_bi'; g.vi_tri = ''; g.ghi_chu = '';
+    if (s) {
+      g.rong = s.rong; g.cao = s.cao;
+      BIEN.forEach((x) => { if (s.bien && s.bien[x[0]] > 0 && g[x[1]]) g[x[1]][x[2]] = s.bien[x[0]]; });
+    }
+    return g;
+  };
+  /** '' nếu công thức dùng được để cắt; không thì lý do ngắn */
+  M.congThucDat = function (ct) {
+    if (!ct) return 'Chưa có công thức.';
+    if (ct.loi && ct.loi.length) return ct.loi[0];
+    if (!(ct.nhom || []).length) return 'WindoorCraft không trả thanh nhôm nào.';
+    const TOI_DA = 0.5; // mm — mẫu chẵn 24mm thì WindoorCraft chỉ làm tròn 0,1
+    const xau = (ct.nhom || []).filter((x) => !x.dai || !(x.lech <= TOI_DA)).concat((ct.kinh || []).filter((x) => !x.rong || !x.cao || !(x.lech <= TOI_DA)));
+    if (xau.length) return '"' + (xau[0].ten || xau[0].ma) + '" không theo công thức thẳng (lệch ' + String(xau[0].lech).replace('.', ',') + ' mm).';
+    return '';
+  };
+  /** Thư viện công thức từ JSON đã lưu/nạp; null/undefined → thư viện trống; file lạ → null */
+  M.docThuVien = function (j) {
+    if (j === null || j === undefined) return { loai: 'mn-cong-thuc', phien_ban: 1, ds: {} };
+    if (!j || j.loai !== 'mn-cong-thuc' || !j.ds || typeof j.ds !== 'object') return null;
+    const ds = {};
+    Object.keys(j.ds).forEach((k) => { const e = j.ds[k]; if (e && e.chu_ky === k && e.ct && Array.isArray(e.ct.nhom)) ds[k] = e; });
+    return { loai: 'mn-cong-thuc', phien_ban: 1, ds: ds };
+  };
+  /** Cất công thức đã học của kết cấu f vào thư viện. them = {he_ten, deu}. Trả mục đã ghi (null nếu f chưa học được). */
+  M.ghiCongThuc = function (tv, f, ct, them) {
+    them = them || {};
+    const k = M.chuKyCongThuc(f, them.deu);
+    if (!k) return null;
+    const e = { chu_ky: k, he_nhom: f.he_nhom, he_ten: them.he_ten || '', kinh: f.kinh || '', mau: f.ma_mau || '', mo_ta: typeof M.moTa === 'function' ? M.moTa(f) : '', mo: f.mo, so_mau: ct.so_mau, luc: Date.now(), ct: { nhom: ct.nhom, kinh: ct.kinh, pk: ct.pk } };
+    tv.ds[k] = e;
+    return e;
+  };
+  /** Gộp thư viện b vào a (mục mới hơn thắng) → số mục thêm/thay */
+  M.gopThuVien = function (a, b) {
+    let n = 0;
+    Object.keys((b && b.ds) || {}).forEach((k) => { const x = b.ds[k], y = a.ds[k]; if (!y || (Number(x.luc) || 0) > (Number(y.luc) || 0)) { a.ds[k] = x; n += 1; } });
+    return n;
+  };
+  M.timCongThuc = function (tv, f, deu) { const k = M.chuKyCongThuc(f, deu); return (k && tv && tv.ds && tv.ds[k]) || null; };
+  /** Bóc tách 1 dòng bằng công thức đã học (null nếu kết cấu chưa học) — cùng dạng M.gonBocTach, thêm nguon:'cong_thuc' */
+  M.bocTachCongThuc = function (tv, f, deu) {
+    const e = M.timCongThuc(tv, f, deu);
+    if (!e) return null;
+    const kt = M.kichThuocVe(f);
+    const bt = M.apCongThuc(e.ct, kt.R, kt.C, f.so_luong, M.bienCua(f));
+    bt.nguon = 'cong_thuc';
+    return bt;
+  };
+  /**
+   * So bóc tách a (công thức) với b (WindoorCraft): nhôm theo mã + loại + góc, kính theo kiểu; lệch > 1mm hoặc khác số thanh = không khớp.
+   * Trả {khop, lech (mm lớn nhất), khop_pk, khac:[chuỗi ngắn]}.
+   */
+  M.soBocTach = function (a, b) {
+    const TOI_DA = 1;
+    const khac = [];
+    let lech = 0, khop = true, khop_pk = true;
+    const gom = (ds, khoa, gt) => {
+      const g = {}, ten = {};
+      (ds || []).forEach((x) => { const k = khoa(x); ten[k] = x.ten || x.ma || k; const n = Math.max(1, Math.round(Number(x.sl) || 1)); for (let i = 0; i < n; i++) (g[k] = g[k] || []).push(gt(x)); });
+      Object.keys(g).forEach((k) => g[k].sort((p, q) => p[0] - q[0] || (p[1] || 0) - (q[1] || 0)));
+      return { g: g, ten: ten };
+    };
+    const so = (ga, gb) => {
+      Array.from(new Set(Object.keys(ga.g).concat(Object.keys(gb.g)))).forEach((k) => {
+        const A = ga.g[k] || [], B = gb.g[k] || [], ten = ga.ten[k] || gb.ten[k];
+        if (A.length !== B.length) { khop = false; khac.push(ten + ': ' + A.length + ' / WindoorCraft ' + B.length); return; }
+        let d = 0;
+        A.forEach((x, i) => x.forEach((v, j) => { d = Math.max(d, Math.abs(v - B[i][j])); }));
+        d = Math.round(d * 10) / 10;
+        lech = Math.max(lech, d);
+        if (d > TOI_DA) { khop = false; khac.push(ten + ' lệch ' + String(d).replace('.', ',') + ' mm'); }
+      });
+    };
+    so(gom(a.nhom, (x) => [x.ma, x.loai, x.goc1, x.goc2].join('|'), (x) => [Number(x.dai)]), gom(b.nhom, (x) => [x.ma, x.loai, x.goc1, x.goc2].join('|'), (x) => [Number(x.dai)]));
+    so(gom(a.kinh, (x) => x.kieu, (x) => [Number(x.rong), Number(x.cao)]), gom(b.kinh, (x) => x.kieu, (x) => [Number(x.rong), Number(x.cao)]));
+    const tong = (ds) => { const g = {}; (ds || []).forEach((x) => { g[x.ma] = (g[x.ma] || 0) + (Number(x.sl) || 0); }); return g; };
+    const pa = tong(a.pk), pb = tong(b.pk);
+    Array.from(new Set(Object.keys(pa).concat(Object.keys(pb)))).forEach((k) => {
+      const x = pa[k] || 0, y = pb[k] || 0;
+      if (Math.abs(x - y) > Math.max(0.05, Math.abs(y) * 0.02)) { khop_pk = false; khac.push('Phụ kiện ' + k + ': ' + String(Math.round(x * 100) / 100).replace('.', ',') + ' / WindoorCraft ' + String(Math.round(y * 100) / 100).replace('.', ',')); }
+    });
+    return { khop: khop, lech: lech, khop_pk: khop_pk, khac: khac.slice(0, 6) };
+  };
+
+  /** Trang in bảng công thức cắt đã học (để kỹ thuật duyệt): mỗi kiểu cửa một bảng — thanh, SL/bộ, góc, công thức; kính; phụ kiện */
+  M.htmlCongThuc = function (muc, tt) {
+    tt = tt || {};
+    const e = (v) => String(v === undefined || v === null ? '' : v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const MO = { ngoai: 'mở ra ngoài', trong: 'mở vào trong' };
+    const bang = (x) => {
+      const ct = x.ct || {};
+      const dong = (ct.nhom || []).map((n) => '<tr><td>' + e(n.ma) + '</td><td>' + e(n.ten) + '<div class="nho">' + e(M.tenThanh(n.loai)) + (M.viTriVN(n.vi_tri) ? ' · ' + e(M.viTriVN(n.vi_tri)) : '') + '</div></td><td class="so">' + e(n.sl) + '</td><td class="so">' + e(n.goc1) + '° / ' + e(n.goc2) + '°</td><td><b>' + e(M.chuCongThuc(n.dai)) + '</b></td></tr>').join('');
+      const kinh = (ct.kinh || []).map((k) => '<tr><td>' + e(k.ky) + '</td><td>' + e(M.TEN_KINH[k.kieu] || k.kieu) + '<div class="nho">' + e(k.ten) + '</div></td><td class="so">' + e(k.sl) + '</td><td></td><td><b>' + e(M.chuCongThuc(k.rong)) + '</b> × <b>' + e(M.chuCongThuc(k.cao)) + '</b></td></tr>').join('');
+      const pk = (ct.pk || []).map((q) => '<tr><td>' + e(q.ma) + '</td><td>' + e(q.ten) + '</td><td colspan="2"></td><td>' + e(M.chuSlPk(q.sl)) + (q.uoc ? ' <span class="nho">(gần đúng)</span>' : '') + '</td></tr>').join('');
+      return '<section><h2>' + e(x.mau || x.mo_ta || 'Kiểu cửa') + ' <span class="nho">· ' + e(x.he_ten || ('hệ ' + x.he_nhom)) + (x.kinh ? ' · ' + e(x.kinh) : '') + (MO[x.mo] ? ' · ' + MO[x.mo] : '') + '</span></h2>' +
+        (x.mo_ta && x.mau ? '<div class="nho">' + e(x.mo_ta) + '</div>' : '') +
+        '<table><thead><tr><th>Mã</th><th>Thanh</th><th>SL/bộ</th><th>Góc cắt</th><th>Công thức (mm)</th></tr></thead><tbody>' + dong +
+        (kinh ? '<tr class="nhom"><td colspan="5">Kính (rộng × cao)</td></tr>' + kinh : '') + (pk ? '<tr class="nhom"><td colspan="5">Phụ kiện, vật tư (số lượng / bộ)</td></tr>' + pk : '') +
+        '</tbody></table><div class="duyet">☐ Duyệt &nbsp; Ghi chú: ……………………………………………</div></section>';
+    };
+    return '<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><title>Bảng công thức cắt</title><style>' +
+      'body{font:13px/1.4 Arial,sans-serif;margin:16px;color:#222}h1{font-size:18px;margin:0 0 4px}h2{font-size:15px;margin:18px 0 4px}.nho{color:#666;font-size:11px;font-weight:normal}' +
+      'table{border-collapse:collapse;width:100%}th,td{border:1px solid #bbb;padding:3px 6px;text-align:left;vertical-align:top}th{background:#eef2f7}.so{text-align:center;white-space:nowrap}tr.nhom td{background:#f6f6f6;font-weight:bold}' +
+      'section{page-break-inside:avoid}.duyet{margin-top:4px;color:#444}.in{position:fixed;top:8px;right:12px}@media print{.in{display:none}}</style></head><body>' +
+      '<button class="in" onclick="print()">In</button><h1>Bảng công thức cắt' + (tt.cong_ty ? ' — ' + e(tt.cong_ty) : '') + '</h1>' +
+      '<div class="nho">R = rộng, C = cao bộ cửa; T = cao ô trên, D = cao ô dưới, L / P = rộng ô trái / phải (mm). Phụ kiện: R, C tính bằng m. Học từ bóc tách WindoorCraft.</div>' +
+      (muc || []).map(bang).join('') + '</body></html>';
+  };
+
   // ------------------------------------------------------------------ danh sách cắt + tối ưu cây
   /** Gộp các đoạn cắt của nhiều bộ: [{ma, ten, mau, dai, sl, goc1, goc2, ky_hieu, vi_tri, loai}] */
   M.dsCat = function (bo) {

@@ -1,8 +1,8 @@
 {
-  "ban": "0.5.21",
+  "ban": "0.5.22",
   "tep": "https://raw.githubusercontent.com/thanhmotnha/sxnhom/main/dist/mn-windoor.js",
-  "sha256": "f350b5ea37c5604f6ee5821e560d1c253eb6597ecfe6949a4d498ced1cf7c6cf",
-  "chu_ky": "VTwDg2t15o2Khfazspx2duOvPXJVdZ4ezwypbBUYM7ITYXFy/ALVlBRfGahJOOD9YkysGOtmFkjxFYL562ahaQ==",
-  "luc": "2026-12-18T02:36:33.059Z",
-  "ghi_chu": "Kinh hop 19mm tren he XF55/A55 mo quay ve bang KINH CL 19MM (dung nep), gia kinh theo bang xuong"
+  "sha256": "4725771c398265bc6b59d4d7b1b813d991353ca247e570d87b2f076c36c29227",
+  "chu_ky": "BD0e/E2Mee0DZYMjJruENzwFMdfju7wpy+TQ2plgXnUpd1d8EfKPWKTcV3p+924XpQud2usLfZI4ZVB5ynbhNw==",
+  "luc": "2026-12-18T09:22:19.275Z",
+  "ghi_chu": "Học công thức cắt riêng, tự bóc tách kiểu cửa đã học, so khớp WindoorCraft"
 }

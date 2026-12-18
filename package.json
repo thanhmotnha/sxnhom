@@ -1,6 +1,6 @@
 {
   "name": "mn-windoor",
-  "version": "0.5.21",
+  "version": "0.5.22",
   "private": true,
   "description": "Một Nhà · Vẽ cửa — tiện ích Chrome vẽ cửa nhôm trong WindoorCraft",
   "scripts": {

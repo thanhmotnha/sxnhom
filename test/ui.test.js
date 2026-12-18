@@ -442,7 +442,7 @@ T('Sản xuất: bản vẽ SX tiếng Việt, file cắt Excel, gửi máy cắ
   await pg.the('ds');
   await pg.bam('File cắt Excel');
   ok(/2 dòng.*chưa có số bóc tách.*không lưu/is.test(await pg.h.locator('section[data-s="ds"] .tb.hoi').innerText()), 'hỏi trước khi vẽ để bóc tách');
-  const [tai] = await Promise.all([pg.waitForEvent('download', { timeout: 20000 }), pg.bam('Làm', 'section[data-s="ds"] .tb.hoi')]);
+  const [tai] = await Promise.all([pg.waitForEvent('download', { timeout: 20000 }), pg.bam('Vẽ từng dòng', 'section[data-s="ds"] .tb.hoi')]);
   ok(/^cat-nhom-.*\.xlsx$/.test(tai.suggestedFilename()), 'tên file', tai.suggestedFilename());
   const f = path.join(require('os').tmpdir(), 'mnwd-ui-cat-thu.xlsx');
   await tai.saveAs(f);
@@ -468,6 +468,58 @@ T('Sản xuất: bản vẽ SX tiếng Việt, file cắt Excel, gửi máy cắ
   await pg.bam('Gửi xưởng');
   await pg.h.locator('section[data-s="ds"] .tb.loi').waitFor({ timeout: 5000 });
   ok(/Sai khoá/.test(await pg.h.locator('section[data-s="ds"] .tb.loi').innerText()), 'báo lỗi máy chủ');
+  eq(pg.loi, [], 'không lỗi script');
+  await pg.context().close();
+});
+
+T('Học công thức cắt: vẽ thử không lưu, lần sau bóc tách ngay; tính giá so khớp WindoorCraft; xem / xoá ở Cài đặt', async () => {
+  const pg = await mo();
+  await pg.K(() => localStorage.clear()); await pg.reload(); await pg.waitForTimeout(300);
+  await pg.h.locator('button.mo').click();
+  await pg.h.locator('input[placeholder="D1"]').fill('D1');
+  await pg.bam('+ Danh sách');
+  await pg.bam('Cửa sổ', '.nhom'); await pg.h.locator('.mau[data-ma="S2L"]').click();
+  await pg.bam('+ Danh sách');
+  await pg.o(O.rong).fill('1700'); await pg.o(O.cao).fill('1300');
+  await pg.bam('+ Danh sách');
+  await pg.the('ds');
+  await pg.bam('File cắt Excel');
+  const hoi = await pg.h.locator('section[data-s="ds"] .tb.hoi').innerText();
+  ok(/3 dòng.*chưa có số bóc tách.*vẽ thử 2 kiểu cửa.*không lưu/is.test(hoi), 'hỏi: 3 dòng, chỉ 2 kiểu cửa cần học', hoi);
+  const ve0 = await pg.K(() => K.nk.lenh.filter((l) => l === 'clear').length);
+  const [tai] = await Promise.all([pg.waitForEvent('download', { timeout: 30000 }), pg.bam('Học công thức', 'section[data-s="ds"] .tb.hoi')]);
+  ok(/^cat-nhom-.*\.xlsx$/.test(tai.suggestedFilename()), 'học xong tự tải file cắt', tai.suggestedFilename());
+  ok(/Đã học 2 \/ 2 kiểu cửa/.test(await pg.h.locator('section[data-s="ds"]').innerText()), 'báo đã học 2 kiểu');
+  const so_ve = (await pg.K(() => K.nk.lenh.filter((l) => l === 'clear').length)) - ve0;
+  ok(so_ve >= 12 && so_ve <= 16, 'mỗi kiểu vẽ thử 5–7 mẫu + 1 lần kiểm', so_ve);
+  eq(await pg.K(() => K.da_luu.length), 0, 'không lưu gì vào WindoorCraft');
+  eq(await pg.K(() => Object.keys(JSON.parse(localStorage.getItem('mnwd.congthuc')).ds).length), 2, 'cất 2 công thức trên máy');
+  eq(await pg.K(() => MNWD.ui.boSanXuat().map((b) => b.boc_tach && b.boc_tach.nguon)), ['cong_thuc', 'cong_thuc', 'cong_thuc'], 'cả 3 dòng bóc tách bằng công thức');
+  eq(await pg.K(() => { const b = MNWD.ui.boSanXuat()[2]; return [b.rong, b.boc_tach.nhom[0].dai, b.boc_tach.kinh[0].rong + '×' + b.boc_tach.kinh[0].cao]; }), [1700, 1700, '1610×1210'], 'số đúng kích thước dòng thật (khung R, kính R−90 × C−90)');
+  // dòng mới cùng kiểu: không hỏi, không vẽ
+  await pg.the('ve');
+  await pg.o(O.rong).fill('1500'); await pg.o(O.cao).fill('1100');
+  await pg.bam('+ Danh sách');
+  await pg.the('ds');
+  const ve1 = await pg.K(() => K.nk.lenh.filter((l) => l === 'clear').length);
+  const [tai2] = await Promise.all([pg.waitForEvent('download', { timeout: 10000 }), pg.bam('File cắt Excel')]);
+  ok(/\.xlsx$/.test(tai2.suggestedFilename()), 'tải ngay');
+  eq((await pg.K(() => K.nk.lenh.filter((l) => l === 'clear').length)) - ve1, 0, 'không vẽ gì thêm');
+  // tính giá: chạy song song, so công thức với WindoorCraft
+  await pg.bam('Tính giá 4 dòng');
+  await pg.bam('Tính giá', 'section[data-s="ds"] .tb.hoi');
+  await pg.h.locator('section[data-s="ds"] .tb.tot').waitFor({ timeout: 20000 });
+  ok(/Công thức riêng: 4 \/ 4 dòng khớp WindoorCraft/.test(await pg.h.locator('section[data-s="ds"] .tb.tot').innerText()), 'so khớp cả 4 dòng', await pg.h.locator('section[data-s="ds"] .tb.tot').innerText());
+  // Cài đặt: xem, xoá
+  await pg.the('cd');
+  ok(/Đã học 2 kiểu cửa/.test(await pg.h.locator('section[data-s="cd"]').innerText()), 'Cài đặt: đã học 2');
+  await pg.K(() => { window.__bv = null; window.open = (u) => { window.__bv = u; return {}; }; });
+  await pg.bam('In bảng');
+  const bang = await pg.K(async () => (await fetch(window.__bv)).text());
+  ok(/Bảng công thức cắt/.test(bang) && /R − 90/.test(bang) && /☐ Duyệt/.test(bang), 'bảng công thức để duyệt');
+  await pg.h.locator('section[data-s="cd"] details summary:text-is("Các kiểu cửa đã học")').click();
+  await pg.h.locator('section[data-s="cd"] details button.nguy').first().click();
+  ok(/Đã học 1 kiểu cửa/.test(await pg.h.locator('section[data-s="cd"]').innerText()), 'xoá 1 → còn 1');
   eq(pg.loi, [], 'không lỗi script');
   await pg.context().close();
 });

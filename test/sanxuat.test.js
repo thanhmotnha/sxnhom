@@ -231,4 +231,149 @@ T('Bản vẽ SX: bộ vẽ thay bằng KINH CL 19MM vẫn in kính hộp khách
   ok(/<td>KINH CL 19MM-F1<\/td>/.test(h2), 'chọn đúng CL 19MM thì giữ nguyên');
 });
 
+T('Học công thức cắt từ bóc tách nhiều kích thước, áp lại ra đúng số', () => {
+  // cửa đi 2 cánh giả: khung R, C; cánh (R − 120)/2; nẹp C − 58,5 (2 dòng cùng mã, khác dài); kính; gioăng theo chu vi, keo theo m²
+  const bt = (R, C) => ({ rong: R, cao: C,
+    nhom: [
+      { ma: 'K-01', ten: 'KHUNG', loai: 'frame', vi_tri: 'bk1:up bk3:down', goc1: '45', goc2: '45', sl: 2, dai: R, kg_m: 1.3, toi_uu: 1 },
+      { ma: 'K-01', ten: 'KHUNG', loai: 'frame', vi_tri: 'bk2:left bk4:right', goc1: '45', goc2: '45', sl: 2, dai: C, kg_m: 1.3, toi_uu: 1 },
+      { ma: 'C-01', ten: 'CANH', loai: 'sash', vi_tri: 'bk1:up', goc1: '45', goc2: '45', sl: 4, dai: (R - 120) / 2, kg_m: 1.4, toi_uu: 1 },
+      { ma: 'N-01', ten: 'NEP', loai: 'sashBead', vi_tri: 'zt1:0', goc1: '90', goc2: '90', sl: 4, dai: C - 58.5, kg_m: 0.2, toi_uu: 1 },
+      { ma: 'N-01', ten: 'NEP', loai: 'sashBead', vi_tri: 'zt1:0', goc1: '90', goc2: '90', sl: 4, dai: Math.round(((R - 120) / 2 - 77.9) * 10) / 10, kg_m: 0.2, toi_uu: 1 },
+    ],
+    kinh: [{ ten: 'K-A1', loai: 'K638', kieu: 'sashGlass', ky: 'A1,A2', sl: 2, rong: Math.round(((R - 120) / 2 - 87.9) * 10) / 10, cao: C - 120 }],
+    pk: [{ ma: 'GK', ten: 'GIOANG', sl: Math.round((2 * (R + C) / 1000) * 100) / 100, dai: '' }, { ma: 'BL', ten: 'BAN LE', sl: 6, dai: '' }, { ma: 'KEO', ten: 'KEO', sl: Math.round((R * C / 1e6 * 4 + 0.5) * 100) / 100, dai: '' }] });
+  const mau = [[1400, 2300], [1800, 2300], [1400, 2700], [1800, 2700], [1600, 2500]].map((x) => bt(x[0], x[1]));
+  const ct = M.hocCongThuc(mau);
+  eq(ct.loi, [], 'không lỗi');
+  eq(ct.nhom.map((x) => x.ten + ' ' + M.chuCongThuc(x.dai)), ['KHUNG R', 'KHUNG C', 'CANH (R − 120) / 2', 'NEP (R − 275,8) / 2', 'NEP C − 58,5'], 'đọc ra công thức gọn');
+  ok(ct.nhom.every((x) => x.lech <= 0.1), 'mọi thanh khớp ≤ 0,1mm', ct.nhom.map((x) => x.lech));
+  eq(ct.kinh.map((x) => M.chuCongThuc(x.rong) + ' | ' + M.chuCongThuc(x.cao)), ['(R − 295,8) / 2 | C − 120'], 'kính');
+  eq(ct.pk.map((x) => x.ma + ':' + x.lech).sort(), ['BL:0', 'GK:0', 'KEO:0'], 'phụ kiện theo chu vi / m² / cố định');
+  const ap = M.apCongThuc(ct, 2000, 2400, 2), that = bt(2000, 2400);
+  eq(ap.nhom.map((x) => x.ma + ' ' + x.dai + ' x' + x.sl).sort(), that.nhom.map((x) => x.ma + ' ' + x.dai + ' x' + x.sl * 2).sort(), 'kích thước mới (chưa học) ra đúng dài, nhân 2 bộ');
+  eq(ap.kinh[0].rong + '×' + ap.kinh[0].cao, that.kinh[0].rong + '×' + that.kinh[0].cao, 'kính kích thước mới đúng');
+  eq(ap.pk.map((x) => x.ma + ' ' + x.sl).sort(), that.pk.map((x) => x.ma + ' ' + Math.round(x.sl * 2 * 100) / 100).sort(), 'phụ kiện kích thước mới đúng');
+  const thieu = M.hocCongThuc(mau.slice(0, 4).concat([Object.assign(bt(1600, 2500), { nhom: bt(1600, 2500).nhom.slice(1) })]));
+  ok(thieu.loi.length > 0, 'số thanh đổi theo kích thước → báo lỗi, không đoán', thieu.loi);
+  eq(M.hocCongThuc(mau.slice(0, 3)).loi, ['Cần ít nhất 4 kích thước khác nhau.'], 'ít mẫu quá → báo');
+});
+
+T('Học công thức: công/vật tư tính theo m² cửa (WindoorCraft làm tròn 0,1 m²)', () => {
+  // công lắp: m² cửa làm tròn 0,1 (800×2100 → 1,7; 1000×2100 → 2,1…); gioăng: R + 2C − 0,3 m; vít cố định
+  const so = [[800, 2100, 1.7, 4.7], [1000, 2100, 2.1, 4.9], [800, 2400, 1.9, 5.3], [1000, 2400, 2.4, 5.5], [900, 2250, 2, 5.1]];
+  const mau = so.map((x) => ({ rong: x[0], cao: x[1], nhom: [{ ma: 'K-01', ten: 'KHUNG', loai: 'frame', vi_tri: 'bk3:up', goc1: '45', goc2: '45', sl: 1, dai: x[0] }], kinh: [],
+    pk: [{ ma: 'CONG', ten: 'CONG LAP', sl: x[2], dai: '' }, { ma: 'GK', ten: 'GIOANG', sl: x[3], dai: '' }, { ma: 'VIT', ten: 'VIT', sl: 8, dai: '' }] }));
+  const ct = M.hocCongThuc(mau);
+  const sx = ct.pk.filter((x) => x.ma === 'CONG')[0];
+  eq(sx.sl, { r: 0, c: 0, rc: 1, k: 0, tron: 0.1 }, 'nhận ra m² cửa làm tròn 0,1');
+  eq(ct.pk.map((x) => x.ma + ': ' + M.chuSlPk(x.sl)), ['CONG: R × C (m², làm tròn 0,1)', 'GK: R + 2 × C − 0,3', 'VIT: 8'], 'đọc ra dễ hiểu (R, C tính bằng m)');
+  const ap = M.apCongThuc(ct, 1537, 2377, 2);
+  eq(ap.pk.filter((x) => x.ma === 'CONG')[0].sl, 7.4, '1,537 × 2,377 = 3,65 → 3,7 m²/bộ × 2 bộ');
+});
+
+// cửa đi 1 cánh + ô thoáng giả: T = cao ô thoáng
+const btD1QT = (R, C, T) => ({ rong: R, cao: C, bien: { t: T },
+  nhom: [
+    { ma: 'K-01', ten: 'KHUNG', loai: 'frame', vi_tri: 'bk2:left bk4:right', goc1: '45', goc2: '90', sl: 2, dai: C },
+    { ma: 'K-01', ten: 'KHUNG', loai: 'frame', vi_tri: 'bk1:up', goc1: '45', goc2: '45', sl: 1, dai: R },
+    { ma: 'D-01', ten: 'DO TREN', loai: 'mullion', vi_tri: 'zt1:0', goc1: '90', goc2: '90', sl: 1, dai: R - 70 },
+    { ma: 'C-01', ten: 'CANH', loai: 'sash', vi_tri: 'bk2:left bk4:right', goc1: '45', goc2: '45', sl: 2, dai: C - T - 15 },
+    { ma: 'C-01', ten: 'CANH', loai: 'sash', vi_tri: 'bk1:up bk3:down', goc1: '45', goc2: '45', sl: 2, dai: R - 80 },
+  ],
+  kinh: [{ ten: 'K-F1', loai: 'K638', kieu: 'fixedGlass', ky: 'F1', sl: 1, rong: R - 100.6, cao: T - 75.2 }, { ten: 'K-A1', loai: 'K638', kieu: 'sashGlass', ky: 'A1', sl: 1, rong: R - 230.2, cao: C - T - 210.3 }],
+  pk: [{ ma: 'CONG', ten: 'CONG LAP', sl: Math.round(R * C / 1e5) / 10, dai: '' }, { ma: 'BL', ten: 'BAN LE', sl: 3, dai: '' }] });
+
+T('Học công thức: cao ô thoáng là một biến T — cửa ô thoáng 400 hay 500 dùng chung một công thức', () => {
+  const mau = [[800, 2600, 500], [1000, 2600, 500], [800, 2900, 500], [1000, 2900, 500], [900, 2750, 500], [950, 2700, 400], [850, 2800, 600]].map((x) => btD1QT(x[0], x[1], x[2]));
+  const ct = M.hocCongThuc(mau);
+  eq(ct.loi, [], 'không lỗi');
+  eq(ct.nhom.map((x) => M.chuCongThuc(x.dai)), ['C', 'R', 'R − 70', 'C − T − 15', 'R − 80'], 'cánh = C − T − 15');
+  eq(ct.kinh.map((x) => M.chuCongThuc(x.rong) + ' × ' + M.chuCongThuc(x.cao)), ['R − 100,6 × T − 75,2', 'R − 230,2 × C − T − 210,3'], 'kính ô thoáng cao T − 75,2');
+  ok(ct.nhom.concat(ct.kinh).every((x) => x.lech <= 0.1), 'khớp mọi mẫu', ct.nhom.map((x) => x.lech));
+  const ap = M.apCongThuc(ct, 1100, 2500, 2, { t: 450 }), that = btD1QT(1100, 2500, 450);
+  eq(ap.nhom.map((x) => x.dai), that.nhom.map((x) => x.dai), 'kích thước + ô thoáng mới ra đúng');
+  eq(ap.kinh.map((x) => x.rong + '×' + x.cao), that.kinh.map((x) => x.rong + '×' + x.cao), 'kính đúng');
+  eq(ap.nhom[3].sl, 4, '2 bộ');
+  eq(M.hocCongThuc(mau.slice(2, 7)).loi, [], '5 mẫu (R, C, T, hằng số + 1 để kiểm) là đủ');
+  eq(M.hocCongThuc(mau.slice(3, 7)).loi, ['Cần ít nhất 5 kích thước khác nhau.'], 'có T thì cần 5 mẫu');
+});
+
+T('Thư viện công thức: khoá theo kết cấu cửa (hệ, kính, chiều mở, có ô thoáng) — không theo mã mẫu, kích thước, ô thoáng cao bao nhiêu', () => {
+  const ap = (ma, them) => Object.assign(M.apMau({ ky_hieu: 'D01', rong: 900, cao: 2700, so_luong: 1, he_nhom: 1001, kinh: '' }, M.timMau(ma), null, true), them || {});
+  const f = ap('D1QT');
+  const k = M.chuKyCongThuc(f, 'tim');
+  ok(typeof k === 'string' && k.length > 10, 'có khoá', k);
+  const f2 = ap('D1QT', { ky_hieu: 'D02', rong: 1000, cao: 2650, so_luong: 3, tren: Object.assign({}, f.tren, { cao: 450 }) });
+  eq(M.chuKyCongThuc(f2, 'tim'), k, 'khác kích thước, khác ô thoáng cao → cùng khoá');
+  eq(M.chuKyCongThuc(Object.assign({}, f, { ma_mau: '', ten: '' }), 'tim'), k, 'không cần mã mẫu');
+  ok(M.chuKyCongThuc(Object.assign({}, f, { mo: 'ngoai' }), 'tim') !== k, 'chiều mở khác → khoá khác');
+  ok(M.chuKyCongThuc(Object.assign({}, f, { kinh: 'KINH HOP 24MM' }), 'tim') !== k, 'kính khác → khoá khác (nẹp kính đổi theo độ dày)');
+  ok(M.chuKyCongThuc(Object.assign({}, f, { he_nhom: 1002 }), 'tim') !== k, 'hệ khác → khoá khác');
+  ok(M.chuKyCongThuc(ap('D1Q'), 'tim') !== k, 'không ô thoáng → khoá khác');
+  ok(M.chuKyCongThuc(f, 'lot_long') !== k, 'cách chia đều khác → khoá khác');
+  eq(M.chuKyCongThuc(Object.assign({}, f, { he_nhom: null }), 'tim'), null, 'chưa chọn hệ → không có khoá');
+  eq(M.bienCua(f), { t: 500 }, 'biến: ô thoáng cao');
+  eq(M.bienCua(ap('D1Q')), {}, 'không ô thoáng → không biến');
+  eq(M.bienCua(ap('D2QF')), { t: 500, l: 500, p: 500 }, 'ô thoáng + 2 vách bên');
+});
+
+T('Mẫu vẽ thử để học: đổi R, C và từng ô phụ đủ để suy công thức; chẵn 24mm cho chia ô không lẻ', () => {
+  const ap = (ma, r, c) => M.apMau({ ky_hieu: 'D01', rong: r, cao: c, so_luong: 4, he_nhom: 1001, kieu_so: 'o_cho' }, M.timMau(ma), null, true);
+  const f = ap('D1QT', 913, 2687);
+  const ds = M.mauHoc(f);
+  eq(ds.length, 7, '5 mẫu R, C + 2 mẫu đổi ô thoáng');
+  ok(ds.every((s) => s.rong % 24 === 0 && s.cao % 24 === 0), 'chẵn 24mm', ds);
+  eq(new Set(ds.map((s) => s.bien.t)).size, 3, 'ô thoáng có 3 giá trị');
+  eq(new Set(ds.map((s) => s.rong + 'x' + s.cao + 'x' + s.bien.t)).size, 7, 'không trùng');
+  eq(M.hocCongThuc(ds.map((s) => btD1QT(s.rong, s.cao, s.bien.t))).loi, [], 'đủ để suy');
+  const f2 = M.cauHinhHoc(f, ds[6]);
+  eq([f2.rong, f2.cao, f2.tren.cao, f2.so_luong, f2.kieu_so, f2.ky_hieu], [ds[6].rong, ds[6].cao, ds[6].bien.t, 1, 'phu_bi', 'HOC'], 'cấu hình vẽ thử: đúng kích thước, 1 bộ, không trừ khe');
+  eq(f.tren.cao, 500, 'không đổi cấu hình gốc');
+  eq(M.chuKyCongThuc(f2, 'tim'), M.chuKyCongThuc(f, 'tim'), 'vẽ thử cùng kết cấu');
+  eq(M.mauHoc(ap('D1Q', 900, 2200)).length, 5, 'không ô phụ → 5 mẫu');
+  eq(M.mauHoc(ap('D2QF', 2400, 2700)).length, 11, '3 ô phụ → 11 mẫu');
+  eq(M.kichThuocVe(f), { R: 913 - f.khe_rong, C: 2687 - f.khe_cao }, 'kích thước vẽ = ô chờ trừ khe');
+});
+
+T('Bóc tách bằng công thức đã học: lưu thư viện, tra theo dòng, so với WindoorCraft, xuất/nạp file', () => {
+  const ap = (them) => Object.assign(M.apMau({ ky_hieu: 'D01', rong: 1000, cao: 2600, so_luong: 2, he_nhom: 1001, kinh: '' }, M.timMau('D1QT'), null, true), them || {});
+  const f = ap();
+  const ct = M.hocCongThuc([[800, 2600, 500], [1000, 2600, 500], [800, 2900, 500], [1000, 2900, 500], [900, 2750, 500], [950, 2700, 400], [850, 2800, 600]].map((x) => btD1QT(x[0], x[1], x[2])));
+  eq(M.congThucDat(ct), '', 'công thức đạt');
+  const tv = M.docThuVien(null);
+  eq(Object.keys(tv.ds).length, 0, 'thư viện trống');
+  const e = M.ghiCongThuc(tv, f, ct, { he_ten: 'XINGFA 55', deu: 'tim' });
+  eq([e.mau, e.he_ten, e.so_mau], ['D1QT', 'XINGFA 55', 7], 'ghi nhãn để người đọc');
+  const g = ap({ ky_hieu: 'D07', rong: 1100, cao: 2500, tren: Object.assign({}, f.tren, { cao: 450 }) });
+  const bt = M.bocTachCongThuc(tv, g, 'tim');
+  ok(bt && bt.nguon === 'cong_thuc', 'có bóc tách từ công thức', bt);
+  const wc = btD1QT(1100, 2500, 450);
+  eq(bt.nhom.map((x) => x.dai + ' x' + x.sl), wc.nhom.map((x) => x.dai + ' x' + x.sl * 2), 'đúng dài, 2 bộ');
+  eq(M.bocTachCongThuc(tv, Object.assign({}, g, { mo: 'ngoai' }), 'tim'), null, 'kết cấu chưa học → không có');
+  // so với WindoorCraft
+  const wc2 = { nhom: wc.nhom.map((x) => Object.assign({}, x, { sl: x.sl * 2 })), kinh: wc.kinh.map((x) => Object.assign({}, x, { sl: 2 })), pk: wc.pk.map((x) => Object.assign({}, x, { sl: x.sl * 2 })) };
+  const s = M.soBocTach(bt, wc2);
+  eq([s.khop, s.lech], [true, 0], 'khớp WindoorCraft', s);
+  wc2.nhom[3] = Object.assign({}, wc2.nhom[3], { dai: wc2.nhom[3].dai + 3 });
+  const s2 = M.soBocTach(bt, wc2);
+  eq([s2.khop, s2.lech], [false, 3], 'lệch 3mm → báo', s2);
+  ok(/CANH/.test(s2.khac.join(' ')), 'chỉ ra thanh lệch', s2.khac);
+  ok(!M.soBocTach(bt, Object.assign({}, wc2, { nhom: wc2.nhom.slice(1) })).khop, 'thiếu thanh → không khớp');
+  // công thức hỏng không được lưu
+  ok(M.congThucDat({ loi: ['x'], nhom: [], kinh: [], pk: [] }) !== '', 'có lỗi → không đạt');
+  ok(M.congThucDat({ loi: [], nhom: [{ ten: 'A', dai: { r: 1, c: 0, k: 0 }, lech: 2 }], kinh: [], pk: [] }) !== '', 'lệch 2mm → không đạt');
+  ok(M.congThucDat({ loi: [], nhom: [], kinh: [], pk: [] }) !== '', 'không có thanh nào → không đạt');
+  // xuất / nạp file sang máy khác
+  const tep = JSON.parse(JSON.stringify(tv));
+  eq(tep.loai, 'mn-cong-thuc', 'file có loại');
+  const may2 = M.docThuVien(null);
+  eq(M.gopThuVien(may2, M.docThuVien(tep)), 1, 'nạp 1 kiểu cửa');
+  ok(M.bocTachCongThuc(may2, g, 'tim'), 'máy kia bóc tách được');
+  const cu = M.docThuVien(JSON.parse(JSON.stringify(tep)));
+  Object.keys(cu.ds).forEach((k) => { cu.ds[k].luc -= 1000; cu.ds[k].he_ten = 'CU'; });
+  eq(M.gopThuVien(may2, cu), 0, 'bản cũ hơn không đè');
+  eq(M.docThuVien({ loai: 'khac', ds: { a: 1 } }), null, 'file lạ → null');
+});
+
 chay('Sản xuất');

@@ -4,7 +4,7 @@
 (function (G) {
   'use strict';
   const M = G.MNWD = G.MNWD || {};
-  const KHO = { cd: 'mnwd.caidat', ds: 'mnwd.danhsach', f: 'mnwd.form', vt: 'mnwd.vitri', tu_don: 'mnwd.tudon' };
+  const KHO = { cd: 'mnwd.caidat', ds: 'mnwd.danhsach', f: 'mnwd.form', vt: 'mnwd.vitri', tu_don: 'mnwd.tudon', ct: 'mnwd.congthuc' };
 
   const CSS = `
 :host{all:initial}
@@ -385,6 +385,7 @@ tr.dang td{background:#eef3f9}
           else if (tv.viec === 'sanXuat') { self.doiThe('ds'); self.sanXuat(tv.tham_so); }
           else if (tv.viec === 'bamVeVaLuu') { self.bamVeVaLuu(); }
           else if (tv.viec === 'dongBoTuWindoor') { self.doiThe('ds'); self.dongBoTuWindoor(); }
+          else if (tv.viec === 'hocCongThuc') { self.doiThe('ds'); self.hocCongThuc(self.ds); }
           else self.bamVe();
         }, 200);
       }
@@ -600,6 +601,7 @@ tr.dang td{background:#eef3f9}
     let tt = null;
     try { tt = this.dr.sanSang().ok ? this.dr.trangThai() : null; } catch (e) { tt = null; }
     this.tt = tt;
+    if (tt && tt.he_nhom && tt.he_nhom.id) this._he_wc = Number(tt.he_nhom.id); // dòng "giữ hệ đang chọn" dùng hệ này khi tra công thức
     const cham = this.e.chan.children[0], chu = this.e.chan.children[1];
     this.e.mo_tk.style.display = tt ? 'none' : '';
     if (!tt) {
@@ -2645,7 +2647,7 @@ tr.dang td{background:#eef3f9}
     ]));
     if (this.lo) {
       s.appendChild(h('div', { class: 'tb hoi' }, [
-        h('div', { html: (this.lo.viec === 'gia' ? 'Đang tính giá ' : this.lo.viec === 'dong_bo' ? 'Đang đồng bộ từ WindoorCraft ' : 'Đang vẽ và lưu ') + '<b>' + (this.lo.i + 1) + ' / ' + this.lo.tong + '</b>: ' + esc(this.lo.ten || '') + '…' }),
+        h('div', { html: (this.lo.viec === 'gia' ? 'Đang tính giá ' : this.lo.viec === 'dong_bo' ? 'Đang đồng bộ từ WindoorCraft ' : this.lo.viec === 'hoc' ? 'Đang học công thức ' : 'Đang vẽ và lưu ') + '<b>' + (this.lo.i + 1) + ' / ' + this.lo.tong + '</b>: ' + esc(this.lo.ten || '') + '…' }),
         h('div', { class: 'tien' }, [h('i', { style: 'width:' + Math.round((this.lo.i / Math.max(1, this.lo.tong)) * 100) + '%' })]),
         h('div', { class: 'nuts' }, [h('button', { class: 'nut nho', disabled: this.lo.dung, text: this.lo.dung ? 'Sẽ dừng sau bộ này…' : 'Dừng', onclick: () => { self.lo.dung = true; self.veDs(); } })]),
       ]));
@@ -3173,6 +3175,7 @@ tr.dang td{background:#eef3f9}
         this.duaRaChoTrong();
         this.dr.dienThongTin({ ky_hieu: f.ky_hieu, so_luong: f.so_luong, vi_tri: f.vi_tri, ghi_chu: f.ghi_chu });
         d.gia = this._goiGia(await this.dr.tinhGia(), r);
+        this.soCongThuc(d);
         this.anh[d.id] = this.dr.chupHinh();
         if (d.trang_thai === 'loi') { d.trang_thai = 'cho'; d.loi = ''; }
         xong += 1;
@@ -3182,7 +3185,7 @@ tr.dang td{background:#eef3f9}
     }
     this.lo = null;
     const b = M.bangBaoGia(this.ds, this.cd.bao_gia);
-    let html = 'Đã tính giá <b>' + xong + ' / ' + con.length + '</b> dòng. Tổng có giá: <b>' + M.tien(b.tong) + ' đ</b>.';
+    let html = 'Đã tính giá <b>' + xong + ' / ' + con.length + '</b> dòng. Tổng có giá: <b>' + M.tien(b.tong) + ' đ</b>.' + this.chuSoCongThuc(con);
     if (hong.length) {
       const thieu_kinh = {}, khac = [];
       hong.forEach((x) => {
@@ -3363,16 +3366,130 @@ tr.dang td{background:#eef3f9}
     return '';
   };
 
+  // ------------------------------------------------------------------ công thức cắt riêng của xưởng (học từ bóc tách WindoorCraft)
+  U.thuVienCt = function () { return M.docThuVien(doc(KHO.ct, null)) || M.docThuVien(null); };
+  U.luuThuVienCt = function (tv) { ghi(KHO.ct, tv); };
+  /** Cấu hình dòng để tra / học công thức: dòng "giữ hệ đang chọn trong WindoorCraft" lấy hệ đang chọn */
+  U.fCongThuc = function (d) { const f = this.cauHinhDong(d); if (!f.he_nhom && this._he_wc) f.he_nhom = this._he_wc; return f; };
+  /** Dòng chưa có bóc tách: chưa có số của WindoorCraft và kiểu cửa chưa học */
+  U.dongChuaBocTach = function () {
+    const self = this, tv = this.thuVienCt();
+    return this.ds.filter((d) => !d.can_chon_mau && !(d.gia && d.gia.boc_tach) && !M.timCongThuc(tv, self.fCongThuc(d), self.cd.chia_deu));
+  };
+  /** Các kiểu cửa (kết cấu) chưa học trong các dòng ds: [{d, f, k}], mỗi kiểu một dòng đại diện */
+  U.kieuCanHoc = function (ds) {
+    const self = this, tv = this.thuVienCt(), da = {}, out = [];
+    (ds || []).forEach((d) => {
+      if (d.can_chon_mau) return;
+      const f = self.fCongThuc(d), k = M.chuKyCongThuc(f, self.cd.chia_deu);
+      if (!k || da[k] || tv.ds[k]) return;
+      da[k] = 1; out.push({ d: d, f: f, k: k });
+    });
+    return out;
+  };
+  /** Vẽ một kế hoạch lên bản vẽ mới (không lưu), 1 bộ → bóc tách của WindoorCraft */
+  U._bocTachWc = async function (kh) {
+    await this.dr.ve(kh, { che_do: 'moi' });
+    this.duaRaChoTrong();
+    this.dr.dienThongTin({ ky_hieu: 'HOC', so_luong: 1 });
+    const g = await this.dr.tinhGia();
+    try { this.ban_ve_cua_toi = this.dr.cc().shapeManager.serialize(); } catch (e) { this.ban_ve_cua_toi = ''; }
+    if (!g.boc_tach || !(g.boc_tach.nhom || []).length) throw new Error('WindoorCraft không trả bóc tách.');
+    return g.boc_tach;
+  };
+  /**
+   * Học công thức cắt cho các kiểu cửa chưa học trong các dòng ds: mỗi kiểu vẽ thử 5–11 kích thước trên bản vẽ mới (không lưu),
+   * suy công thức, vẽ lại đúng kích thước dòng thật để kiểm, khớp mới cất. sau() chạy tiếp khi xong (không bấm Dừng).
+   */
+  U.hocCongThuc = async function (ds, sau) {
+    const self = this;
+    if (!this.dr.sanSang().ok) await this.damBaoTrangVe('hocCongThuc');
+    const ss = this.dr.sanSang();
+    if (!ss.ok) { this.kq_lo = { loai: 'loi', html: esc(ss.ly_do) }; return this.veDs(); }
+    const viec = this.kieuCanHoc(ds || this.ds);
+    this.hoi = null;
+    if (!viec.length) {
+      this.kq_lo = { loai: 'tot', html: 'Các kiểu cửa trong danh sách đã có công thức (dòng tự chia ô hoặc chưa chọn hệ nhôm thì chưa học được).' };
+      if (sau) return sau();
+      return this.veDs();
+    }
+    this.lo = { i: 0, tong: viec.length, dung: false, ten: '', viec: 'hoc' };
+    this.kq_lo = null;
+    const xong = [], hong = [];
+    for (let i = 0; i < viec.length; i++) {
+      if (this.lo.dung) break;
+      const v = viec[i];
+      const ten = (v.f.ma_mau || M.moTa(v.f)) + ' · ' + (this.tenHe(v.f.he_nhom) || 'hệ ' + v.f.he_nhom) + (v.f.kinh ? ' · ' + v.f.kinh : '');
+      this.lo.i = i; this.lo.ten = ten; this.dang_mo = null; this.veDs();
+      try {
+        const mau = [];
+        for (const s of M.mauHoc(v.f)) {
+          if (this.lo.dung) throw new Error('đã dừng');
+          const kh = this.keHoach(M.cauHinhHoc(v.f, s));
+          if (kh.loi.length) continue; // kích thước thử không vẽ được → bỏ, đủ mẫu thì vẫn học
+          const bt = await this._bocTachWc(kh);
+          mau.push({ rong: kh.rong, cao: kh.cao, bien: s.bien, nhom: bt.nhom, kinh: bt.kinh, pk: bt.pk });
+        }
+        const ct = M.hocCongThuc(mau);
+        const ly_do = M.congThucDat(ct);
+        if (ly_do) throw new Error(ly_do);
+        // kiểm lại ở đúng kích thước dòng thật
+        const f1 = Object.assign(JSON.parse(JSON.stringify(v.f)), { so_luong: 1, ky_hieu: 'HOC' });
+        const kh1 = this.keHoach(f1);
+        if (!kh1.loi.length) {
+          const so = M.soBocTach(M.apCongThuc(ct, kh1.rong, kh1.cao, 1, M.bienCua(f1)), await this._bocTachWc(kh1));
+          if (!so.khop) throw new Error('vẽ thử ' + kh1.rong + '×' + kh1.cao + ' chưa khớp: ' + so.khac.slice(0, 2).join('; '));
+        }
+        const tv = this.thuVienCt(); // đọc lại: tab khác có thể vừa học thêm
+        M.ghiCongThuc(tv, v.f, ct, { he_ten: this.tenHe(v.f.he_nhom), deu: this.cd.chia_deu });
+        this.luuThuVienCt(tv);
+        xong.push(ten);
+      } catch (e) { hong.push({ ten: ten, loi: (e && e.message) || String(e) }); }
+    }
+    const dung = this.lo.dung;
+    this.lo = null;
+    let html = 'Đã học <b>' + xong.length + ' / ' + viec.length + '</b> kiểu cửa.' + (xong.length ? ' Dòng cùng kiểu giờ bóc tách ngay, không cần vẽ.' : '');
+    if (hong.length) html += '<br>Chưa học được: ' + hong.map((x) => '<b>' + esc(x.ten) + '</b> (' + esc(x.loi) + ')').join('; ') + '. Các dòng này vẫn vẽ từng dòng như cũ.';
+    const tb = this.kq_lo = { loai: hong.length ? 'cb' : 'tot', html: html };
+    this.demDs(); this.veDs(); this.nhip();
+    if (sau && !dung) {
+      const r = await sau();
+      if (this.kq_lo && this.kq_lo !== tb && this.kq_lo.html) { this.kq_lo.html = html + '<br>' + this.kq_lo.html; this.veDs(); } // giữ lời báo học xong
+      return r;
+    }
+    return undefined;
+  };
+  /** Dòng d vừa có bóc tách WindoorCraft mà kiểu cửa đã học → so hai bên, ghi d.gia.so_ct (chỉ để xem; số WindoorCraft vẫn được dùng) */
+  U.soCongThuc = function (d) {
+    try {
+      if (!d.gia || !d.gia.boc_tach) return;
+      const bt = M.bocTachCongThuc(this.thuVienCt(), this.fCongThuc(d), this.cd.chia_deu);
+      if (!bt) return;
+      const s = M.soBocTach(bt, d.gia.boc_tach);
+      d.gia.so_ct = { khop: s.khop, lech: s.lech, khac: s.khac };
+    } catch (e) { /* so sánh chỉ để xem */ }
+  };
+  U.chuSoCongThuc = function (ds) {
+    const co = (ds || []).filter((d) => d.gia && d.gia.so_ct);
+    if (!co.length) return '';
+    const lech = co.filter((d) => !d.gia.so_ct.khop);
+    return '<br>Công thức riêng: <b>' + (co.length - lech.length) + ' / ' + co.length + '</b> dòng khớp WindoorCraft' + (lech.length ? '; lệch: ' + lech.map((d) => '<b>' + esc(d.cau_hinh.ky_hieu || '?') + '</b> (' + esc(d.gia.so_ct.khac.slice(0, 2).join('; ')) + ')').join(', ') + ' — xoá công thức kiểu đó ở Cài đặt → Sản xuất rồi học lại' : '') + '.';
+  };
+  U.moCongThuc = function (muc) {
+    return this.moTrang(M.htmlCongThuc(muc, { cong_ty: (this.cd.bao_gia || {}).cong_ty }), 'bang-cong-thuc-cat.html');
+  };
+
   // ------------------------------------------------------------------ sản xuất: bản vẽ SX, file cắt, gửi máy cắt
   U.boSanXuat = function () {
     const self = this;
+    const tv = this.thuVienCt();
     return this.ds.filter((d) => !d.can_chon_mau).map((d) => {
       const c = d.cau_hinh, f = self.cauHinhDong(d);
       let kh = null; try { kh = self.keHoach(f); } catch (e) { kh = null; }
       let svg = ''; try { svg = kh && M.veSvg ? M.veSvg(kh, { rong: 420, cao_max: 380, co_kt: true }) : ''; } catch (e) { svg = ''; }
       const pk_bo = M.tinhPhuKienBo ? M.tinhPhuKienBo(f, self.cd) : null;
       const von_bo = d.gia ? self.vonDong(d) : null; // cùng cách tính với cột Lãi ở Danh sách
-      return { id: d.id, cau_hinh: f, pk_bo: pk_bo, phu_kien: pk_bo ? pk_bo.tom_tat : '', ky_hieu: c.ky_hieu || '', so_luong: c.so_luong || 1, vi_tri: c.vi_tri || '', ghi_chu: c.ghi_chu || '', mo_ta: M.moTa(c), he_nhom: (d.gia && d.gia.he_nhom) || self.tenHe(self.heCuaDong(d)), kinh: c.kinh || (d.gia && d.gia.kinh) || '', rong: kh ? kh.rong : c.rong, cao: kh ? kh.cao : c.cao, anh: self.anh[d.id] || '', svg: svg, ma_don: d.ma_don || '', boc_tach: (d.gia && d.gia.boc_tach) || null, gia: d.gia ? { tong: d.gia.tong, von: von_bo ? von_bo.von : null } : null, von_bo: von_bo };
+      return { id: d.id, cau_hinh: f, pk_bo: pk_bo, phu_kien: pk_bo ? pk_bo.tom_tat : '', ky_hieu: c.ky_hieu || '', so_luong: c.so_luong || 1, vi_tri: c.vi_tri || '', ghi_chu: c.ghi_chu || '', mo_ta: M.moTa(c), he_nhom: (d.gia && d.gia.he_nhom) || self.tenHe(self.heCuaDong(d)), kinh: c.kinh || (d.gia && d.gia.kinh) || '', rong: kh ? kh.rong : c.rong, cao: kh ? kh.cao : c.cao, anh: self.anh[d.id] || '', svg: svg, ma_don: d.ma_don || '', boc_tach: (d.gia && d.gia.boc_tach) || M.bocTachCongThuc(tv, self.fCongThuc(d), self.cd.chia_deu) || null, gia: d.gia ? { tong: d.gia.tong, von: von_bo ? von_bo.von : null } : null, von_bo: von_bo };
     });
   };
   U.tenDonSx = function (bo) {
@@ -3383,15 +3500,17 @@ tr.dang td{background:#eef3f9}
   U.sanXuat = async function (viec, ep_nhanh) {
     const self = this;
     const can_bt = viec !== 'tem' && viec !== 'phieu_giao' && viec !== 'khung_ten';
-    const thieu = (can_bt && !ep_nhanh) ? this.ds.filter((d) => !d.can_chon_mau && !(d.gia && d.gia.boc_tach)) : [];
+    const thieu = (can_bt && !ep_nhanh) ? this.dongChuaBocTach() : [];
     if (thieu.length) {
       if (!this.dr.sanSang().ok) await this.damBaoTrangVe('sanXuat', viec);
       const ss = this.dr.sanSang();
       if (!ss.ok) { this.kq_lo = { loai: 'loi', html: esc(ss.ly_do) }; return this.veDs(); }
       const tt = this.dr.trangThai();
-      let html = '<b>' + thieu.length + ' dòng</b> chưa có số bóc tách. Tiện ích sẽ vẽ lần lượt từng dòng để WindoorCraft bóc tách (như Tính giá), <b>không lưu</b> gì, rồi ' + ({ ban_ve: 'mở bản vẽ sản xuất', excel: 'tải file cắt Excel', gui: 'gửi lên xưởng' }[viec]) + '.';
+      const hoc = this.kieuCanHoc(thieu).length;
+      let html = '<b>' + thieu.length + ' dòng</b> chưa có số bóc tách.' + (hoc ? ' <b>Học công thức</b>: tiện ích vẽ thử ' + hoc + ' kiểu cửa trên WindoorCraft (không lưu), lần sau bóc tách ngay không cần vẽ.' : ' Tiện ích sẽ vẽ lần lượt từng dòng để WindoorCraft bóc tách, <b>không lưu</b> gì.');
       if (tt && !tt.trong && !tt.ma_bo) html += '<br><b>Bản vẽ đang mở chưa lưu sẽ bị xoá.</b>';
-      this.hoi = { html: html, nut: [{ ten: 'Làm', chinh: true, lam: () => self.chayTinhGia(thieu, () => self.sanXuat(viec)) }, { ten: '⚡ Bóc tách nhanh (1 giây)', lam: () => self.sanXuat(viec, true) }, { ten: 'Thôi', lam: () => {} }] };
+      const tiep = () => self.sanXuat(viec);
+      this.hoi = { html: html, nut: (hoc ? [{ ten: 'Học công thức', chinh: true, lam: () => self.hocCongThuc(thieu, tiep) }] : []).concat([{ ten: 'Vẽ từng dòng', chinh: !hoc, lam: () => self.chayTinhGia(thieu, tiep) }, { ten: '⚡ Ước nhanh', lam: () => self.sanXuat(viec, true) }, { ten: 'Thôi', lam: () => {} }]) };
       return this.veDs();
     }
     const bo = this.boSanXuat().map((b) => (ep_nhanh && !b.boc_tach && M.bocTachTuKeHoach) ? Object.assign({}, b, { boc_tach: M.bocTachTuKeHoach(b, self.cd) }) : b);
@@ -3877,6 +3996,26 @@ tr.dang td{background:#eef3f9}
     s.appendChild(h('div', { class: 'hang' }, [h('label', { text: 'Máy chủ' }), h('span', { class: 'o' }, [oMc])]));
     s.appendChild(h('div', { class: 'hang' }, [h('label', { text: 'Khoá gửi' }), h('span', { class: 'o' }, [oK])]));
     s.appendChild(h('div', { class: 'nho2', text: 'Đơn vị mm. Cây, hao đầu, mạch cưa dùng cho bảng tối ưu cây trong file Excel. "Gửi xưởng" đẩy đơn lên phần mềm xưởng; máy cắt mở trang /may của máy chủ (hoặc chạy chương trình tự lấy) để nhận file.' }));
+    // công thức cắt đã học
+    const tv_ct = self.thuVienCt();
+    const muc_ct = Object.keys(tv_ct.ds).map((k) => tv_ct.ds[k]).sort((a, b) => String(a.he_ten + a.mau).localeCompare(String(b.he_ten + b.mau)));
+    s.appendChild(h('div', { class: 'hang' }, [
+      h('label', { text: 'Công thức cắt' }),
+      h('span', { class: 'o', html: muc_ct.length ? 'Đã học <b>' + muc_ct.length + '</b> kiểu cửa' : 'Chưa học kiểu nào' }),
+      h('button', { class: 'nut nho', disabled: !!self.lo, title: 'Vẽ thử các kiểu cửa trong Danh sách trên WindoorCraft (không lưu) để học công thức cắt', text: 'Học từ danh sách', onclick: () => { self.doiThe('ds'); self.hocCongThuc(self.ds); } }),
+      muc_ct.length ? h('button', { class: 'nut nho', text: 'In bảng', title: 'Bảng công thức cắt để kỹ thuật duyệt', onclick: () => self.moCongThuc(muc_ct) }) : null,
+    ]));
+    if (muc_ct.length) {
+      const ds_ct = h('div', { style: 'max-height:220px;overflow:auto' });
+      const MO = { ngoai: ' · mở ngoài', trong: ' · mở trong' };
+      muc_ct.forEach((x) => ds_ct.appendChild(h('div', { class: 'hang', style: 'margin-bottom:2px' }, [
+        h('span', { class: 'o', style: 'font-size:12px', html: '<b>' + esc(x.mau || x.mo_ta) + '</b> · ' + esc(x.he_ten || ('hệ ' + x.he_nhom)) + (x.kinh ? ' · ' + esc(x.kinh) : '') + (MO[x.mo] || '') }),
+        h('button', { class: 'nut nho', text: 'Xem', onclick: () => self.moCongThuc([x]) }),
+        h('button', { class: 'nut nho nguy', title: 'Xoá công thức này (lần sau học lại)', text: '✕', onclick: () => { const t = self.thuVienCt(); delete t.ds[x.chu_ky]; self.luuThuVienCt(t); self.dungCd(); } }),
+      ])));
+      s.appendChild(h('details', {}, [h('summary', { text: 'Các kiểu cửa đã học' }), ds_ct]));
+    }
+    s.appendChild(h('div', { class: 'nho2', text: 'Kiểu cửa đã học thì bản vẽ SX, file cắt, đặt kính lấy số ngay, không cần vẽ. Chép sang máy khác: Xuất cài đặt ở dưới (đã kèm công thức).' }));
 
     // 5b. thông tin trên báo giá & khung tên bản vẽ
     s.appendChild(h('h4', { text: 'Báo giá & Khung tên bản vẽ' }));
@@ -3911,15 +4050,18 @@ tr.dang td{background:#eef3f9}
           const giu_nv = self.anVon() ? { nhan_vien: self.cd.nhan_vien, gia_von: self.cd.gia_von } : null; // máy nhân viên: nạp file không mở được khoá, không đổi giá vốn
           self.cd = M.gopCaiDat(j.cai_dat); if (giu_nv) Object.assign(self.cd, giu_nv); ghi(KHO.cd, self.cd);
           if (Array.isArray(j.danh_sach)) { self.ds = j.danh_sach; self.luuDs(); }
+          let n_ct = 0;
+          const ct_moi = j.cong_thuc ? M.docThuVien(j.cong_thuc) : null;
+          if (ct_moi) { const tv = self.thuVienCt(); n_ct = M.gopThuVien(tv, ct_moi); self.luuThuVienCt(tv); }
           self.veNhomMau(); self.dienForm(); self.demDs(); self.dungCd(); self.veKhoa();
-          self.e.s.cd.insertBefore(h('div', { class: 'tb tot', text: 'Đã nạp cài đặt' + (Array.isArray(j.danh_sach) ? ' và danh sách ' + j.danh_sach.length + ' dòng' : '') + '.' }), self.e.s.cd.firstChild);
+          self.e.s.cd.insertBefore(h('div', { class: 'tb tot', text: 'Đã nạp cài đặt' + (Array.isArray(j.danh_sach) ? ', danh sách ' + j.danh_sach.length + ' dòng' : '') + (n_ct ? ', ' + n_ct + ' công thức cắt' : '') + '.' }), self.e.s.cd.firstChild);
         } catch (e) { self.e.s.cd.insertBefore(h('div', { class: 'tb loi', text: 'Không nạp được: ' + (e.message || e) }), self.e.s.cd.firstChild); }
         tep.value = '';
       };
       r.readAsText(f);
     });
     s.appendChild(h('div', { class: 'viec', style: 'margin-top:0' }, [
-      h('button', { class: 'nut nho', text: 'Xuất cài đặt + danh sách', onclick: () => self.taiVe('mn-windoor-sao-luu-' + new Date().toISOString().slice(0, 10) + '.json', JSON.stringify({ loai: 'mn-windoor', phien_ban: M.PHIEN_BAN, luc: new Date().toISOString(), cai_dat: an_von ? M.boGiaVon(cd, self.ds).cai_dat : cd, danh_sach: an_von ? M.boGiaVon(cd, self.ds).danh_sach : self.ds }, null, 1), 'application/json') }),
+      h('button', { class: 'nut nho', text: 'Xuất cài đặt + danh sách', onclick: () => self.taiVe('mn-windoor-sao-luu-' + new Date().toISOString().slice(0, 10) + '.json', JSON.stringify({ loai: 'mn-windoor', phien_ban: M.PHIEN_BAN, luc: new Date().toISOString(), cai_dat: an_von ? M.boGiaVon(cd, self.ds).cai_dat : cd, danh_sach: an_von ? M.boGiaVon(cd, self.ds).danh_sach : self.ds, cong_thuc: self.thuVienCt() }, null, 1), 'application/json') }),
       h('button', { class: 'nut nho', text: 'Nạp từ file…', onclick: () => tep.click() }), tep,
       h('span', { style: 'flex:1' }),
       h('button', { class: 'nut nho nguy', text: 'Đặt lại mặc định', onclick: () => { const giu = { he_nhom_theo_mau: cd.he_nhom_theo_mau, mau_rieng: cd.mau_rieng, nhan_vien: cd.nhan_vien, gia_von: cd.gia_von, san_xuat: cd.san_xuat }; self.cd = M.gopCaiDat(giu); ghi(KHO.cd, self.cd); self.dungCd(); self.capNhatXem(); } }),
