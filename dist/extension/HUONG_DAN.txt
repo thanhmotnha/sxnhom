@@ -1,5 +1,5 @@
 MỘT NHÀ · VẼ CỬA — tiện ích Chrome cho WindoorCraft (ln.windoorcraft.com)
-Phiên bản 0.5.22 — 18/12/2026
+Phiên bản 0.5.23 — 18/12/2026
 
 CÀI ĐẶT (làm một lần trên mỗi máy, khoảng 2 phút)
 0. Giải nén file MN-Ve-cua-v….zip, chép thư mục "MN-Ve-cua" vào chỗ CỐ ĐỊNH, ví dụ  C:\MotNha\MN-Ve-cua
@@ -11,8 +11,10 @@ CÀI ĐẶT (làm một lần trên mỗi máy, khoảng 2 phút)
 4. Bấm biểu tượng mảnh ghép 🧩 trên thanh Chrome → ghim (📌) "Một Nhà · Vẽ cửa" để luôn thấy biểu tượng.
 5. Vào https://ln.windoorcraft.com, đăng nhập, mở Thiết kế.
    Nút "Một Nhà · Vẽ cửa" hiện trên thanh trên cùng, cạnh logo (hoặc bấm biểu tượng tiện ích để bật/tắt bảng).
-6. Kiểm tra: thẻ Cài đặt → dòng cuối ghi "Một Nhà · Vẽ cửa v0.5.22" (hoặc mới hơn) là xong.
+6. Kiểm tra: thẻ Cài đặt → dòng cuối ghi "Một Nhà · Vẽ cửa v0.5.23" (hoặc mới hơn) là xong.
 Máy đã cài bản cũ: không cần làm gì — mở WindoorCraft, bấm F5 là tự lên bản mới (xem TỰ CẬP NHẬT bên dưới).
+   Riêng TRANG VẼ RIÊNG (từ 0.5.23) cần cài lại một lần: giải nén ZIP mới chép ĐÈ vào thư mục MN-Ve-cua cũ
+   → chrome://extensions → bấm nút tải lại ⟳ ở ô "Một Nhà · Vẽ cửa". Danh sách, cài đặt, công thức giữ nguyên.
    Muốn cài lại cho sạch: chrome://extensions → "Xoá" (Remove) bản cũ → làm lại từ bước 0.
    Danh sách cửa, cài đặt, mẫu riêng lưu theo trang WindoorCraft trong trình duyệt nên KHÔNG mất khi cài lại.
 Chrome báo "Tắt tiện ích ở chế độ dành cho nhà phát triển?" khi mở máy: bấm đóng / giữ lại, KHÔNG bấm Tắt.
@@ -20,6 +22,15 @@ TỰ CẬP NHẬT (từ 0.3.0): mỗi lần mở WindoorCraft, tiện ích tự 
    kiểm chữ ký của Một Nhà rồi mới chạy — không cần chép đè thư mục nữa. Bản mới lên thì F5 là có (chậm nhất ~5 phút).
    Mất mạng: dùng bản đã tải lần trước. Cài đặt → dòng cuối ghi phiên bản đang chạy.
    Chỉ khi đổi khoá ký mới phải cài lại thư mục này.
+
+MỚI Ở 0.5.23
+• TRANG VẼ RIÊNG — không cần WindoorCraft: bấm biểu tượng tiện ích ở trang bất kỳ (hoặc nút "🖥 Trang riêng" trên đầu bảng)
+  → mở tab Một Nhà · Vẽ cửa chiếm cả màn hình: nhập cửa, xem hình, danh sách, báo giá, hợp đồng, bản vẽ SX, file cắt, tem…
+  Số cắt lấy từ công thức đã học (cột trạng thái ghi "Có số cắt" / "Chưa học"). Việc cần WindoorCraft (vẽ, lưu đơn, giá WindoorCraft,
+  học công thức) được ẩn. Danh sách, cài đặt, công thức dùng chung hai chiều với bảng trên WindoorCraft (sửa bên nào bên kia thấy ngay).
+  Trang riêng cũng tự cập nhật có kiểm chữ ký như trên WindoorCraft. Dữ liệu chỉ nằm trong máy.
+• Học hết: Cài đặt → Sản xuất → "Học hết" — học công thức cắt cho MỌI mẫu đã gán hệ nhôm + mọi dòng trong danh sách
+  (vẽ thử, không lưu; kiểu đã học bỏ qua; mỗi kiểu chừng 6 giây). Mẫu chưa gán hệ thì báo để gán.
 
 MỚI Ở 0.5.22
 • Học công thức cắt: bấm Bản vẽ SX / File cắt / Gửi xưởng mà còn dòng chưa có số → nút "Học công thức".

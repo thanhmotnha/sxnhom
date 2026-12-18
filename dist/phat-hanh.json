@@ -1,8 +1,8 @@
 {
-  "ban": "0.5.22",
+  "ban": "0.5.23",
   "tep": "https://raw.githubusercontent.com/thanhmotnha/sxnhom/main/dist/mn-windoor.js",
-  "sha256": "4725771c398265bc6b59d4d7b1b813d991353ca247e570d87b2f076c36c29227",
-  "chu_ky": "BD0e/E2Mee0DZYMjJruENzwFMdfju7wpy+TQ2plgXnUpd1d8EfKPWKTcV3p+924XpQud2usLfZI4ZVB5ynbhNw==",
-  "luc": "2026-12-18T09:22:19.275Z",
-  "ghi_chu": "Học công thức cắt riêng, tự bóc tách kiểu cửa đã học, so khớp WindoorCraft"
+  "sha256": "d858bbc0bb3b61d98cf52593c58affc214d06a90cdf597edcafdd7dbd4c81d1c",
+  "chu_ky": "0YmXE9ySAADc1nPvdeK63Z8yr9XORq2LHkbHPsT/DNiu0yiHHtNaR4yxmGJjj1vg0twpJcNIPbk9g2scKdBHPw==",
+  "luc": "2026-12-18T10:14:09.279Z",
+  "ghi_chu": "Trang vẽ riêng không cần WindoorCraft (dùng chung danh sách, cài đặt, công thức); Học hết công thức cắt mọi mẫu đã gán hệ"
 }

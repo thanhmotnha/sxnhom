@@ -1,4 +1,4 @@
-/* Một Nhà · Vẽ cửa v0.5.22 — tiện ích vẽ cửa nhôm trong WindoorCraft. */
+/* Một Nhà · Vẽ cửa v0.5.23 — tiện ích vẽ cửa nhôm trong WindoorCraft. */
 // ===== src/mnwd-core.js =====
 /* Một Nhà · Vẽ cửa — LÕI TÍNH TOÁN
  * Không phụ thuộc trình duyệt: chạy được trong Node (phép thử) và trong trang WindoorCraft.
@@ -9,7 +9,7 @@
 (function (G) {
   'use strict';
   const M = G.MNWD = G.MNWD || {};
-  M.PHIEN_BAN = '0.5.22';
+  M.PHIEN_BAN = '0.5.23';
   // Nguồn bản mới & khoá công khai kiểm chữ ký (giống bộ nạp nap.js, khoá phải trùng src/khoa-cong.json)
   M.NGUON_BAN = 'https://raw.githubusercontent.com/thanhmotnha/sxnhom/main/dist/phat-hanh.json';
   M.TEP_BAN_HOP_LE = /^https:\/\/raw\.githubusercontent\.com\/thanhmotnha\/sxnhom\/[\w.-]+\/dist\/mn-windoor\.js$/;
@@ -7159,6 +7159,46 @@
   if (typeof module !== 'undefined' && module.exports) module.exports = M;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
+// ===== src/mnwd-rieng.js =====
+/* Một Nhà · Vẽ cửa — TRANG VẼ RIÊNG: chạy không cần WindoorCraft.
+ * Thay cho bộ điều khiển WindoorCraft: danh mục hệ nhôm lấy từ lần mở WindoorCraft gần nhất + các hệ đã học công thức;
+ * việc nào cần WindoorCraft (vẽ, lưu đơn, giá WindoorCraft, học công thức) thì báo rõ, không làm gì.
+ */
+(function (G) {
+  'use strict';
+  const M = G.MNWD;
+  if (!M) return;
+  const CAN = 'Việc này cần WindoorCraft. Trang vẽ riêng chỉ dùng công thức cắt đã học — mở WindoorCraft để vẽ, lưu đơn hoặc học thêm.';
+  const doc = (k) => { try { return JSON.parse(G.localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
+
+  function DriverRieng(win) { this.w = win || G; this.rieng = true; }
+  const D = DriverRieng.prototype;
+  D.daDangNhap = function () { return true; };
+  D.sanSang = function () { return { ok: false, ly_do: CAN }; };
+  D.trangThai = function () { return null; };
+  D.cc = function () { return null; };
+  D.chuaLuu = function () { return false; };
+  D.dsKinh = function () { return []; };
+  D.dsKieuLua = function () { return []; };
+  D.dsBoCuaDon = function () { return []; };
+  /** Hệ nhôm: danh mục nhớ từ WindoorCraft, thêm hệ có trong thư viện công thức mà danh mục chưa có */
+  D.dsHeNhom = function () {
+    const ds = (doc('mnwd.he_luu') || []).filter((p) => p && p.id).map((p) => ({ id: p.id, nhom: p.nhom || '', ten: p.ten || ('Hệ ' + p.id) }));
+    const co = {};
+    ds.forEach((p) => { co[String(p.id)] = 1; });
+    const tv = (M.docThuVien && (M.docThuVien(doc('mnwd.congthuc')) || M.docThuVien(null))) || { ds: {} };
+    Object.keys(tv.ds).forEach((k) => {
+      const x = tv.ds[k];
+      if (x && x.he_nhom && !co[String(x.he_nhom)]) { co[String(x.he_nhom)] = 1; ds.push({ id: x.he_nhom, nhom: 'Đã học công thức', ten: x.he_ten || ('Hệ ' + x.he_nhom) }); }
+    });
+    return ds;
+  };
+  ['ve', 'luu', 'tinhGia', 'chupHinh', 'dienThongTin', 'moBoTrongDon', 'docBanVeHienTai', 'moDon', 'donMoi', 'moThietKe', 'moToiUu', 'moIn', 'hoanTac',
+    'vungTrong', 'canhVaoVung', 'bienDang', 'chiaDeuTheoPm', 'kinhDangChon'].forEach((n) => { D[n] = function () { throw new Error(CAN); }; });
+
+  M.DriverRieng = DriverRieng;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
 // ===== src/mnwd-ui.js =====
 /* Một Nhà · Vẽ cửa — BẢNG ĐIỀU KHIỂN (chạy trong trang WindoorCraft)
  * Một bảng nổi, 3 thẻ: Vẽ nhanh · Danh sách · Cài đặt. Viết bằng DOM thuần trong Shadow DOM để CSS hai bên không lẫn nhau.
@@ -7166,7 +7206,10 @@
 (function (G) {
   'use strict';
   const M = G.MNWD = G.MNWD || {};
-  const KHO = { cd: 'mnwd.caidat', ds: 'mnwd.danhsach', f: 'mnwd.form', vt: 'mnwd.vitri', tu_don: 'mnwd.tudon', ct: 'mnwd.congthuc' };
+  const KHO = { cd: 'mnwd.caidat', ds: 'mnwd.danhsach', f: 'mnwd.form', vt: 'mnwd.vitri', tu_don: 'mnwd.tudon', ct: 'mnwd.congthuc', he: 'mnwd.he_luu', he_chon: 'mnwd.he_chon' };
+  /** Dữ liệu dùng chung giữa bảng trên WindoorCraft và Trang vẽ riêng (tiện ích chép qua lại, bản ghi sau thắng) */
+  const DONG_BO = [KHO.cd, KHO.ds, KHO.tu_don, KHO.ct, KHO.he, KHO.he_chon];
+  M.KHO_DONG_BO = DONG_BO;
 
   const CSS = `
 :host{all:initial}
@@ -7178,6 +7221,15 @@
 .mo svg{display:block}
 .bang{position:fixed;left:212px;top:52px;width:436px;max-height:calc(100vh - 64px);background:#fff;border:1px solid #c5cedb;border-radius:10px;box-shadow:0 10px 34px rgba(16,36,64,.28);display:flex;flex-direction:column;overflow:hidden}
 .bang.an{display:none}
+.goc.rieng{position:static;pointer-events:auto;min-height:100vh;background:#eef2f7}
+.goc.rieng .bang{position:relative;left:auto!important;top:auto!important;width:auto;max-width:1320px;margin:0 auto;max-height:none;min-height:100vh;border-radius:0;border-width:0 1px;box-shadow:none}
+.goc.rieng .bang.haicot .hai{grid-template-columns:440px minmax(0,1fr)}
+.goc.rieng .bang.haicot section[data-s=cd]{max-width:760px}
+.goc.rieng .dau{cursor:default}
+.goc.rieng .than{overflow:visible}
+.goc.rieng .chan{position:sticky;bottom:0;background:#fff}
+.goc.rieng .can-wc,.goc.rieng .mo{display:none!important}
+.dau .nut-rieng{width:auto;padding:0 7px;font-size:11.5px;font-weight:600}
 .bang.haicot{width:880px}
 .bang.rong-ds{width:max(436px,min(880px,calc(100vw - 16px)))}
 .bang.haicot .hai{display:grid;grid-template-columns:412px minmax(0,1fr);gap:18px;align-items:start}
@@ -7428,7 +7480,13 @@ tr.dang td{background:#eef3f9}
   };
   const esc = (s) => String(s === undefined || s === null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const doc = (k, md) => { try { const v = G.localStorage.getItem(k); return v ? JSON.parse(v) : md; } catch (e) { return md; } };
-  const ghi = (k, v) => { try { G.localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* đầy bộ nhớ / chế độ ẩn danh */ } };
+  const ghi = (k, v) => { try { G.localStorage.setItem(k, JSON.stringify(v)); daGhi(k); } catch (e) { /* đầy bộ nhớ / chế độ ẩn danh */ } };
+  /** Ghi dữ liệu dùng chung: đánh dấu giờ ghi rồi báo cho cầu nối của tiện ích chép sang Trang vẽ riêng */
+  const daGhi = (k) => {
+    if (DONG_BO.indexOf(k) < 0) return;
+    try { const l = JSON.parse(G.localStorage.getItem('mnwd.luc') || '{}') || {}; l[k] = Date.now(); G.localStorage.setItem('mnwd.luc', JSON.stringify(l)); } catch (e) { /* bỏ qua */ }
+    try { G.dispatchEvent(new G.CustomEvent('mnwd-ghi', { detail: k })); } catch (e) { /* bỏ qua */ }
+  };
   const cho = (ms) => new Promise((r) => setTimeout(r, ms));
   /** D1 → D2, S09 → S10, "Cửa A" → "Cửa A" */
   M.kyHieuKe = function (s) {
@@ -7463,6 +7521,8 @@ tr.dang td{background:#eef3f9}
 
   function UI(dr) {
     this.dr = dr;
+    this.rieng = !!(dr && dr.rieng); // Trang vẽ riêng: không có WindoorCraft, chỉ dùng công thức đã học
+    if (this.rieng) this._he_wc = Number(doc(KHO.he_chon, 0)) || null;
     this.cd = M.gopCaiDat(doc(KHO.cd, null));
     this.ds = doc(KHO.ds, []) || [];
     this.tu_don = doc(KHO.tu_don, []) || [];
@@ -7490,7 +7550,7 @@ tr.dang td{background:#eef3f9}
     host.id = 'mnwd-host';
     const sh = this.sh = host.attachShadow({ mode: 'open' });
     sh.appendChild(h('style', { text: CSS }));
-    const goc = this.goc = h('div', { class: 'goc' });
+    const goc = this.goc = h('div', { class: 'goc' + (this.rieng ? ' rieng' : '') });
     sh.appendChild(goc);
     const self = this;
     this.e.nut_mo = h('button', { class: 'mo', title: 'Mở bảng Vẽ cửa', onclick: () => self.batTat(true), html: '<svg width="16" height="16" viewBox="0 0 16 16"><rect x="1.5" y="1.5" width="13" height="13" fill="none" stroke="#fff" stroke-width="1.6"/><line x1="8" y1="1.5" x2="8" y2="14.5" stroke="#fff" stroke-width="1.3"/><line x1="1.5" y1="5.5" x2="14.5" y2="5.5" stroke="#fff" stroke-width="1.3"/></svg><span>Một Nhà · Vẽ cửa</span>' });
@@ -7499,10 +7559,11 @@ tr.dang td{background:#eef3f9}
     this.e.dau = h('div', { class: 'dau' }, [
       h('b', { text: 'Một Nhà · Vẽ cửa' }), h('span', { class: 'pb', text: 'v' + M.PHIEN_BAN }), h('span', { class: 'gian' }),
       (this.e.ban_moi = h('button', { class: 'ban-moi', style: 'display:none', onclick: () => self.capNhatNgay() })),
+      (this.e.nut_rieng = h('button', { class: 'nut-rieng', style: 'display:none', title: 'Mở Trang vẽ riêng (không cần WindoorCraft) ở tab mới — dùng chung danh sách, cài đặt, công thức', text: '🖥 Trang riêng', onclick: () => self.moTrangRieng() })),
       (this.e.nut_khoa = h('button', { class: 'khoa', title: '', text: '🔓', onclick: () => self.bamKhoa() })),
-      h('button', { title: 'Đổi bảng hẹp / rộng', text: '◫', onclick: () => { if (self.the === 'ds') { self.ds_rong = self.ds_rong === false; self.rongDs(); } else self.datRong(!self.rong_bang, true); } }),
-      h('button', { title: 'Thu gọn / mở rộng', text: '–', onclick: () => { self.gon = !self.gon; self.e.than.classList.toggle('gon', self.gon); self.e.the.style.display = self.gon ? 'none' : ''; } }),
-      h('button', { title: 'Đóng bảng', text: '×', onclick: () => self.batTat(false) }),
+      h('button', { class: 'can-wc', title: 'Đổi bảng hẹp / rộng', text: '◫', onclick: () => { if (self.the === 'ds') { self.ds_rong = self.ds_rong === false; self.rongDs(); } else self.datRong(!self.rong_bang, true); } }),
+      h('button', { class: 'can-wc', title: 'Thu gọn / mở rộng', text: '–', onclick: () => { self.gon = !self.gon; self.e.than.classList.toggle('gon', self.gon); self.e.the.style.display = self.gon ? 'none' : ''; } }),
+      h('button', { class: 'can-wc', title: 'Đóng bảng', text: '×', onclick: () => self.batTat(false) }),
     ]);
     this.e.the = h('div', { class: 'the' });
     [['ve', 'Vẽ nhanh'], ['ds', 'Danh sách'], ['cd', 'Cài đặt']].forEach((t) => {
@@ -7532,6 +7593,10 @@ tr.dang td{background:#eef3f9}
     // Mở WindoorCraft ở nhiều tab: tab khác lưu cài đặt → tab này nhận bản mới, không ghi đè bằng bản cũ đang giữ
     this._khi_kho = function (ev) { if (ev && ev.key === KHO.cd && ev.newValue) self.nhanCaiDatTabKhac(ev.newValue); };
     G.addEventListener('storage', this._khi_kho);
+    // Cầu nối tiện ích vừa chép dữ liệu từ Trang vẽ riêng (hoặc ngược lại) → nạp lại phần đó
+    this._khi_kho_doi = function (ev) { self.nhanKhoDoi(ev && ev.detail); };
+    G.addEventListener('mnwd-kho-doi', this._khi_kho_doi);
+    if (this.rieng) this.datRong(true, false);
     this._xem_ban = Date.now() - 29 * 60000; // xem bản mới sau ~1 phút (bộ nạp vừa hỏi lúc mở trang), rồi 30 phút / lần
     this.nhip();
     try {
@@ -7548,6 +7613,7 @@ tr.dang td{background:#eef3f9}
           else if (tv.viec === 'bamVeVaLuu') { self.bamVeVaLuu(); }
           else if (tv.viec === 'dongBoTuWindoor') { self.doiThe('ds'); self.dongBoTuWindoor(); }
           else if (tv.viec === 'hocCongThuc') { self.doiThe('ds'); self.hocCongThuc(self.ds); }
+          else if (tv.viec === 'hocHet') { self.hocHet(); }
           else self.bamVe();
         }, 200);
       }
@@ -7564,6 +7630,7 @@ tr.dang td{background:#eef3f9}
     ['keydown', 'keyup', 'keypress'].forEach((k) => G.removeEventListener(k, self._chan_phim, true));
     G.removeEventListener('resize', this._khi_doi_co); G.clearTimeout(this._hen_co);
     if (this._khi_kho) { G.removeEventListener('storage', this._khi_kho); this._khi_kho = null; }
+    if (this._khi_kho_doi) { G.removeEventListener('mnwd-kho-doi', this._khi_kho_doi); this._khi_kho_doi = null; }
     if (this.host && this.host.parentNode) this.host.parentNode.removeChild(this.host);
     this.host = null;
   };
@@ -7581,6 +7648,29 @@ tr.dang td{background:#eef3f9}
     const dang = this.sh && this.sh.activeElement;
     if (this.e.s && this.e.s.cd) Array.prototype.forEach.call(this.e.s.cd.querySelectorAll('input.so'), (i) => { if (i._lay && i !== dang) i.value = String(i._lay()).replace('.', ','); });
   };
+  /** Dữ liệu dùng chung vừa đổi ở nơi khác (Trang vẽ riêng ↔ WindoorCraft): nạp lại, không đụng việc đang chạy */
+  U.nhanKhoDoi = function (ds_k) {
+    const self = this;
+    (Array.isArray(ds_k) ? ds_k : [ds_k]).forEach((k) => {
+      if (k === KHO.cd) { let v = null; try { v = G.localStorage.getItem(KHO.cd); } catch (e) { v = null; } if (v) self.nhanCaiDatTabKhac(v); }
+      else if (k === KHO.ds) {
+        if (self.lo || self.ban) return;
+        self.ds = doc(KHO.ds, []) || [];
+        if (self.sua && !self.timDong(self.sua)) self.sua = null;
+        if (!self.host) return;
+        self.demDs();
+        if (self.the === 'ds') self.veDs(); else if (self.the === 've') self.veNut();
+      } else if (k === KHO.tu_don) self.tu_don = doc(KHO.tu_don, []) || [];
+      else if (k === KHO.ct) { if (self.host && self.the === 'cd' && !(self.sh && self.sh.activeElement)) self.dungCd(); }
+      else if (k === KHO.he && self.rieng) { self._dau_he = null; if (self.host) self.napHeNhom(); }
+    });
+  };
+  /** Bảng trên WindoorCraft: có cầu nối tiện ích bản mới thì mở được Trang vẽ riêng ở tab mới */
+  U.coTrangRieng = function () {
+    if (this.rieng) return false;
+    try { return Number(G.document.documentElement.getAttribute('data-mnwd-cau') || 0) >= 2; } catch (e) { return false; }
+  };
+  U.moTrangRieng = function () { try { G.dispatchEvent(new G.CustomEvent('mnwd-mo-rieng')); } catch (e) { /* bỏ qua */ } };
   /**
    * Xem có bản mới trên GitHub không. Có thì tải sẵn mã (kiểm chữ ký) vào chỗ bộ nạp đọc (mnwd.ban_tai)
    * và hiện nút "Có bản mới" — bấm là tải lại trang dùng ngay, không phải chờ hay F5 hai lần.
@@ -7760,10 +7850,24 @@ tr.dang td{background:#eef3f9}
     this._hienNutMo();
     if (Date.now() - (this._xem_ban || 0) > 30 * 60000) this.xemBanMoi();
     if (G.__mnwd_ban_moi && !this.ban_moi) this.veBanMoi();
+    if (this.e.nut_rieng) this.e.nut_rieng.style.display = this.coTrangRieng() ? '' : 'none';
+    if (this.rieng) {
+      this._he_wc = Number(doc(KHO.he_chon, 0)) || null; // hệ chọn gần nhất trên WindoorCraft
+      this.e.chan.children[0].className = 'cham tot';
+      let raw = '';
+      try { raw = G.localStorage.getItem(KHO.ct) || ''; } catch (e) { raw = ''; }
+      if (raw !== this._ct_raw) { this._ct_raw = raw; this._so_ct = Object.keys(this.thuVienCt().ds).length; }
+      this.e.chan.children[1].textContent = 'Trang vẽ riêng — không cần WindoorCraft · ' + (this._so_ct || 0) + ' kiểu cửa đã học công thức';
+      this.e.mo_tk.style.display = 'none';
+      return;
+    }
     let tt = null;
     try { tt = this.dr.sanSang().ok ? this.dr.trangThai() : null; } catch (e) { tt = null; }
     this.tt = tt;
-    if (tt && tt.he_nhom && tt.he_nhom.id) this._he_wc = Number(tt.he_nhom.id); // dòng "giữ hệ đang chọn" dùng hệ này khi tra công thức
+    if (tt && tt.he_nhom && tt.he_nhom.id) { // dòng "giữ hệ đang chọn" dùng hệ này khi tra công thức — nhớ cho Trang vẽ riêng
+      this._he_wc = Number(tt.he_nhom.id);
+      if (this._he_wc !== this._he_wc_luu) { this._he_wc_luu = this._he_wc; if (Number(doc(KHO.he_chon, 0)) !== this._he_wc) ghi(KHO.he_chon, this._he_wc); }
+    }
     const cham = this.e.chan.children[0], chu = this.e.chan.children[1];
     this.e.mo_tk.style.display = tt ? 'none' : '';
     if (!tt) {
@@ -8178,9 +8282,13 @@ tr.dang td{background:#eef3f9}
     const dau = ds.map((p) => p.id).join(',');
     if (this._dau_he === dau && e.he_nhom.options.length > 1) return;
     this._dau_he = dau; this._da_nap_he = ds.length > 0;
+    if (!this.rieng && ds.length) { // nhớ danh mục hệ cho Trang vẽ riêng
+      const gon = ds.map((p) => ({ id: p.id, nhom: p.nhom || '', ten: p.ten || '' }));
+      if (JSON.stringify(doc(KHO.he, null)) !== JSON.stringify(gon)) ghi(KHO.he, gon);
+    }
     const giu = e.he_nhom.value;
     e.he_nhom.textContent = '';
-    e.he_nhom.appendChild(h('option', { value: '', text: 'Giữ hệ đang chọn trong WindoorCraft' }));
+    e.he_nhom.appendChild(h('option', { value: '', text: this.rieng ? 'Theo mẫu / hệ chọn gần nhất trên WindoorCraft' : 'Giữ hệ đang chọn trong WindoorCraft' }));
     let nhom = null, og = null;
     ds.forEach((p) => {
       if (p.nhom !== nhom) { nhom = p.nhom; og = h('optgroup', { label: nhom || 'Khác' }); e.he_nhom.appendChild(og); }
@@ -8411,9 +8519,9 @@ tr.dang td{background:#eef3f9}
       e.viec.appendChild(h('button', { class: 'nut chinh', disabled: loi || ban, text: 'Cập nhật dòng ' + ((d && d.cau_hinh.ky_hieu) || '') + ' trong danh sách', onclick: () => self.capNhatDong() }));
       e.viec.appendChild(h('button', { class: 'nut', text: 'Thôi sửa', onclick: () => { self.sua = null; self.veNut(); } }));
     } else {
-      e.viec.appendChild(h('button', { class: 'nut chinh', disabled: loi || ban, text: ban && this.ban.viec === 've' ? 'Đang vẽ…' : 'Vẽ vào WindoorCraft', onclick: () => self.bamVe() }));
-      e.viec.appendChild(h('button', { class: 'nut luu-ngay', disabled: loi || ban, title: 'Vẽ bộ cửa này vào WindoorCraft, tự bấm Lưu lại vào đơn hàng và đồng bộ ngay sang Danh sách', text: ban && this.ban.viec === 'luu' ? 'Đang lưu…' : '💾 Vẽ & Lưu vào đơn', onclick: () => self.bamVeVaLuu() }));
-      e.viec.appendChild(h('button', { class: 'nut', disabled: loi || ban, title: 'Thêm bộ cửa này vào danh sách công trình', text: '+ Danh sách', onclick: () => self.themVaoDs() }));
+      e.viec.appendChild(h('button', { class: 'nut chinh can-wc', disabled: loi || ban, text: ban && this.ban.viec === 've' ? 'Đang vẽ…' : 'Vẽ vào WindoorCraft', onclick: () => self.bamVe() }));
+      e.viec.appendChild(h('button', { class: 'nut luu-ngay can-wc', disabled: loi || ban, title: 'Vẽ bộ cửa này vào WindoorCraft, tự bấm Lưu lại vào đơn hàng và đồng bộ ngay sang Danh sách', text: ban && this.ban.viec === 'luu' ? 'Đang lưu…' : '💾 Vẽ & Lưu vào đơn', onclick: () => self.bamVeVaLuu() }));
+      e.viec.appendChild(h('button', { class: 'nut' + (this.rieng ? ' chinh' : ''), disabled: loi || ban, title: 'Thêm bộ cửa này vào danh sách công trình', text: '+ Danh sách', onclick: () => self.themVaoDs() }));
       e.viec.appendChild(h('button', { class: 'nut', disabled: loi || ban, title: 'Lưu cấu tạo đang nhập thành mẫu riêng của xưởng', text: 'Lưu mẫu', onclick: () => self.hoiLuuMau() }));
     }
     e.kq.textContent = '';
@@ -8475,8 +8583,8 @@ tr.dang td{background:#eef3f9}
           ]),
           strip,
           ds_ve.length ? h('div', { class: 'viec', style: 'margin-top:5px' }, [
-            h('button', { class: 'nut nho chinh', disabled: ban, title: 'Vẽ và lưu toàn bộ ' + ds_ve.length + ' bộ trong danh sách vào 1 đơn hàng', text: '⚡ Vẽ & lưu ngay cả loạt (' + ds_ve.length + ' bộ)', onclick: () => self.chayLoNgay(true) }),
-            con.length && con.length < ds_ve.length ? h('button', { class: 'nut nho', disabled: ban, title: 'Chỉ vẽ tiếp ' + con.length + ' bộ mới thêm vào đơn đang mở', text: '+ Vẽ tiếp ' + con.length + ' bộ mới', onclick: () => self.chayLoNgay(false) }) : null,
+            h('button', { class: 'nut nho chinh can-wc', disabled: ban, title: 'Vẽ và lưu toàn bộ ' + ds_ve.length + ' bộ trong danh sách vào 1 đơn hàng', text: '⚡ Vẽ & lưu ngay cả loạt (' + ds_ve.length + ' bộ)', onclick: () => self.chayLoNgay(true) }),
+            con.length && con.length < ds_ve.length ? h('button', { class: 'nut nho can-wc', disabled: ban, title: 'Chỉ vẽ tiếp ' + con.length + ' bộ mới thêm vào đơn đang mở', text: '+ Vẽ tiếp ' + con.length + ' bộ mới', onclick: () => self.chayLoNgay(false) }) : null,
             h('button', { class: 'nut nho', text: 'Xem danh sách', onclick: () => self.doiThe('ds') }),
           ]) : null,
         ]));
@@ -8509,6 +8617,11 @@ tr.dang td{background:#eef3f9}
   U.damBaoTrangVe = async function (viec, tham_so) {
     let ss = this.dr.sanSang();
     if (ss.ok) return true;
+    if (this.rieng) { // Trang vẽ riêng không mở được WindoorCraft — báo rồi thôi
+      const tb0 = { loai: 'cb', html: esc(ss.ly_do) };
+      if (this.the === 'ds') { this.kq_lo = tb0; this.veDs(); } else { this.kq = tb0; this.veNut(); }
+      return false;
+    }
     const cc0 = this.dr.cc();
     if (cc0 && cc0.shapeManager && cc0.shapeManager.readonly) return false;
     this.ban = { viec: 've' };
@@ -8853,6 +8966,7 @@ tr.dang td{background:#eef3f9}
   /** Thanh trạng thái & nút đồng bộ 2 chiều với Đơn hàng WindoorCraft ở đầu thẻ Danh sách */
   U.veThanhDonWc = function (ban) {
     const self = this;
+    if (this.rieng) return null; // thanh đơn hàng WindoorCraft
     let tt = null;
     try { tt = this.dr.sanSang().ok ? this.dr.trangThai() : this.tt; } catch (e) { tt = this.tt; }
     const ma_don_wc = (tt && tt.ma_don) || '';
@@ -9553,7 +9667,7 @@ tr.dang td{background:#eef3f9}
       h('button', { class: 'nut nho chinh', disabled: ban, title: 'Nhập nhanh 1 loạt cửa (nhiều kích thước cùng lúc) rồi vẽ 1 lần', text: '+ Thêm loạt cửa', onclick: () => self.moThemLo() }),
       h('button', { class: 'nut nho', disabled: ban, title: 'Dán trực tiếp tin nhắn Zalo của khách/thợ (VD: "Cửa chính 4 cánh 2m8x2m7, 3 cửa phòng ngủ 930x2200") hoặc bảng Excel', text: '📋 Dán từ Zalo / Excel', onclick: () => self.moDan() }),
       h('button', { class: 'nut nho', disabled: ban, title: '1-Click tạo trọn bộ cửa mẫu theo Công trình (Nhà ống 3 tầng, Biệt thự 2 tầng, Nhà cấp 4) chuẩn số Đỏ Lỗ Ban', text: '🏠 Combo mẫu', onclick: () => { self._mo_combo = !self._mo_combo; self.veDs(); } }),
-      h('button', { class: 'nut nho', disabled: ban, title: 'Đồng bộ / Lấy các bộ cửa từ đơn hàng đang mở trên WindoorCraft về Danh sách', text: '🔄 Đồng bộ từ Windoor', onclick: () => self.dongBoTuWindoor() }),
+      h('button', { class: 'nut nho can-wc', disabled: ban, title: 'Đồng bộ / Lấy các bộ cửa từ đơn hàng đang mở trên WindoorCraft về Danh sách', text: '🔄 Đồng bộ từ Windoor', onclick: () => self.dongBoTuWindoor() }),
       h('span', { style: 'flex:1' }),
       so_undo > 0 ? h('button', { class: 'nut nho', disabled: ban, style: 'background:#fffbeb;border-color:#f59e0b;color:#92400e;font-weight:700', title: 'Hoàn tác (khôi phục) lại thao tác vừa xoá hoặc sửa trong Danh sách', text: '↩ Hoàn tác (' + so_undo + ')', onclick: () => self.hoanTacDs() }) : null,
       (() => {
@@ -9646,7 +9760,10 @@ tr.dang td{background:#eef3f9}
           pk_d ? h('div', { class: 'pk-ds', title: 'Phụ kiện khoá: ' + pk_d.tom_tat, text: '🔑 ' + pk_d.tom_tat_ngan }) : null,
         ]),
       ]);
-      const tt = h('span', { class: 'tt ' + d.trang_thai, title: d.loi || (d.ma_bo ? 'Mã bộ ' + d.ma_bo + ' · đơn #' + d.ma_don : ''), text: M.TEN_TRANG_THAI[d.trang_thai] || d.trang_thai });
+      const co_so = self.rieng && self.coSoCat(d);
+      const tt = self.rieng
+        ? h('span', { class: 'tt ' + (co_so ? 'da_luu' : 'cho'), title: co_so ? 'Có số cắt (công thức đã học) — ra được bản vẽ SX, file cắt' : 'Kiểu cửa này chưa học công thức — mở WindoorCraft bấm Học hết', text: co_so ? 'Có số cắt' : 'Chưa học' })
+        : h('span', { class: 'tt ' + d.trang_thai, title: d.loi || (d.ma_bo ? 'Mã bộ ' + d.ma_bo + ' · đơn #' + d.ma_don : ''), text: M.TEN_TRANG_THAI[d.trang_thai] || d.trang_thai });
       const td_kh = h('td', { class: 'sua-nhanh-o', title: '💡 Bấm vào đây để sửa nhanh Ký hiệu · Vị trí · Loại kính ngay tại bảng', onclick: () => self.suaNhanhKhVt(d, td_kh) }, [h('b', { text: c.ky_hieu || '—' }), c.vi_tri ? h('div', { class: 'nho2', text: c.vi_tri }) : null, c.kinh ? h('div', { class: 'nho2', title: 'Loại kính ghi cho dòng này', text: c.kinh }) : null]);
       const td_kt = h('td', { class: 's sua-nhanh-o', title: '💡 Bấm vào đây để sửa nhanh Rộng × Cao ngay tại bảng', text: M.ghi(c.rong) + ' × ' + M.ghi(c.cao) + (c.kieu_so === 'o_cho' ? ' (ô chờ)' : ''), onclick: () => self.suaNhanhKt(d, td_kt) });
       const td_sl = h('td', { class: 's sua-nhanh-o', title: '💡 Bấm vào đây để sửa nhanh Số lượng bộ ngay tại bảng', text: String(c.so_luong), onclick: () => self.suaNhanhSl(d, td_sl) });
@@ -9663,7 +9780,7 @@ tr.dang td{background:#eef3f9}
         h('td', { style: 'white-space:nowrap;text-align:right' }, [
           self.ds.length > 1 ? h('button', { class: 'lien', disabled: ban, title: 'Chuyển dòng này lên trên', text: '↑', onclick: () => self.diChuyenDong(d.id, -1) }) : null,
           self.ds.length > 1 ? h('button', { class: 'lien', disabled: ban, title: 'Chuyển dòng này xuống dưới', text: '↓', onclick: () => self.diChuyenDong(d.id, 1) }) : null,
-          h('button', { class: 'lien', disabled: ban || !!d.can_chon_mau, text: 'Vẽ', onclick: () => self.veDong(d.id) }),
+          h('button', { class: 'lien can-wc', disabled: ban || !!d.can_chon_mau, text: 'Vẽ', onclick: () => self.veDong(d.id) }),
           h('button', { class: 'lien', disabled: ban, text: 'Sửa', onclick: () => { self.sua = d.id; self.f = M.chuanHoa(d.cau_hinh, self.cd); self.kq = null; self.hoi = null; self.nhom = self.f.loai; self.veNhomMau(); self.dienForm(); self.doiThe('ve'); } }),
           h('button', { class: 'lien', disabled: ban, title: 'Nhân bản bộ cửa này xuống dòng dưới (tự tăng ký hiệu D1 → D2)', text: 'Copy', onclick: () => self.nhanBanDong(d.id) }),
           h('button', { class: 'lien xoa', disabled: ban, text: 'Xoá', onclick: () => { self.ghiLichSuDs('Xoá cửa ' + (c.ky_hieu || '')); self.ds = self.ds.filter((x) => x.id !== d.id); if (self.dang_mo === d.id) self.dang_mo = null; self.luuDs(); self.demDs(); self.veDs(); } }),
@@ -9676,7 +9793,7 @@ tr.dang td{background:#eef3f9}
     const con = this.ds.filter((d) => d.trang_thai !== 'da_luu' && !d.can_chon_mau);
     const thieu = this.ds.filter((d) => d.can_chon_mau).length;
     const tong_bo = this.ds.reduce((a, d) => a + (d.cau_hinh.so_luong || 1), 0);
-    s.appendChild(h('div', { class: 'nho2', style: 'margin:6px 0 0', text: this.ds.length + ' dòng · ' + tong_bo + ' bộ · còn ' + con.length + ' dòng chưa lưu' + (thieu ? ' · ' + thieu + ' dòng chưa chọn mẫu' : '') }));
+    s.appendChild(h('div', { class: 'nho2', style: 'margin:6px 0 0', text: this.ds.length + ' dòng · ' + tong_bo + ' bộ · ' + (this.rieng ? this.ds.filter((d) => self.coSoCat(d)).length + ' dòng có số cắt' : 'còn ' + con.length + ' dòng chưa lưu') + (thieu ? ' · ' + thieu + ' dòng chưa chọn mẫu' : '') }));
     const bgia = M.bangBaoGia(this.ds, this.cd.bao_gia, this.cd);
     const chua_gia = this.ds.filter((d) => !d.gia && !d.can_chon_mau);
     // dòng chưa có giá WindoorCraft: chưa có giá, hoặc mới là giá ước tính ⚡ theo định mức xưởng
@@ -9710,7 +9827,7 @@ tr.dang td{background:#eef3f9}
       })(),
       h('button', { class: 'nut nho', disabled: ban || !ds_ve.length, title: 'So sánh nhanh 3 Phương án Giá (Tiết kiệm Draho · Tiêu chuẩn 3H/Kinlong · Cao cấp Cmech) để tư vấn chốt khách', text: '⚖️ 3 Phương án giá', onclick: () => self.moSoSanhGia() }),
       h('button', { class: 'nut nho', disabled: ban || !ds_ve.length, title: 'Tính nhanh 1 giây theo định mức Hệ nhôm · Kính · Phụ kiện khoá của xưởng (không cần chờ vẽ trong WindoorCraft)', text: '⚡ Tính nhanh 1 giây', onclick: () => self.tinhNhanhDs() }),
-      h('button', { class: 'nut nho', disabled: ban || !can_gia_wc.length, title: 'Vẽ lần lượt từng dòng chưa có giá WindoorCraft (kể cả dòng đang là giá ước tính ⚡) và hỏi giá chính xác của WindoorCraft. Không lưu đơn hàng.', text: 'Tính giá' + (can_gia_wc.length ? ' ' + can_gia_wc.length + ' dòng' : ''), onclick: () => self.hoiTinhGia() }),
+      h('button', { class: 'nut nho can-wc', disabled: ban || !can_gia_wc.length, title: 'Vẽ lần lượt từng dòng chưa có giá WindoorCraft (kể cả dòng đang là giá ước tính ⚡) và hỏi giá chính xác của WindoorCraft. Không lưu đơn hàng.', text: 'Tính giá' + (can_gia_wc.length ? ' ' + can_gia_wc.length + ' dòng' : ''), onclick: () => self.hoiTinhGia() }),
       h('button', { class: 'nut nho', disabled: ban || !ds_ve.length, style: 'background:#0068ff;border-color:#0068ff;color:#fff', title: 'Copy ngay nội dung Báo giá kèm Link xem Online (có hình vẽ cửa) để dán thẳng vào Zalo gửi khách', text: '📋 Copy Zalo + Link Online', onclick: () => self.copyZaloNhanh() }),
       h('button', { class: 'nut nho chinh', disabled: ban || !ds_ve.length, title: 'Mở trang Báo giá gửi khách (có hình từng bộ cửa) — in A4, lưu PDF, tải file hoặc copy gửi Zalo', text: 'Báo giá', onclick: () => self.moBaoGia() }),
     ]));
@@ -9816,8 +9933,8 @@ tr.dang td{background:#eef3f9}
     } else {
       if (this.kq_lo) s.appendChild(h('div', { class: 'tb ' + this.kq_lo.loai, html: this.kq_lo.html }, this.kq_lo.nut ? [h('div', { class: 'nuts' }, this.kq_lo.nut)] : []));
       s.appendChild(h('div', { class: 'viec' }, [
-        h('button', { class: 'nut', disabled: ban || !con.length, text: 'Vẽ và lưu cả ' + con.length + ' dòng vào một đơn hàng', onclick: () => self.hoiLo() }),
-        h('button', { class: 'nut', disabled: ban || !con.length, title: 'Vẽ dòng chưa vẽ kế tiếp, anh tự xem rồi bấm Lưu lại trong WindoorCraft', text: 'Vẽ dòng kế', onclick: () => { const d = self.ds.filter((x) => x.trang_thai === 'cho' && !x.can_chon_mau)[0] || con[0]; if (d) self.veDong(d.id); } }),
+        h('button', { class: 'nut can-wc', disabled: ban || !con.length, text: 'Vẽ và lưu cả ' + con.length + ' dòng vào một đơn hàng', onclick: () => self.hoiLo() }),
+        h('button', { class: 'nut can-wc', disabled: ban || !con.length, title: 'Vẽ dòng chưa vẽ kế tiếp, anh tự xem rồi bấm Lưu lại trong WindoorCraft', text: 'Vẽ dòng kế', onclick: () => { const d = self.ds.filter((x) => x.trang_thai === 'cho' && !x.can_chon_mau)[0] || con[0]; if (d) self.veDong(d.id); } }),
       ]));
     }
   };
@@ -10281,9 +10398,9 @@ tr.dang td{background:#eef3f9}
     return [
       h('button', { class: 'nut nho chinh', title: 'Mở trang Báo giá gửi khách có hình vẽ từng bộ cửa (in A4, lưu PDF, xuất file Word/HTML hoặc copy gửi Zalo)', text: '📄 Báo giá gửi khách (có hình)', onclick: () => self.moBaoGia() }),
       h('button', { class: 'nut nho chinh', title: 'Mở Bản vẽ kỹ thuật theo Khung tên riêng của xưởng (A4 Ngang, 100% tiếng Việt, sửa chữ & logo trực tiếp)', text: '📐 Bản vẽ Khung tên (của tôi)', onclick: () => self.sanXuat('khung_ten') }),
-      h('button', { class: 'nut nho', title: 'Trang đơn hàng của WindoorCraft: xem bóc tách từng bộ, điền khách hàng, xác nhận đơn', text: 'Mở đơn hàng #' + ma_don, onclick: mo_don }),
-      h('button', { class: 'nut nho', title: 'Mở trang In của WindoorCraft ở thẻ mới: báo giá, bản vẽ sản xuất, danh sách kính, phụ kiện…', text: 'In báo giá · bản vẽ', onclick: () => { if (!self.dr.moIn(ma_don)) mo_don(); } }),
-      h('button', { class: 'nut nho', title: 'Trang Tối ưu cắt nhôm của WindoorCraft cho đơn này (bấm Thực hiện → Lưu lại ở đó để có Danh sách nhôm, Bảng tối ưu)', text: 'Tối ưu cắt', onclick: roi(() => self.dr.moToiUu(ma_don)) }),
+      h('button', { class: 'nut nho can-wc', title: 'Trang đơn hàng của WindoorCraft: xem bóc tách từng bộ, điền khách hàng, xác nhận đơn', text: 'Mở đơn hàng #' + ma_don, onclick: mo_don }),
+      h('button', { class: 'nut nho can-wc', title: 'Mở trang In của WindoorCraft ở thẻ mới: báo giá, bản vẽ sản xuất, danh sách kính, phụ kiện…', text: 'In báo giá · bản vẽ', onclick: () => { if (!self.dr.moIn(ma_don)) mo_don(); } }),
+      h('button', { class: 'nut nho can-wc', title: 'Trang Tối ưu cắt nhôm của WindoorCraft cho đơn này (bấm Thực hiện → Lưu lại ở đó để có Danh sách nhôm, Bảng tối ưu)', text: 'Tối ưu cắt', onclick: roi(() => self.dr.moToiUu(ma_don)) }),
     ];
   };
 
@@ -10531,6 +10648,15 @@ tr.dang td{background:#eef3f9}
   // ------------------------------------------------------------------ công thức cắt riêng của xưởng (học từ bóc tách WindoorCraft)
   U.thuVienCt = function () { return M.docThuVien(doc(KHO.ct, null)) || M.docThuVien(null); };
   U.luuThuVienCt = function (tv) { ghi(KHO.ct, tv); };
+  /** Thư viện chỉ để đọc (giữ bản đã đọc tới khi dữ liệu đổi) */
+  U._tvDoc = function () {
+    let raw = '';
+    try { raw = G.localStorage.getItem(KHO.ct) || ''; } catch (e) { raw = ''; }
+    if (raw !== this._tv_raw || !this._tv_doc) { this._tv_raw = raw; this._tv_doc = this.thuVienCt(); }
+    return this._tv_doc;
+  };
+  /** Dòng có số cắt: có bóc tách WindoorCraft hoặc kiểu cửa đã học công thức */
+  U.coSoCat = function (d) { return !d.can_chon_mau && !!((d.gia && d.gia.boc_tach) || M.timCongThuc(this._tvDoc(), this.fCongThuc(d), this.cd.chia_deu)); };
   /** Cấu hình dòng để tra / học công thức: dòng "giữ hệ đang chọn trong WindoorCraft" lấy hệ đang chọn */
   U.fCongThuc = function (d) { const f = this.cauHinhDong(d); if (!f.he_nhom && this._he_wc) f.he_nhom = this._he_wc; return f; };
   /** Dòng chưa có bóc tách: chưa có số của WindoorCraft và kiểu cửa chưa học */
@@ -10563,15 +10689,15 @@ tr.dang td{background:#eef3f9}
    * Học công thức cắt cho các kiểu cửa chưa học trong các dòng ds: mỗi kiểu vẽ thử 5–11 kích thước trên bản vẽ mới (không lưu),
    * suy công thức, vẽ lại đúng kích thước dòng thật để kiểm, khớp mới cất. sau() chạy tiếp khi xong (không bấm Dừng).
    */
-  U.hocCongThuc = async function (ds, sau) {
+  U.hocCongThuc = async function (ds, sau, viec_tv) {
     const self = this;
-    if (!this.dr.sanSang().ok) await this.damBaoTrangVe('hocCongThuc');
+    if (!this.dr.sanSang().ok) await this.damBaoTrangVe(viec_tv || 'hocCongThuc');
     const ss = this.dr.sanSang();
     if (!ss.ok) { this.kq_lo = { loai: 'loi', html: esc(ss.ly_do) }; return this.veDs(); }
     const viec = this.kieuCanHoc(ds || this.ds);
     this.hoi = null;
     if (!viec.length) {
-      this.kq_lo = { loai: 'tot', html: 'Các kiểu cửa trong danh sách đã có công thức (dòng tự chia ô hoặc chưa chọn hệ nhôm thì chưa học được).' };
+      this.kq_lo = { loai: 'tot', html: viec_tv === 'hocHet' ? 'Các mẫu đã gán hệ nhôm và các dòng trong danh sách đều đã có công thức.' : 'Các kiểu cửa trong danh sách đã có công thức (dòng tự chia ô hoặc chưa chọn hệ nhôm thì chưa học được).' };
       if (sau) return sau();
       return this.veDs();
     }
@@ -10621,6 +10747,24 @@ tr.dang td{background:#eef3f9}
     }
     return undefined;
   };
+  /** Dòng giả để học hết: mỗi mẫu (có sẵn + mẫu riêng) đã gán hệ nhôm ở Cài đặt → một dòng, cấu tạo mặc định của mẫu */
+  U.dongHocHet = function () {
+    const self = this, cd = this.cd, map = cd.he_nhom_theo_mau || {};
+    return this.dsMau().filter((m) => map[m.ma]).map((m) => {
+      const c = M.apMau({}, m, cd, true);
+      c.he_nhom = Number(map[m.ma]) || map[m.ma]; c.ky_hieu = 'HOC'; c.so_luong = 1;
+      return { id: 'hoc-' + m.ma, cau_hinh: c, trang_thai: 'cho' };
+    }).filter((d) => { try { return !self.keHoach(self.cauHinhDong(d)).loi.length; } catch (e) { return false; } });
+  };
+  U.mauChuaGanHe = function () { const map = this.cd.he_nhom_theo_mau || {}; return this.dsMau().filter((m) => !map[m.ma]); };
+  /** Học hết: mọi mẫu đã gán hệ + các dòng trong danh sách; kiểu đã học thì bỏ qua */
+  U.hocHet = async function () {
+    this.doiThe('ds');
+    const r = await this.hocCongThuc(this.dongHocHet().concat(this.ds), null, 'hocHet');
+    const chua = this.mauChuaGanHe();
+    if (chua.length && this.kq_lo && !this.lo) { this.kq_lo.html += '<br>' + chua.length + ' mẫu chưa gán hệ nhôm nên chưa học (' + chua.slice(0, 8).map((m) => esc(m.ma)).join(', ') + (chua.length > 8 ? '…' : '') + ') — gán ở Cài đặt → Hệ nhôm theo mẫu.'; this.veDs(); }
+    return r;
+  };
   /** Dòng d vừa có bóc tách WindoorCraft mà kiểu cửa đã học → so hai bên, ghi d.gia.so_ct (chỉ để xem; số WindoorCraft vẫn được dùng) */
   U.soCongThuc = function (d) {
     try {
@@ -10663,6 +10807,11 @@ tr.dang td{background:#eef3f9}
     const self = this;
     const can_bt = viec !== 'tem' && viec !== 'phieu_giao' && viec !== 'khung_ten';
     const thieu = (can_bt && !ep_nhanh) ? this.dongChuaBocTach() : [];
+    if (thieu.length && this.rieng) {
+      const ten_thieu = thieu.slice(0, 6).map((d) => esc((d.cau_hinh && (d.cau_hinh.ky_hieu || d.cau_hinh.ma_mau)) || '?')).join(', ') + (thieu.length > 6 ? '…' : '');
+      this.hoi = { html: '<b>' + thieu.length + ' dòng</b> (' + ten_thieu + ') chưa có công thức cắt. Mở WindoorCraft, bấm <b>Học hết</b> (Cài đặt → Sản xuất) để học, hoặc dùng số ước nhanh.', nut: [{ ten: '⚡ Ước nhanh', chinh: true, lam: () => self.sanXuat(viec, true) }, { ten: 'Thôi', lam: () => {} }] };
+      return this.veDs();
+    }
     if (thieu.length) {
       if (!this.dr.sanSang().ok) await this.damBaoTrangVe('sanXuat', viec);
       const ss = this.dr.sanSang();
@@ -11164,7 +11313,8 @@ tr.dang td{background:#eef3f9}
     s.appendChild(h('div', { class: 'hang' }, [
       h('label', { text: 'Công thức cắt' }),
       h('span', { class: 'o', html: muc_ct.length ? 'Đã học <b>' + muc_ct.length + '</b> kiểu cửa' : 'Chưa học kiểu nào' }),
-      h('button', { class: 'nut nho', disabled: !!self.lo, title: 'Vẽ thử các kiểu cửa trong Danh sách trên WindoorCraft (không lưu) để học công thức cắt', text: 'Học từ danh sách', onclick: () => { self.doiThe('ds'); self.hocCongThuc(self.ds); } }),
+      h('button', { class: 'nut nho chinh can-wc', disabled: !!self.lo, title: 'Vẽ thử trên WindoorCraft (không lưu) mọi mẫu đã gán hệ nhôm và mọi dòng trong Danh sách; kiểu đã học thì bỏ qua', text: 'Học hết', onclick: () => self.hocHet() }),
+      h('button', { class: 'nut nho can-wc', disabled: !!self.lo, title: 'Vẽ thử các kiểu cửa trong Danh sách trên WindoorCraft (không lưu) để học công thức cắt', text: 'Học từ danh sách', onclick: () => { self.doiThe('ds'); self.hocCongThuc(self.ds); } }),
       muc_ct.length ? h('button', { class: 'nut nho', text: 'In bảng', title: 'Bảng công thức cắt để kỹ thuật duyệt', onclick: () => self.moCongThuc(muc_ct) }) : null,
     ]));
     if (muc_ct.length) {
@@ -11177,7 +11327,9 @@ tr.dang td{background:#eef3f9}
       ])));
       s.appendChild(h('details', {}, [h('summary', { text: 'Các kiểu cửa đã học' }), ds_ct]));
     }
-    s.appendChild(h('div', { class: 'nho2', text: 'Kiểu cửa đã học thì bản vẽ SX, file cắt, đặt kính lấy số ngay, không cần vẽ. Chép sang máy khác: Xuất cài đặt ở dưới (đã kèm công thức).' }));
+    const chua_gan = self.mauChuaGanHe().length;
+    s.appendChild(h('div', { class: 'nho2', text: 'Kiểu cửa đã học thì bản vẽ SX, file cắt, đặt kính lấy số ngay, không cần vẽ — cả ở Trang vẽ riêng. Học hết: học mọi mẫu đã gán hệ nhôm' + (chua_gan ? ' (còn ' + chua_gan + ' mẫu chưa gán hệ)' : '') + ', mỗi kiểu chừng 6 giây. Chép sang máy khác: Xuất cài đặt ở dưới (đã kèm công thức).' }));
+    if (self.coTrangRieng()) s.appendChild(h('div', { class: 'viec' }, [h('button', { class: 'nut nho', text: '🖥 Mở Trang vẽ riêng (không cần WindoorCraft)', onclick: () => self.moTrangRieng() })]));
 
     // 5b. thông tin trên báo giá & khung tên bản vẽ
     s.appendChild(h('h4', { text: 'Báo giá & Khung tên bản vẽ' }));
@@ -11241,8 +11393,19 @@ tr.dang td{background:#eef3f9}
   'use strict';
   const M = G.MNWD;
   if (!M || !G.document || !M.UI || !M.Driver) return; // đang chạy trong Node (phép thử)
-  try { if (G.top !== G) return; } catch (e) { return; } // không chạy trong khung con
   if (G.__mnwd_dang_chay) { try { G.__mnwd_dang_chay.dung(); } catch (e) { /* bản cũ */ } } // nạp đè bản mới không cần F5
+  // Trang vẽ riêng của tiện ích (không có WindoorCraft): bảng mở sẵn, chiếm cả trang
+  if (G.__mnwd_rieng && M.DriverRieng) {
+    const dr0 = new M.DriverRieng(G);
+    const ui0 = new M.UI(dr0);
+    M.dr = dr0; M.ui = ui0;
+    const dung0 = function () { ui0.thao(); };
+    G.__mnwd_dang_chay = { dung: dung0, ui: ui0, dr: dr0 };
+    const mo0 = function () { if (!G.document.body) return G.setTimeout(mo0, 30); ui0.gan(); ui0.batTat(true); return undefined; };
+    mo0();
+    return;
+  }
+  try { if (G.top !== G) return; } catch (e) { return; } // không chạy trong khung con
 
   const dr = new M.Driver(G);
   const ui = new M.UI(dr);
@@ -11261,7 +11424,14 @@ tr.dang td{background:#eef3f9}
   };
   G.addEventListener('mnwd-bat-tat', khiBamIcon);
   G.__mnwd_dang_chay = { dung: function () { if (nhip) G.clearInterval(nhip); G.removeEventListener('mnwd-bat-tat', khiBamIcon); ui.thao(); }, ui: ui, dr: dr };
-  thu();
-  if (G.__mnwd_mo_ngay) { G.__mnwd_mo_ngay = false; khiBamIcon(); }
-  nhip = G.setInterval(thu, 1500);
+  // Cầu nối tiện ích (cau.js) chép dữ liệu dùng chung từ Trang vẽ riêng vào trang này trước → đợi nó xong (tối đa 2 giây) rồi mới dựng bảng,
+  // để bảng không ghi đè bản mới hơn bằng bản cũ. Không có cầu nối (Tampermonkey, gói cũ) thì chạy ngay.
+  const de = G.document.documentElement, t0 = Date.now();
+  const batDau = function () {
+    if (!(de && de.getAttribute('data-mnwd-kho') === '1') && Date.now() - t0 < 2000 && (de && de.getAttribute('data-mnwd-cau') || Date.now() - t0 < 300)) { G.setTimeout(batDau, 40); return; }
+    thu();
+    if (G.__mnwd_mo_ngay) { G.__mnwd_mo_ngay = false; khiBamIcon(); }
+    nhip = G.setInterval(thu, 1500);
+  };
+  batDau();
 })(typeof globalThis !== 'undefined' ? globalThis : this);

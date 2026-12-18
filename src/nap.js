@@ -10,7 +10,7 @@
   'use strict';
   if (G.__mnwd_nap) return;
   G.__mnwd_nap = true;
-  try { if (G.top !== G) return; } catch (e) { return; }
+  try { if (G.top !== G && !G.__mnwd_rieng) return; } catch (e) { if (!G.__mnwd_rieng) return; } // Trang vẽ riêng chạy trong khung của tiện ích
   G.addEventListener('mnwd-bat-tat', function () { G.__mnwd_mo_ngay = true; });
   const KHOA_CONG = __KHOA_CONG__;
   const NGUON = __NGUON__;

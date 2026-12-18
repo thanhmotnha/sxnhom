@@ -31,7 +31,8 @@ T('Chrome nhận gói tiện ích, nạp mã vào trang Thiết kế, vẽ đư�
   const man = JSON.parse(fs.readFileSync(path.join(GOI, 'manifest.json'), 'utf8'));
   eq([man.manifest_version, man.content_scripts[0].world, man.content_scripts[0].matches], [3, 'MAIN', ['https://ln.windoorcraft.com/*']], 'manifest V3, chạy trong trang, chỉ ở ln.windoorcraft.com');
   ok(['icon16.png', 'icon48.png', 'icon128.png', 'goc.js', 'nap.js', 'bg.js', 'cau.js'].every((f) => fs.existsSync(path.join(GOI, f))), 'đủ file trong gói');
-  eq(Object.keys(man).filter((k) => /permission/i.test(k)), [], 'không xin quyền gì thêm');
+  eq(Object.keys(man).filter((k) => /permission/i.test(k)), ['permissions'], 'chỉ xin quyền lưu dữ liệu trong máy');
+  eq(man.permissions, ['storage'], 'quyền storage (không cảnh báo khi cài)');
   const pg = await mo('/draw?drawType=2', 'draw');
   ok(await pg.evaluate(() => !!window.MNWD && !!window.MNWD.ui && !!document.querySelector('#mnwd-host')), 'mã của tiện ích chạy trong trang (thấy window.webcc của WindoorCraft)');
   eq(await pg.evaluate(() => window.MNWD.PHIEN_BAN), man.version, 'đúng phiên bản');
@@ -228,6 +229,67 @@ T('Link báo giá Online: chỉ gửi lên máy chủ xưởng (kèm khoá xư�
   await pg.close();
 });
 
+
+T('Trang vẽ riêng: mở từ bảng, chạy không cần WindoorCraft, dùng chung danh sách & công thức hai chiều, tải file, mở báo giá', async () => {
+  let sw = cx.serviceWorkers()[0]; if (!sw) sw = await cx.waitForEvent('serviceworker');
+  let pg = await mo('/draw?drawType=2', 'draw');
+  await pg.evaluate(() => localStorage.clear()); await pg.close();
+  await sw.evaluate(() => new Promise((r) => chrome.storage.local.clear(r))); // bắt đầu sạch: trang và kho chung đều trống
+  pg = await mo('/draw?drawType=2', 'draw');
+  const h = pg.locator('#mnwd-host');
+  ok(await pg.evaluate(() => document.documentElement.getAttribute('data-mnwd-cau') === '2' && document.documentElement.getAttribute('data-mnwd-kho') === '1'), 'cầu nối bản mới đã chép xong dữ liệu');
+  await pg.evaluate(() => window.dispatchEvent(new CustomEvent('mnwd-bat-tat')));
+  await h.locator('input[placeholder="D1"]').fill('D1');
+  await h.getByRole('button', { name: '+ Danh sách', exact: true }).click();
+  await pg.evaluate(() => MNWD.ui.hocCongThuc(MNWD.ui.ds));
+  eq(await pg.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('mnwd.congthuc')).ds).length), 1, 'học 1 kiểu trên WindoorCraft');
+  ok(await h.locator('.dau button.nut-rieng').isVisible(), 'đầu bảng có nút Trang riêng');
+  await cx.route('https://raw.githubusercontent.com/**', (r) => r.abort()); // mất mạng: trang riêng chạy bản của tiện ích
+  const [tab] = await Promise.all([cx.waitForEvent('page'), h.locator('.dau button.nut-rieng').click()]);
+  tab.loi = []; tab.on('pageerror', (e) => tab.loi.push(e.message));
+  await tab.waitForLoadState();
+  const sanSang = async (t) => { for (let i = 0; i < 100; i++) { const f = t.frames().find((x) => /khung\.html$/.test(x.url())); if (f && await f.evaluate(() => !!(window.MNWD && window.MNWD.ui && window.MNWD.ui.host)).catch(() => false)) return f; await t.waitForTimeout(100); } return null; };
+  await sanSang(tab);
+  ok(/^chrome-extension:\/\/[a-z]+\/ve\.html$/.test(tab.url()), 'mở Trang vẽ riêng ở tab mới (trang của tiện ích)', tab.url());
+  const fr = tab.frames().find((f) => /khung\.html$/.test(f.url()));
+  ok(!!fr, 'mã chạy trong khung cách ly');
+  fr.loi = [];
+  const hr = fr.locator('#mnwd-host');
+  ok(/Trang vẽ riêng — không cần WindoorCraft · 1 kiểu cửa đã học/.test(await hr.locator('.chan').innerText()), 'thấy công thức học trên WindoorCraft');
+  eq(await fr.evaluate(() => [window.__mnwd_nguon && window.__mnwd_nguon.nguon, MNWD.ui.ds.map((d) => d.cau_hinh.ky_hieu)]), ['goc', ['D1']], 'chạy bản của tiện ích, có dòng D1');
+  await hr.locator('.the button[data-the="ds"]').click(); await tab.waitForTimeout(200);
+  ok(/Có số cắt/.test(await hr.locator('section[data-s="ds"]').innerText()), 'dòng "giữ hệ đang chọn" vẫn tra được công thức (hệ chọn gần nhất)');
+  // thêm dòng ở trang riêng → WindoorCraft thấy ngay
+  await hr.locator('.the button[data-the="ve"]').click();
+  await hr.locator('input[placeholder="D1"]').fill('D2');
+  await hr.getByRole('button', { name: '+ Danh sách', exact: true }).click();
+  await pg.waitForTimeout(1000);
+  eq(await pg.evaluate(() => MNWD.ui.ds.map((d) => d.cau_hinh.ky_hieu)), ['D1', 'D2'], 'WindoorCraft nhận dòng thêm ở trang riêng');
+  // xoá ở WindoorCraft → trang riêng nhận
+  await pg.evaluate(() => { const u = MNWD.ui; u.ds = u.ds.slice(0, 1); u.luuDs(); });
+  await tab.waitForTimeout(1000);
+  eq(await fr.evaluate(() => MNWD.ui.ds.map((d) => d.cau_hinh.ky_hieu)), ['D1'], 'trang riêng nhận thay đổi từ WindoorCraft');
+  // file cắt + báo giá chạy được trong khung cách ly
+  await hr.locator('.the button[data-the="ds"]').click(); await tab.waitForTimeout(200);
+  const [tai] = await Promise.all([tab.waitForEvent('download', { timeout: 10000 }), hr.getByRole('button', { name: 'File cắt Excel', exact: true }).click()]);
+  ok(/^cat-nhom-.*\.xlsx$/.test(tai.suggestedFilename()), 'tải file cắt từ trang riêng', tai.suggestedFilename());
+  const [bg] = await Promise.all([cx.waitForEvent('page', { timeout: 10000 }), hr.getByRole('button', { name: 'Báo giá', exact: true }).click()]);
+  await bg.waitForLoadState();
+  ok(/BÁO GIÁ|Báo giá/.test(await bg.content()), 'mở được trang báo giá');
+  await bg.close();
+  // tải lại WindoorCraft: không đè mất dữ liệu
+  await pg.reload(); await pg.waitForTimeout(2600);
+  eq(await pg.evaluate(() => [MNWD.ui.ds.map((d) => d.cau_hinh.ky_hieu), Object.keys(JSON.parse(localStorage.getItem('mnwd.congthuc')).ds).length]), [['D1'], 1], 'tải lại WindoorCraft vẫn khớp');
+  await tab.reload();
+  const fr2 = await sanSang(tab);
+  eq(await fr2.evaluate(() => MNWD.ui.ds.map((d) => d.cau_hinh.ky_hieu)), ['D1'], 'tải lại trang riêng vẫn khớp');
+  eq(pg.loi, [], 'WindoorCraft không lỗi script');
+  eq(tab.loi, [], 'trang riêng không lỗi script');
+  await tab.close();
+  await cx.unroute('https://raw.githubusercontent.com/**');
+  await pg.evaluate(() => localStorage.clear());
+  await pg.close();
+});
 
 (async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mnwd-ext-'));

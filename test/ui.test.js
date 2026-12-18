@@ -668,4 +668,87 @@ T('Có bản mới: tải sẵn (kiểm chữ ký) rồi hiện nút cập nhậ
   await pg.context().close();
 });
 
+T('Học hết: học mọi mẫu đã gán hệ nhôm + dòng danh sách, kiểu đã học thì bỏ qua, không lưu gì vào WindoorCraft', async () => {
+  const pg = await mo();
+  await pg.K(() => { localStorage.clear(); localStorage.setItem('mnwd.caidat', JSON.stringify({ he_nhom_theo_mau: { D1Q: 151076, S2L: 152612, V1: 155849 } })); });
+  await pg.reload(); await pg.waitForTimeout(400);
+  await pg.h.locator('button.mo').click();
+  await pg.bam('Cửa đi', '.nhom'); await pg.h.locator('.mau[data-ma="D1Q"]').click();
+  await pg.bam('+ Danh sách'); // cùng kiểu với mẫu D1Q đã gán hệ → học một lần
+  await pg.the('cd');
+  ok(/còn 26 mẫu chưa gán hệ/.test(await pg.h.locator('section[data-s="cd"]').innerText()), 'Cài đặt báo số mẫu chưa gán hệ');
+  await pg.bam('Học hết');
+  await pg.h.locator('section[data-s="ds"] .tb:has-text("Đã học")').waitFor({ timeout: 60000 });
+  const tb = await pg.h.locator('section[data-s="ds"] .tb:has-text("Đã học")').innerText();
+  ok(/Đã học 3 \/ 3 kiểu cửa/.test(tb), 'học 3 mẫu đã gán hệ, dòng D1Q trùng kiểu không học lại', tb);
+  ok(/26 mẫu chưa gán hệ nhôm nên chưa học/.test(tb), 'nói rõ mẫu chưa gán hệ', tb);
+  eq(await pg.K(() => Object.keys(JSON.parse(localStorage.getItem('mnwd.congthuc')).ds).length), 3, 'cất 3 công thức');
+  eq(await pg.K(() => K.da_luu.length), 0, 'không lưu gì vào WindoorCraft');
+  eq(await pg.K(() => MNWD.ui.ds.length), 1, 'danh sách không thêm dòng học thử');
+  const ve0 = await pg.K(() => K.nk.lenh.filter((l) => l === 'clear').length);
+  await pg.the('cd'); await pg.bam('Học hết');
+  await pg.waitForTimeout(300);
+  ok(/đều đã có công thức/.test(await pg.h.locator('section[data-s="ds"]').innerText()), 'bấm lại: không còn gì để học');
+  eq((await pg.K(() => K.nk.lenh.filter((l) => l === 'clear').length)) - ve0, 0, 'không vẽ thêm');
+  ok(await pg.K(() => !!JSON.parse(localStorage.getItem('mnwd.he_luu') || '[]').length), 'nhớ danh mục hệ nhôm cho Trang vẽ riêng');
+  eq(pg.loi, [], 'không lỗi script');
+  await pg.context().close();
+});
+
+T('Trang vẽ riêng: chạy không cần WindoorCraft, ẩn việc cần WindoorCraft, có số cắt từ công thức đã học', async () => {
+  const cx = await br.newContext({ viewport: { width: 1500, height: 950 }, acceptDownloads: true });
+  const pg = await cx.newPage();
+  pg.loi = []; pg.on('pageerror', (e) => pg.loi.push(e.message));
+  const TR = 'file://' + path.resolve(__dirname, '../tools/trang-rieng.html');
+  await pg.goto(TR); await pg.waitForTimeout(200);
+  await pg.evaluate(() => { localStorage.clear(); localStorage.setItem('mnwd.he_luu', JSON.stringify([{ id: 151076, nhom: 'XINGFA 55', ten: 'XF55 cửa đi' }, { id: 152612, nhom: 'XINGFA 55', ten: 'XF55 lùa' }])); });
+  await pg.reload(); await pg.waitForTimeout(400);
+  const h = pg.locator('#mnwd-host');
+  const bam = (ten, trong) => (trong ? h.locator(trong) : h).getByRole('button', { name: ten, exact: true }).first().click();
+  ok(await h.locator('.bang').isVisible(), 'bảng mở sẵn, chiếm cả trang');
+  ok(/Trang vẽ riêng — không cần WindoorCraft · 0 kiểu cửa/.test(await h.locator('.chan').innerText()), 'thanh dưới báo trang riêng');
+  ok(!(await h.getByRole('button', { name: 'Vẽ vào WindoorCraft', exact: true }).isVisible()), 'ẩn nút vẽ vào WindoorCraft');
+  ok(!(await h.locator('button.mo').isVisible()) && !(await h.getByRole('button', { name: '×', exact: true }).isVisible()), 'không có nút đóng / mở bảng');
+  // dòng D1Q trên hệ 151076 (danh mục nhớ từ WindoorCraft), dòng S2L chưa học
+  await bam('Cửa đi', '.nhom'); await h.locator('.mau[data-ma="D1Q"]').click();
+  await h.locator('select').filter({ has: pg.locator('option[value="151076"]') }).first().selectOption('151076');
+  await h.locator('input[placeholder="D1"]').fill('D1');
+  await bam('+ Danh sách');
+  await bam('Cửa sổ', '.nhom'); await h.locator('.mau[data-ma="S2L"]').click();
+  await bam('+ Danh sách');
+  eq(await pg.evaluate(() => MNWD.ui.ds.length), 2, 'thêm được 2 dòng');
+  // học giả một công thức cho dòng D1Q (như vừa học trên WindoorCraft rồi chép sang)
+  await pg.evaluate(() => {
+    const M = MNWD, u = M.ui, f = u.fCongThuc(u.ds[0]);
+    const bt = (s) => ({ rong: s.rong, cao: s.cao, bien: s.bien, nhom: [{ ma: 'K-01', ten: 'KHUNG', loai: 'frame', vi_tri: 'a', goc1: '45', goc2: '45', sl: 2, dai: s.cao }, { ma: 'K-01', ten: 'KHUNG', loai: 'frame', vi_tri: 'b', goc1: '45', goc2: '45', sl: 2, dai: s.rong }], kinh: [{ ten: 'K-A1', kieu: 'sashGlass', ky: 'A1', sl: 1, rong: s.rong - 120, cao: s.cao - 130 }], pk: [{ ma: 'BL', ten: 'BAN LE', sl: 3, dai: '' }] });
+    const ct = M.hocCongThuc(M.mauHoc(f).map(bt));
+    const tv = u.thuVienCt(); M.ghiCongThuc(tv, f, ct, { he_ten: 'XF55 cửa đi', deu: u.cd.chia_deu });
+    localStorage.setItem('mnwd.congthuc', JSON.stringify(tv));
+    window.dispatchEvent(new CustomEvent('mnwd-kho-doi', { detail: ['mnwd.congthuc'] }));
+  });
+  await h.locator('.the button[data-the="ds"]').click(); await pg.waitForTimeout(150);
+  const ds_chu = await h.locator('section[data-s="ds"]').innerText();
+  ok(/Có số cắt/.test(ds_chu) && /Chưa học/.test(ds_chu), 'cột trạng thái: có số cắt / chưa học', ds_chu.slice(0, 400));
+  ok(!(await h.getByRole('button', { name: 'Vẽ', exact: true }).first().isVisible()) && !(await h.getByRole('button', { name: /^Tính giá \d/ }).count()) || !(await h.getByRole('button', { name: /^Tính giá \d/ }).first().isVisible()), 'ẩn Vẽ / Tính giá WindoorCraft ở Danh sách');
+  eq(await pg.evaluate(() => MNWD.ui.boSanXuat().map((b) => b.boc_tach && b.boc_tach.nguon)), ['cong_thuc', null], 'dòng đã học có bóc tách từ công thức');
+  // file cắt: dòng chưa học → chỉ hỏi Ước nhanh, không đòi mở WindoorCraft
+  await bam('File cắt Excel');
+  const hoi = await h.locator('section[data-s="ds"] .tb.hoi').innerText();
+  ok(/1 dòng.*chưa có công thức cắt/s.test(hoi) && /Học hết/.test(hoi), 'hỏi gọn: dòng chưa học, chỉ cách học', hoi);
+  ok(!(await h.locator('section[data-s="ds"] .tb.hoi').getByRole('button', { name: 'Vẽ từng dòng', exact: true }).count()), 'không có nút cần WindoorCraft');
+  const [tai] = await Promise.all([pg.waitForEvent('download', { timeout: 10000 }), bam('⚡ Ước nhanh', 'section[data-s="ds"] .tb.hoi')]);
+  ok(/^cat-nhom-.*\.xlsx$/.test(tai.suggestedFilename()), 'tải file cắt không cần WindoorCraft', tai.suggestedFilename());
+  // dữ liệu đổi ở nơi khác (trang WindoorCraft) → nạp lại
+  await pg.evaluate(() => { const ds = JSON.parse(localStorage.getItem('mnwd.danhsach')); localStorage.setItem('mnwd.danhsach', JSON.stringify(ds.slice(0, 1))); window.dispatchEvent(new CustomEvent('mnwd-kho-doi', { detail: ['mnwd.danhsach'] })); });
+  await pg.waitForTimeout(150);
+  eq(await pg.evaluate(() => MNWD.ui.ds.length), 1, 'nhận danh sách mới từ nơi khác');
+  // Cài đặt: không có nút học (cần WindoorCraft), vẫn xem / in bảng công thức
+  await h.locator('.the button[data-the="cd"]').click(); await pg.waitForTimeout(150);
+  ok(!(await h.getByRole('button', { name: 'Học hết', exact: true }).isVisible()), 'ẩn Học hết');
+  ok(/Đã học 1 kiểu cửa/.test(await h.locator('section[data-s="cd"]').innerText()), 'thấy công thức đã học');
+  ok(/1 kiểu cửa đã học/.test(await h.locator('.chan').innerText()), 'thanh dưới đếm công thức');
+  eq(pg.loi, [], 'không lỗi script');
+  await cx.close();
+});
+
 (async () => { br = await chromium.launch(); await chay('bảng điều khiển'); await br.close(); })();

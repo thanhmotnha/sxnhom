@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Một Nhà · Vẽ cửa",
   "short_name": "MN Vẽ cửa",
-  "version": "0.5.22",
+  "version": "0.5.23",
   "description": "Vẽ cửa nhôm vào WindoorCraft, báo giá, bản vẽ sản xuất, file cắt nhôm. Tự cập nhật (có kiểm chữ ký).",
   "icons": {
     "16": "icon16.png",
@@ -10,10 +10,21 @@
     "128": "icon128.png"
   },
   "action": {
-    "default_title": "Bật / tắt bảng Một Nhà · Vẽ cửa"
+    "default_title": "Một Nhà · Vẽ cửa — ở WindoorCraft: bật/tắt bảng; ở trang khác: mở Trang vẽ riêng"
   },
   "background": {
     "service_worker": "bg.js"
+  },
+  "permissions": [
+    "storage"
+  ],
+  "sandbox": {
+    "pages": [
+      "khung.html"
+    ]
+  },
+  "content_security_policy": {
+    "sandbox": "sandbox allow-scripts allow-forms allow-popups allow-modals allow-downloads; script-src 'self' 'unsafe-inline' 'unsafe-eval'; child-src 'self';"
   },
   "content_scripts": [
     {
