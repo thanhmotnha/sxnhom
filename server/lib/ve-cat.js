@@ -329,9 +329,11 @@ function moHinh(M, bo, he) {
   else if (v.chinh && v.chinh.kieu === 'quay4' && !(he && he.kieu === 'cong_thuc')) v.tu_do = bonCanh(v, [0, 0, 0, 0]); // 4 cánh đều: vẽ đúng 4 cánh bằng nhau như công thức cắt
   return M.chuanHoa(v);
 }
-/** Đố ngang trong cánh: vẽ thêm lên hình (cùng tỉ lệ với M.veSvg: lề 30 / 26 / 30 / 28) */
+/** Tỉ lệ của hình M.veSvg có ghi kích thước (lề 30 / 26 / 30 / 28), để vẽ thêm đúng chỗ: điểm ảnh = ox + mm × s */
+function tyLe(kh, rong, cao_max) { const s = Math.min((rong - 60) / kh.rong, (cao_max - 54) / kh.cao); return { s: s, ox: 30 + (rong - 60 - kh.rong * s) / 2, oy: 26 }; }
+/** Đố ngang trong cánh: vẽ thêm lên hình */
 function veDoCanh(svg, kh, o, n, cao_do, rong, cao_max) {
-  const s = Math.min((rong - 60) / kh.rong, (cao_max - 54) / kh.cao), ox = 30 + (rong - 60 - kh.rong * s) / 2, y = 26 + (kh.cao - cao_do - 10) * s;
+  const t = tyLe(kh, rong, cao_max), s = t.s, ox = t.ox, y = t.oy + (kh.cao - cao_do - 10) * s;
   let x = '';
   for (let i = 0; i < n; i++) { const r = (o.lx1 - o.lx0) / n, le = Math.min(60, r * 0.2); x += '<rect x="' + lam(ox + (o.lx0 + i * r + le) * s) + '" y="' + lam(y) + '" width="' + lam((r - 2 * le) * s) + '" height="' + lam(Math.max(3, 40 * s)) + '" fill="#647d98" stroke="#162230" stroke-width="0.6"/>'; }
   return svg.replace(/<\/svg>\s*$/, () => x + '</svg>');
@@ -352,8 +354,12 @@ function tinhBo(M, ds_he, bo) {
   kq.mo_ta = mau_cua.ten || '';
   const B1 = Number(bo.b1) || 0, cao_do = Number(bo.cao_do) > 0 ? Number(bo.cao_do) : 0;
   const kh = M.tinh(m, { khung: mau_cua.nhom === 'tu' ? 4 : (he && he.ve_khung) || 55, do: m.chinh.kieu === 'quay4' && m.tu_do ? 12 : (he && he.ve_do) || 60 });
-  if (M.veSvg) kq.svg = M.veSvg(kh, { rong: 360, cao_max: 320 });
+  if (M.veSvg) { kq.svg = M.veSvg(kh, { rong: 360, cao_max: 320 }); kq.ty_le = tyLe(kh, 360, 320); }
   if (kh.loi && kh.loi.length) { kq.loi = kq.loi.concat(kh.loi); return kq; }
+  // các ô mở được, để chọn phụ kiện; 4 cánh vẽ thành 4 ô riêng thì gộp lại thành 1 bộ 4 cánh
+  kq.nhom = mau_cua.nhom;
+  kq.o_mo = (kh.o || []).filter((o) => o.kieu !== 'fix').map((o) => ({ kieu: String(o.kieu).replace(/\d$/, ''), canh: o.kieu === 'lua' ? o.canh || 2 : o.kieu === 'xep' ? soCanh(m.chinh) : Number((String(o.kieu).match(/\d$/) || [1])[0]), rong: o.lx1 - o.lx0, cao: o.ly1 - o.ly0, x: o.lx0, y: o.ly0, huong: o.huong, trai: o.xep_trai }));
+  if (m.chinh.kieu === 'quay4' && kq.o_mo.length === 4) kq.o_mo = [{ kieu: 'quay', canh: 4, rong: kq.o_mo.reduce((a, o) => a + o.rong, 0), cao: kq.o_mo[0].cao, x: kq.o_mo[0].x, y: kq.o_mo[0].y }];
   if (mau_cua.rieng && !(B1 > 0 && B1 < (mau_cua.b1_doc ? m.cao : m.rong))) { kq.loi.push(mau_cua.nhan_b1.replace(' (mm)', '') + ' phải lớn hơn 0 và nhỏ hơn ' + (mau_cua.b1_doc ? 'chiều cao' : 'bề rộng') + ' cả bộ.'); return kq; }
   if (!he) { kq.loi.push('Chưa chọn hệ nhôm.'); return kq; }
   if ((he.mau || []).indexOf(m.ma_mau) < 0) { kq.loi.push('Hệ ' + he.ten + ' chưa có công thức cho mẫu ' + m.ma_mau + '.'); return kq; }

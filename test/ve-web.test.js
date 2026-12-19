@@ -4,7 +4,7 @@ const tm = fs.mkdtempSync(path.join(os.tmpdir(), 'mnve-'));
 process.env.DU_LIEU = tm; process.env.KHOA = 'khoa-thu-123'; process.env.KHOA_XEM = 'xem-456';
 const { may_chu } = require('../server/may-chu.js');
 const { T, eq, ok, chay } = require('./khung-thu.js');
-let goc = '';
+let goc = '', tr_dung = null;
 
 const g = (ma, ten, goc) => ({ ma: ma, ten: ten, goc: goc || '90-90' });
 const HE = { id: 'thu-di', ten: 'Hệ thử cửa đi', kieu: 'cua_di_quay', mau: ['D1Q', 'D2Q', 'D2QT'],
@@ -126,6 +126,62 @@ T('Hệ đã học theo bảng: nạp, tính, gửi xưởng kèm phụ kiện; 
   ok(d.pk.some((p) => p.ma === 'BL' && p.sl === 36), 'phụ kiện theo số bộ'); ok(/780/.test(JSON.stringify(d)), 'cánh ngang 4800/6 − 20');
 });
 
+const BANG_PK = { hang: 'Hãng thử', ngay: '2026-01-02', gia: { 'TN-1': ['Tay nắm thử', 'Chiếc', 100000], 'BL-1': ['Bản lề thử', 'Cặp', 250000], 'KH-1': ['Khoá rời thử', 'Bộ', 70000] },
+  bo: [{ id: 'q2', ten: 'Bộ đủ', dong: 'Hệ thử cửa đi', nhom: 'cua_di', kieu: 'quay', canh: 2, ds: [['TN-1', 1], ['BL-1', 2]] }, { id: 'q2b', ten: 'Bộ rẻ', dong: 'Hệ thử cửa đi', nhom: 'cua_di', kieu: 'quay', canh: 2, ds: [['KH-1', 1]] }] };
+T('Phụ kiện theo hãng: tự có trong bộ cửa, chỉ Chủ thấy giá, chọn được bộ khác', async () => {
+  const bo = { ky_hieu: 'P1', ma_mau: 'D2Q', he: 'thu-di', rong: 1400, cao: 2200, so_luong: 3 };
+  eq((await kd.goi('/api/w/ve/tinh', { bo: bo })).j.bang.pk, [], 'chưa nạp bảng giá thì không có phụ kiện');
+  fs.writeFileSync(path.join(tm, 'phu-kien.json'), '{hỏng');
+  eq((await kd.goi('/api/w/ve/tinh', { bo: bo })).j.loi, [], 'bảng giá hỏng không làm hỏng trang Vẽ');
+  ok((await chu.goi('/api/w/ve')).j.loi_he.some((x) => /phu-kien\.json/.test(x)), 'Chủ được báo bảng giá hỏng');
+  fs.writeFileSync(path.join(tm, 'phu-kien.json'), JSON.stringify(BANG_PK));
+  const k = (await kd.goi('/api/w/ve/tinh', { bo: bo })).j, c = (await chu.goi('/api/w/ve/tinh', { bo: bo })).j;
+  eq(k.bang.pk, [{ ma: 'TN-1', ten: 'Tay nắm thử', dvt: 'Chiếc', sl: 3 }, { ma: 'BL-1', ten: 'Bản lề thử', dvt: 'Cặp', sl: 6 }]);
+  eq(k.pk, { hang: 'Hãng thử', ngay: '2026-01-02', chon: [{ id: 'q2', ten: 'Bộ đủ' }, { id: 'q2b', ten: 'Bộ rẻ' }], id: 'q2' }, 'kinh doanh không thấy tiền');
+  eq([c.bang.pk.map((p) => p.gia), c.pk.tong], [[100000, 250000], 1800000]);
+  eq((await kd.goi('/api/w/ve/tinh', { bo: Object.assign({ pk_bo: 'q2b' }, bo) })).j.bang.pk.map((p) => p.ma), ['KH-1']);
+  const ma = (await kd.goi('/api/w/ve/gui', { don: 'Có phụ kiện', bo: [bo, Object.assign({}, bo, { ky_hieu: 'P2', so_luong: 1, pk_bo: 'q2b' })] })).j.ma;
+  const dk = (await kd.goi('/api/w/don/' + ma)).j, dc = (await chu.goi('/api/w/don/' + ma)).j;
+  eq(dk.pk.map((p) => [p.ma, p.dvt, p.sl, p.gia]), [['BL-1', 'Cặp', 6, undefined], ['KH-1', 'Bộ', 1, undefined], ['TN-1', 'Chiếc', 3, undefined]]); eq(dk.gia_pk, undefined);
+  eq([dc.pk.map((p) => p.gia), dc.gia_pk], [[250000, 70000, 100000], { hang: 'Hãng thử', ngay: '2026-01-02', tong: 1870000, thieu: 0 }]);
+  ok(!/250000|"gia"/.test(JSON.stringify(dk)), 'đơn của kinh doanh không lọt giá');
+  const tai = async (ai) => { const b = Buffer.from(await (await fetch(goc + '/tai/' + ma + '-pk.xlsx', { headers: { cookie: ai.ck } })).arrayBuffer()).toString('latin1'); return /250000/.test(b); };
+  eq([await tai(kd), await tai(chu)], [false, true], 'file Excel: chỉ Chủ có cột giá');
+  // mẫu đã học có sẵn "bộ khoá" chung: thay bằng bộ chi tiết của hãng, giữ ke góc
+  const HE4 = { id: 'b-co-san', ten: 'Hệ thử cửa đi', kieu: 'cong_thuc', thu_tu: 70, mau: ['D2Q'], ma: { 'A-2': { ten: 'Cánh thử', kg_m: 1 } }, ct: { D2Q: { so_tren: 0, nhom: [['A-2', 'sash', '45/45', 4, [0, 1, 0, -80]]], kinh: [], pk: [['BO-CHUNG', 'Bộ khoá chung', 1], ['KE', 'Ke góc', 8]] } } };
+  fs.writeFileSync(path.join(tm, 'he', 'b-co-san.json'), JSON.stringify(HE4)); fs.writeFileSync(path.join(tm, 'phu-kien.json'), JSON.stringify(Object.assign({ thay: ['BO-CHUNG'] }, BANG_PK)));
+  const s4 = (await chu.goi('/api/w/ve/tinh', { bo: { ma_mau: 'D2Q', he: 'b-co-san', rong: 1400, cao: 2200 } })).j;
+  eq([s4.loi, s4.bang.pk.map((p) => [p.ma, p.gia || 0]), s4.pk.tong], [[], [['TN-1', 100000], ['BL-1', 250000], ['KE', 0]], 600000]);
+  fs.unlinkSync(path.join(tm, 'he', 'b-co-san.json')); fs.unlinkSync(path.join(tm, 'phu-kien.json'));
+});
+
+T('Phiếu in: tên hệ có dấu chấm giữa thì ghi gọn', async () => {
+  fs.writeFileSync(path.join(tm, 'he', 'c-cham.json'), JSON.stringify(Object.assign({}, HE, { id: 'c-cham', ten: 'Xingfa 55 · cửa thử', thu_tu: 80 })));
+  const ma = (await kd.goi('/api/w/ve/gui', { don: 'Tên hệ', bo: [{ ky_hieu: 'H1', ma_mau: 'D2Q', he: 'c-cham', rong: 1400, cao: 2200 }] })).j.ma, h = await (await fetch(goc + '/ban-ve/' + ma, { headers: { cookie: kd.ck } })).text();
+  ok(/Xingfa hệ 55 — cửa thử/.test(h), 'không còn "— ·"'); ok(!/— ·/.test(h)); eq((await kd.goi('/api/w/don/' + ma)).j.bo[0].he_nhom, 'Xingfa 55 · cửa thử', 'trong đơn giữ nguyên tên hệ');
+  fs.unlinkSync(path.join(tm, 'he', 'c-cham.json'));
+});
+T('Hình tay nắm: lên hình vẽ, trang đơn và phiếu in; trong đơn chỉ lưu khung nhỏ', async () => {
+  const A = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', B = JSON.parse(JSON.stringify(BANG_PK));
+  Object.assign(B, { anh: { 'tay-ve': A, to: A, le: A }, tay: { 'TN-1': { ten: 'Tay gạt thử', ve: 'tay-ve', co: [60, 200], anh: 'to' } }, kem: { 'BL-1': ['le', 'Bản lề thử'] } }); B.bo[0].dat = [['TN-1', 'khoa']];
+  const bo = { ky_hieu: 'T1', ma_mau: 'D2Q', he: 'thu-di', rong: 1400, cao: 2200 }, tinh = async (x) => (await kd.goi('/api/w/ve/tinh', { bo: Object.assign({}, bo, x) })).j, dem = (s, r) => (String(s).match(r) || []).length;
+  const cu = (await tinh()).svg; ok(dem(cu, /#0f172a/g) >= 2, 'chưa có bảng giá: ký hiệu tay như cũ');
+  fs.writeFileSync(path.join(tm, 'phu-kien.json'), JSON.stringify(BANG_PK)); eq((await tinh()).svg, cu, 'bảng giá chưa có ảnh: hình như cũ');
+  fs.writeFileSync(path.join(tm, 'phu-kien.json'), JSON.stringify(B));
+  const s = (await tinh()).svg; eq([dem(s, /<image class="tay-nam"/g), dem(s, /#0f172a/g)], [1, 0], 'một tay ở cánh chính');
+  const t = s.match(/<image class="tay-nam"[^>]* x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"/).slice(1).map(Number), k = t[3] / 200, khung = s.match(/class="svg-khung"[^>]*d="M([\d.]+) ([\d.]+) (?:L|H)([\d.]+)(?: [\d.]+ L[\d.]+| V)\s*([\d.]+)/).slice(1).map(Number);
+  ok(Math.abs((khung[2] - khung[0]) / 1400 - k) < 0.001, 'tay đúng tỉ lệ cửa'); ok(t[0] + t[2] / 2 > (khung[0] + khung[2]) / 2 + 1, 'nằm trên cánh phải'); ok(Math.abs((khung[3] - t[1] - t[3] / 2) / k - 1050) < 70, 'cách đáy khoảng 1050 mm');
+  eq(dem((await tinh({ pk_bo: 'q2b' })).svg, /<image/g), 0, 'bộ không có tay thì giữ ký hiệu');
+  const ma = (await kd.goi('/api/w/ve/gui', { don: 'Có tay nắm', bo: [bo] })).j.ma, luu = fs.readdirSync(path.join(tm, 'don')).filter((f) => f.indexOf(ma) >= 0).map((f) => fs.readFileSync(path.join(tm, 'don', f), 'utf8')).join('');
+  ok(/data-tay=/.test(luu) && !/data:image\/png/.test(luu), 'đơn lưu nhẹ, không kèm ảnh');
+  eq(dem((await kd.goi('/api/w/don/' + ma)).j.bo[0].svg, /<image class="tay-nam"/g), 1);
+  const in_ = await (await fetch(goc + '/ban-ve/' + ma, { headers: { cookie: kd.ck } })).text();
+  ok(/Hãng thử: Tay gạt thử, bản lề thử/.test(in_), 'ô Phụ kiện gọn'); ok(/anh-svg\{width:100%;height:100%/.test(in_), 'hình cửa phóng to hết ô');
+  ok(/TAY NẮM HÃNG THỬ/.test(in_) && /Tay gạt thử/.test(in_), 'phiếu có ô tay nắm'); ok(/%3Cimage%20class%3D%22tay-nam%22/.test(in_), 'hình trên phiếu có ảnh tay');
+  fs.unlinkSync(path.join(tm, 'phu-kien.json'));
+  ok(!/o-tay/.test(await (await fetch(goc + '/ban-ve/' + ma, { headers: { cookie: kd.ck } })).text()), 'gỡ bảng giá: phiếu vẫn in được');
+});
+
 T('Đường /ve mở trang web', async () => {
   const r = await fetch(goc + '/ve');
   eq(r.status, 200); ok(/app\.js\?v=/.test(await r.text()));
@@ -134,7 +190,7 @@ T('Đường /ve mở trang web', async () => {
 // ---- bấm thử giao diện thật (cần Playwright)
 let pw = null; try { pw = require('playwright'); } catch (x) { /* máy không có trình duyệt thử */ }
 if (pw) T('Giao diện: chọn mẫu, nhập số, thấy hình + bảng cắt, thêm bộ, gửi xưởng', async () => {
-  const tr = await pw.chromium.launch();
+  const tr = tr_dung = await pw.chromium.launch();
   const tt = await tr.newContext({ viewport: { width: 390, height: 844 } });
   const host = new URL(goc);
   await tt.addCookies([{ name: 'mn_phien', value: kd.ck.split('=')[1], domain: host.hostname, path: '/' }]);
@@ -147,6 +203,14 @@ if (pw) T('Giao diện: chọn mẫu, nhập số, thấy hình + bảng cắt, 
   await tr1.fill('input[name=cao]', '2200');
   await tr1.waitForFunction(() => /658/.test(document.querySelector('.ve-bang') ? document.querySelector('.ve-bang').textContent : ''));
   ok(await tr1.$('.ve-hinh svg'), 'có hình');
+  fs.writeFileSync(path.join(tm, 'phu-kien.json'), JSON.stringify(BANG_PK));
+  await tr1.fill('input[name=cao]', '2201');
+  await tr1.waitForFunction(() => /Bản lề thử/.test(document.querySelector('.ve-bang').textContent));
+  ok(/BL-1/.test(await tr1.textContent('.ve-bang')) && !/250\.000/.test(await tr1.textContent('.ve-bang')), 'kinh doanh thấy mã, không thấy giá');
+  await tr1.selectOption('select[name=pk_bo]', 'q2b');
+  await tr1.waitForFunction(() => /Khoá rời thử/.test(document.querySelector('.ve-bang').textContent));
+  await tr1.fill('input[name=cao]', '2200');
+  await tr1.waitForFunction(() => /Khoá rời thử/.test(document.querySelector('.ve-bang').textContent));
   await tr1.fill('input[name=ky_hieu]', 'D7');
   await tr1.click('text=Thêm vào đơn');
   await tr1.waitForSelector('.ve-ds li');
@@ -158,6 +222,13 @@ if (pw) T('Giao diện: chọn mẫu, nhập số, thấy hình + bảng cắt, 
   await tr1.click('text=Gửi xưởng');
   await tr1.waitForURL(/\/don\/C\d{6}-\d+/);
   await tr1.waitForFunction(() => /Nhà anh Tùng/.test(document.body.textContent)); // trang đơn tải sau khi đổi địa chỉ
+  const tt2 = await tr.newContext({ viewport: { width: 390, height: 844 } }); // Chủ mở đơn: có đơn giá, thành tiền, tổng
+  await tt2.addCookies([{ name: 'mn_phien', value: chu.ck.split('=')[1], domain: host.hostname, path: '/' }]);
+  const tr2 = await tt2.newPage(); tr2.setDefaultTimeout(8000); tr2.on('pageerror', (e) => loi.push(e.message));
+  await tr2.goto(tr1.url() + '?tab=pk');
+  await tr2.waitForFunction(() => /Khoá rời thử/.test(document.body.textContent) && /70\.000/.test(document.body.textContent));
+  ok(/Cộng[^\d]*70\.000/.test(await tr2.textContent('body')), 'có tổng tiền phụ kiện');
+  await tt2.close();
   eq(await tr1.evaluate(() => localStorage.getItem('mn_ve_nhap')), null, 'gửi xong thì xoá nháp');
   // lan can: đổi sang nhóm lan can thì ô nhập đổi theo
   await tr1.goto(goc + '/ve');
@@ -227,5 +298,5 @@ if (pw) T('Giao diện: chọn mẫu, nhập số, thấy hình + bảng cắt, 
   await tr.close();
 });
 
-T('Tắt', async () => { may_chu.close(); });
+T('Tắt', async () => { if (tr_dung) await tr_dung.close(); may_chu.close(); });
 chay('vẽ riêng · trang web');

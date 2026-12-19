@@ -49,7 +49,7 @@ function lamSach(b) {
       boc_tach: {
         nhom: (Array.isArray(bt.nhom) ? bt.nhom : []).slice(0, 2000).map((t) => ({ ma: chu(t.ma, 60), ten: chu(t.ten), mau: chu(t.mau, 60), dai: so(t.dai), sl: so(t.sl), goc1: chu(t.goc1, 10), goc2: chu(t.goc2, 10), loai: chu(t.loai, 40), vi_tri: chu(t.vi_tri, 80), kg_m: so(t.kg_m), toi_uu: t.toi_uu === 0 ? 0 : 1 })).filter((t) => t.dai > 0 && t.sl > 0),
         kinh: (bt.kinh || []).slice(0, 500).map((k) => ({ ten: chu(k.ten), loai: chu(k.loai), rong: so(k.rong), cao: so(k.cao), sl: so(k.sl), ky: chu(k.ky, 40), kieu: chu(k.kieu, 40), hinh: chu(k.hinh, 300) })),
-        pk: (bt.pk || []).slice(0, 1000).map((p) => ({ ma: chu(p.ma, 60), ten: chu(p.ten), sl: so(p.sl), dai: p.dai === '' ? '' : so(p.dai) })),
+        pk: (bt.pk || []).slice(0, 1000).map((p) => ({ ma: chu(p.ma, 60), ten: chu(p.ten), dvt: chu(p.dvt, 20), sl: so(p.sl), dai: p.dai === '' ? '' : so(p.dai) })),
       },
       gia: x.gia && isFinite(Number(x.gia.tong)) && Number(x.gia.tong) > 0 ? { tong: so(x.gia.tong), von: x.gia.von === null || x.gia.von === undefined || x.gia.von === '' ? null : so(x.gia.von) } : null,
     };
@@ -262,7 +262,7 @@ function gomPk(d) {
   const gom = {};
   d.bo.forEach((b) => (b.boc_tach.pk || []).forEach((p) => {
     const k = p.ma + '|' + p.ten;
-    if (!gom[k]) gom[k] = { khoa: k, ma: p.ma, ten: p.ten, sl: 0, bo: [], tt: (d.pk_tt && d.pk_tt[k]) || 'chua_soan' };
+    if (!gom[k]) gom[k] = { khoa: k, ma: p.ma, ten: p.ten, dvt: p.dvt || '', sl: 0, bo: [], tt: (d.pk_tt && d.pk_tt[k]) || 'chua_soan' };
     gom[k].sl += p.sl;
     if (gom[k].bo.indexOf(b.ky_hieu) < 0) gom[k].bo.push(b.ky_hieu);
   }));

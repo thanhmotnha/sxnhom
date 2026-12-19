@@ -290,4 +290,11 @@ T('Bảng nẹp hỏng trong file hệ bị từ chối', () => {
   eq(V.kiemHe(HE_NEP), []);
 });
 
+T('tinhBo trả các ô mở (kiểu, số cánh, cỡ) để chọn phụ kiện', () => {
+  const he = { id: 'x', ten: 'X', kieu: 'cong_thuc', mau: ['D4Q', 'D4L', 'S4Q', 'V2', 'D2QT'], ma: { 'A-1': { ten: 'A' } }, ct: {} };
+  ['D4Q', 'D4L', 'S4Q', 'V2', 'D2QT', 'D2QTT'].forEach((m) => { he.ct[m] = { so_tren: /T/.test(m) ? 1 : 0, nhom: [['A-1', 'frame', '45/45', 1, [1, 0, 0, 0]]], kinh: [] }; });
+  const o = (ma, rong, cao, them) => { const r = V.tinhBo(M, [he], Object.assign({ ma_mau: ma, he: 'x', rong: rong, cao: cao }, them)); eq(r.loi, [], ma); return [r.nhom].concat(r.o_mo.map((x) => [x.kieu, x.canh, Math.round(x.rong), Math.round(x.cao)].join(' '))); };
+  eq(o('D4Q', 2800, 2200), ['cua_di', 'quay 4 2690 2145']); eq(o('D4L', 3200, 2400), ['cua_di', 'lua 4 3090 2290']);
+  eq(o('S4Q', 2400, 1400), ['cua_so', 'quay 2 1115 1290', 'quay 2 1115 1290']); eq(o('V2', 2400, 1400), ['vach']);
+});
 chay('vẽ riêng · bóc tách');
