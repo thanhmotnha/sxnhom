@@ -7,7 +7,7 @@
 (function (G) {
   'use strict';
   const M = G.MNWD = G.MNWD || {};
-  M.PHIEN_BAN = '0.5.24';
+  M.PHIEN_BAN = '0.5.25';
   // Nguồn bản mới & khoá công khai kiểm chữ ký (giống bộ nạp nap.js, khoá phải trùng src/khoa-cong.json)
   M.NGUON_BAN = 'https://raw.githubusercontent.com/thanhmotnha/sxnhom/main/dist/phat-hanh.json';
   M.TEP_BAN_HOP_LE = /^https:\/\/raw\.githubusercontent\.com\/thanhmotnha\/sxnhom\/[\w.-]+\/dist\/mn-windoor\.js$/;
@@ -184,6 +184,9 @@
     lua: 'Cánh lùa', xep: 'Cánh xếp trượt', fix: 'Ô kính cố định', khung: 'Thanh khung',
   };
 
+  /** Slogan công ty in trên bản vẽ, báo giá. Câu mặc định các bản trước nằm trong SLOGAN_CU: máy nào lưu câu đó thì tự đổi sang câu mới */
+  M.SLOGAN = 'CỬA CHUẨN · NHÀ SANG';
+  const SLOGAN_CU = ['KIẾN TRÚC · NỘI THẤT · NHÔM KÍNH CAO CẤP', 'CỬA NHÔM KÍNH · VÁCH MẶT DỰNG CAO CẤP', 'KIẾN TẠO KHÔNG GIAN · VỮNG BỀN CÙNG THỜI GIAN'];
   M.CAI_DAT = {
     khe: { cua_so: { rong: 10, cao: 10 }, cua_di: { rong: 10, cao: 5 }, vach: { rong: 10, cao: 10 } },
     chia_deu: 'theo_pm', // 'theo_pm' | 'lot_long' | 'tim'
@@ -195,7 +198,7 @@
     san_xuat: { cay: 5800, hao_dau: 10, mach: 12, may_chu: 'https://sxnhom.motnha.vn', khoa_may: '' },
     bao_gia: { cong_ty: 'CTG WINDOWS & DOOR', dia_chi: '105C Tô Hiệu, TP Sơn La', dien_thoai: '0944.886.989', vat: 0, ghi_chu: 'Đơn giá theo bảng giá hệ nhôm trong WindoorCraft, đã gồm nhôm, kính, phụ kiện, sản xuất và lắp đặt. Báo giá có hiệu lực 15 ngày.' },
     khung_ten: {
-      phu_de: 'KIẾN TẠO KHÔNG GIAN · VỮNG BỀN CÙNG THỜI GIAN',
+      phu_de: M.SLOGAN,
       website: 'Ctgdoors.vn',
       nguoi_ve: 'Phòng Kỹ thuật',
       nguoi_kiem: 'Quản lý Kỹ thuật',
@@ -1221,7 +1224,7 @@
     if (kq.bao_gia && (!kq.bao_gia.dia_chi || /\[điền/i.test(kq.bao_gia.dia_chi))) kq.bao_gia.dia_chi = '105C Tô Hiệu, TP Sơn La';
     if (kq.khung_ten && /^motnha\.vn$/i.test(kq.khung_ten.website || '')) kq.khung_ten.website = 'Ctgdoors.vn';
     if (kq.khung_ten && kq.khung_ten.logo && String(kq.khung_ten.logo).indexOf('AAANwAAAB0CAM') >= 0) kq.khung_ten.logo = '';
-    if (kq.khung_ten && (kq.khung_ten.phu_de === 'KIẾN TRÚC · NỘI THẤT · NHÔM KÍNH CAO CẤP' || kq.khung_ten.phu_de === 'CỬA NHÔM KÍNH · VÁCH MẶT DỰNG CAO CẤP')) kq.khung_ten.phu_de = 'KIẾN TẠO KHÔNG GIAN · VỮNG BỀN CÙNG THỜI GIAN';
+    if (kq.khung_ten && SLOGAN_CU.indexOf(kq.khung_ten.phu_de) >= 0) kq.khung_ten.phu_de = M.SLOGAN;
     return kq;
   };
 
@@ -2539,7 +2542,7 @@
             '<div class="logo-box' + (kt.logo ? ' logo-rieng' : '') + '" id="hop-logo-bg"' + (la_khach ? '' : ' onclick="chonLogo()" title="Bấm để đổi Logo"') + '><img id="img-logo-bg" src="' + logo_src + '" alt="CTG"></div>' +
             '<div>' +
               '<b class="ten-cty" id="ten-cty-bg"' + ce + '>' + e(bg.cong_ty) + '</b>' +
-              '<div class="phu-de-cty" id="slogan-cty-bg"' + ce + '>' + e((kt.phu_de && kt.phu_de !== 'CỬA NHÔM KÍNH · VÁCH MẶT DỰNG CAO CẤP') ? kt.phu_de : 'KIẾN TẠO KHÔNG GIAN · VỮNG BỀN CÙNG THỜI GIAN') + '</div>' +
+              '<div class="phu-de-cty" id="slogan-cty-bg"' + ce + '>' + e(kt.phu_de && SLOGAN_CU.indexOf(kt.phu_de) < 0 ? kt.phu_de : M.SLOGAN) + '</div>' +
               '<div class="nho"' + ce + '>Đ/c: ' + e(bg.dia_chi) + ' · ĐT: <b id="dt-cty-bg">' + e(bg.dien_thoai) + '</b>' + (web ? ' · Web: <b id="web-cty-bg">' + e(web) + '</b>' : '') + '</div>' +
             '</div>' +
           '</div>' +
@@ -2859,7 +2862,7 @@
           'ctx.fillStyle="#ffffff";ctx.fillRect(0,0,W,H);' +
           'ctx.fillStyle="#0a2540";ctx.fillRect(0,0,W,6);' +
           'var cty=(document.getElementById("ten-cty-bg")||{}).textContent||"CTG WINDOWS & DOOR";' +
-          'var slg=(document.getElementById("slogan-cty-bg")||{}).textContent||"KIẾN TẠO KHÔNG GIAN · VỮNG BỀN CÙNG THỜI GIAN";' +
+          'var slg=(document.getElementById("slogan-cty-bg")||{}).textContent||"' + M.SLOGAN + '";' +
           'var dtCty=(document.getElementById("dt-cty-bg")||{}).textContent||"0944.886.989";' +
           'var soBg=(document.getElementById("so-bg-txt")||{}).textContent||"";' +
           'var ngayBg=(document.getElementById("ngay-bg-txt")||{}).textContent||"";' +

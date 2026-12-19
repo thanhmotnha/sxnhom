@@ -492,5 +492,15 @@ T('Tự cập nhật: so phiên bản, kiểm chữ ký bản tải về, khoá 
   ok(!(await M.dungChuKy(ma, ky)), 'chữ ký của khoá lạ không qua được khoá xưởng');
 });
 
+T('Slogan trên bản vẽ, báo giá: câu mới ngắn gọn; máy đã lưu câu cũ tự đổi, câu tự gõ giữ nguyên', () => {
+  const moi = 'CỬA CHUẨN · NHÀ SANG', cu = 'KIẾN TẠO KHÔNG GIAN · VỮNG BỀN CÙNG THỜI GIAN';
+  const phuDe = (c) => M.gopCaiDat({ khung_ten: { phu_de: c } }).khung_ten.phu_de;
+  eq(M.gopCaiDat({}).khung_ten.phu_de, moi, 'mặc định');
+  eq([phuDe(cu), phuDe('CỬA NHÔM KÍNH · VÁCH MẶT DỰNG CAO CẤP'), phuDe('KIẾN TRÚC · NỘI THẤT · NHÔM KÍNH CAO CẤP')], [moi, moi, moi], 'câu mặc định các bản trước');
+  eq(phuDe('CÂU RIÊNG CỦA XƯỞNG'), 'CÂU RIÊNG CỦA XƯỞNG');
+  const gia = M.htmlBaoGia([], {}, {});
+  ok(gia.indexOf(cu) < 0 && gia.indexOf(moi) >= 0, 'báo giá in câu mới');
+});
+
 chay('lõi');
 

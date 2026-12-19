@@ -200,6 +200,15 @@ T('Kiểu phụ: hệ thiếu số thì báo, không đoán; trang Vẽ biết h
   eq([tu.nhom, v.b1, v.nhan_b1, v.khong_tren], ['tu', 1400, 'Rộng phần cửa (mm)', true]);
 });
 
+T('Số ô trên vô lý bị chặn ở 12 (không treo máy chủ)', () => {
+  const t0 = Date.now();
+  [['D4QL', 'thu-di2', { b1: 2000 }], ['D4QT', 'thu-di', {}], ['S1QV', 'thu-di2', { b1: 900 }]].forEach((x) => [3e6, 1e12, -5, 2.5].forEach((n) => {
+    const r = V.tinhBo(M, DS.concat(DS2), Object.assign({ ma_mau: x[0], he: x[1], rong: 2800, cao: 2700, cao_tren: 500, so_tren: n }, x[2]));
+    ok(r && (r.svg || '').length < 200000, x[0] + ' / ' + n);
+  }));
+  ok(Date.now() - t0 < 2000, 'tính nhanh, không cấp phát theo số người dùng gõ');
+});
+
 T('Báo rõ khi chưa có công thức, không đoán bừa', () => {
   ok(/hệ/i.test(V.tinhBo(M, DS, { ma_mau: 'S2Q', he: 'thu-di', rong: 1200, cao: 1400 }).loi[0] || ''), 'mẫu không thuộc hệ');
   ok(/ô/i.test(V.tinhBo(M, DS, { ma_mau: 'D4QT', he: 'thu-di', rong: 2800, cao: 2700 }).loi[0] || ''), 'ô thoáng chia 2 chưa có công thức');
@@ -230,6 +239,55 @@ T('Góc riêng cho thanh đứng; vách đổi số ô', () => {
   const w = V.tinhBo(M, DS, { ma_mau: 'V2T', he: 'thu-vach', rong: 2400, cao: 2700, cao_tren: 600, so_tren: 2 });
   eq([gop(w)['VD-1|2065'], gop(w)['VD-1|565']], [1, 1], 'lưới 2×2: đố đứng cắt khúc từng hàng');
   eq(kinh(w), ['1150x2050×1', '1150x2050×1', '1150x550×1', '1150x550×1']);
+});
+
+// ---- nẹp theo độ dày kính: nep_day = { mã nẹp gốc: [[dày tới (mm), mã nẹp, tên, kg/m], …] }
+const NEP_DAY = { 'TN-1': [[10, 'TN-1'], [21, 'TN-1H', 'Nẹp kính hộp', 0.2], [24, 'TN-1D', 'Nẹp kính dày', 0.3]], 'TN-2': [[8, 'TN-2'], [21, 'TN-2H', 'Nẹp hộp ô trên', 0.1]] };
+const HE_NEP = Object.assign({}, HE_DI, { id: 'thu-nep', nep_day: NEP_DAY });
+const tinhNep = (kinh, them, he) => V.tinhBo(M, [he || HE_NEP], Object.assign({ ma_mau: 'D2QT', he: (he || HE_NEP).id, rong: 1400, cao: 2700, cao_tren: 500, kinh: kinh }, them));
+const maNep = (kq) => Array.from(new Set(kq.bang.thanh.map((t) => t.ma).filter((m) => /^TN/.test(m)))).sort();
+
+T('Kính hộp: tự đổi mã nẹp theo độ dày, chiều dài + số lượng giữ nguyên, có câu báo', () => {
+  const mong = tinhNep('Cường lực 8mm'), hop = tinhNep('Kính hộp 5-9-5 có nan');
+  eq([mong.loi, hop.loi], [[], []]);
+  eq([maNep(mong), maNep(hop)], [['TN-1', 'TN-2'], ['TN-1H', 'TN-2H']]);
+  eq(hop.bang.thanh.map((t) => [t.dai, t.sl, t.goc]), mong.bang.thanh.map((t) => [t.dai, t.sl, t.goc]), 'chỉ đổi mã');
+  eq(hop.bang.kinh, mong.bang.kinh, 'cỡ kính giữ nguyên');
+  const x = hop.boc_tach.nhom.filter((t) => t.ma === 'TN-1H')[0];
+  eq([x.ten, x.kg_m, x.loai], ['Nẹp kính hộp', 0.2, 'sashBead'], 'xưởng nhận mã, tên, cân nặng mới');
+  eq(mong.luu_y, [], 'kính mỏng không nhắc gì');
+  eq(hop.luu_y, ['Kính dày 19 mm: đã đổi nẹp TN-1 → TN-1H, TN-2 → TN-2H.']);
+});
+
+T('Đọc độ dày kính từ tên người dùng gõ', () => {
+  const nep1 = (k) => maNep(tinhNep(k))[0];
+  ['', 'Kính trắng', '8 mm', 'kính 8.38', 'dán an toàn 8,38', 'kính 10 ly', 'dán 10.38mm', 'cường lực 8mm 2 tấm'].forEach((k) => eq(nep1(k), 'TN-1', k));
+  ['Kính hộp 19 mm (5-9-5) có nan', 'KINH HOP 19MM', 'hộp 5+9A+5', 'hộp 5mm-9A-5mm', 'kính hộp 2 lớp 19', 'cường lực 12'].forEach((k) => eq(nep1(k), 'TN-1H', k));
+  ['kính hộp 8.38-9-5', 'hộp 6-12-6', 'hop 24mm'].forEach((k) => eq(nep1(k), 'TN-1D', k));
+  eq(maNep(tinhNep('dán 8.38')), ['TN-1', 'TN-2'], '8.38 tính như kính 8');
+});
+
+T('Không chọn được nẹp thì giữ nẹp gốc và nói rõ', () => {
+  const ba = tinhNep('kính hộp 5-9-5-9-5'), thieu = tinhNep('Kính hộp có nan');
+  eq([maNep(ba), maNep(thieu)], [['TN-1', 'TN-2'], ['TN-1', 'TN-2']]);
+  eq(ba.luu_y, ['Kính dày 33 mm: hệ này không có nẹp vừa thay cho TN-1, TN-2 — chưa cắt nẹp.']);
+  eq(thieu.luu_y, ['Kính hộp chưa ghi độ dày (VD 5-9-5): đang tính nẹp kính đơn.']);
+  const khong = V.tinhBo(M, DS, { ma_mau: 'D2Q', he: 'thu-di', rong: 1400, cao: 2200, kinh: 'kính hộp 5-9-5' });
+  eq([khong.loi, khong.luu_y], [[], ['Hệ này chưa có bảng nẹp cho kính dày 19 mm: kiểm nẹp, gioăng trước khi cắt.']]);
+});
+
+T('Hệ học theo bảng cũng đổi nẹp; mã mới trùng mã gốc khác thì không đổi tiếp', () => {
+  const he = { id: 'thu-ct', ten: 'Hệ bảng', kieu: 'cong_thuc', mau: ['D1Q'], ma: { 'TN-1': { ten: 'Nẹp 1', kg_m: 1 }, 'TN-2': { ten: 'Nẹp 2', kg_m: 2 } },
+    ct: { D1Q: { so_tren: 0, nhom: [['TN-1', 'sashBead', '90/90', 2, [1, 0, 0, -100]], ['TN-2', 'fixedBead', '90/90', 2, [0, 1, 0, -100]]], kinh: [] } },
+    nep_day: { 'TN-1': [[10, 'TN-1'], [26, 'TN-2', 'Nẹp 2', 2]], 'TN-2': [[10, 'TN-2'], [26, 'TN-3', 'Nẹp 3', 3]] } };
+  const kq = V.tinhBo(M, [he], { ma_mau: 'D1Q', he: 'thu-ct', rong: 900, cao: 2200, kinh: 'hộp 5-9-5' });
+  eq(kq.loi, []);
+  eq(gop(kq), { 'TN-2|800': 2, 'TN-3|2100': 2 });
+});
+
+T('Bảng nẹp hỏng trong file hệ bị từ chối', () => {
+  [[], { 'TN-1': [] }, { 'TN-1': [['dày', 'TN-9']] }, { 'TN-1': [[21]] }, { 'TN-1': [[21, 'TN-9'], [10, 'TN-1']] }].forEach((x) => eq(V.kiemHe(Object.assign({}, HE_DI, { nep_day: x })), ['Bảng nẹp theo độ dày kính (nep_day) hỏng.'], JSON.stringify(x)));
+  eq(V.kiemHe(HE_NEP), []);
 });
 
 chay('vẽ riêng · bóc tách');

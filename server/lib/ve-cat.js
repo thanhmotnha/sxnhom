@@ -9,6 +9,8 @@
  *   dài = r×Rộng + c×Cao + t×Cao ô trên + k. Mẫu có ô trên mang tên đuôi T (D2Q → D2QT).
  * thu_tu: số nhỏ đứng trước trong ô Hệ nhôm. suy_ra: [mã mẫu] = suy từ quy tắc chung, chưa có cửa mẫu → nhắc cắt thử.
  * nhac: 'câu nhắc' = hiện ở mọi bộ vẽ bằng hệ này.
+ * nep_day: { mã nẹp gốc: [[dày tới (mm), mã nẹp, tên, kg/m], …] } = đổi nẹp theo độ dày kính, xếp mỏng → dày; dòng trùng mã gốc = giữ nguyên.
+ *   Chỉ đổi mã: các nẹp trong một bảng phải cao bằng nhau thì chiều dài cắt mới giữ nguyên.
  * tren_so: [2] = chỉ có công thức ô trên chia đúng 2 ô; chi_co_fix: true = hệ lùa chỉ có công thức khi có ô fix trên.
  * it_mau: [mã mẫu | 'cao_do' | 'so_tren'] = công thức mới suy từ 1 cửa mẫu → trang Vẽ nhắc cắt thử trước.
  * Mã / số chỉ cần cho một kiểu phụ (ô thoáng chia nhiều ô, đố trong cánh, vách bên…) thì không bắt buộc: thiếu thì kiểu đó báo chưa có công thức.
@@ -52,11 +54,15 @@ function kiemCongThuc(he) {
   });
   return loi;
 }
+/** nep_day đúng dạng: mỗi mã có ít nhất 1 dòng [dày tới, mã nẹp], độ dày tăng dần */
+const nepDayDung = (o) => !!o && typeof o === 'object' && !Array.isArray(o) && Object.keys(o).every((k) => Array.isArray(o[k]) && o[k].length > 0
+  && o[k].every((x, i) => Array.isArray(x) && x[0] > 0 && isFinite(x[0]) && x[1] && (!i || x[0] > o[k][i - 1][0])));
 /** Kiểm file hệ → danh sách lỗi (rỗng = dùng được) */
 function kiemHe(he) {
   const loi = [];
   if (!he || typeof he !== 'object') return ['File hệ không đọc được.'];
   if (he.kieu === 'lan_can') return LC.kiemHe(he);
+  if (he.nep_day !== undefined && !nepDayDung(he.nep_day)) loi.push('Bảng nẹp theo độ dày kính (nep_day) hỏng.');
   if (!he.id || !/^[\w-]{1,60}$/.test(String(he.id))) loi.push('Thiếu id hệ (chữ, số, gạch).');
   const c = CAN[he.kieu];
   if (!c && he.kieu !== 'cong_thuc') return loi.concat(['Kiểu "' + he.kieu + '" chưa có. Có: ' + Object.keys(CAN).join(', ') + ', cong_thuc.']);
@@ -239,6 +245,34 @@ function theoCongThuc(he, ma, p) {
   };
 }
 
+/** Độ dày kính (mm) từ tên người dùng gõ; 0 = không ghi. "5-9-5" cộng các lớp; nhiều số thì ưu tiên số có mm / ly */
+function dayKinh(ten) {
+  const t = String(ten || '').toLowerCase().replace(/(\d),(\d)/g, '$1.$2').replace(/(\d)\s*(?:mm|a)(?=\s*[-+x×])/g, '$1'), so = '\\d+(?:\\.\\d+)?';
+  const lop = t.match(new RegExp(so + '(?:\\s*[-+x×]\\s*' + so + '){2,}'));
+  if (lop) return lam(lop[0].match(/\d+(?:\.\d+)?/g).reduce((a, x) => a + Number(x), 0));
+  const mm = t.match(/\d+(?:\.\d+)?(?=\s*(?:mm|ly|li)(?![a-z]))/g) || t.match(/\d+(?:\.\d+)?/g) || [];
+  return mm.map(Number).filter((x) => x >= 3 && x <= 60).reduce((a, x) => Math.max(a, x), 0);
+}
+/** Chọn nẹp theo độ dày kính: thay(mã) → [mã, tên, kg/m] hoặc null; gọi hết rồi loi_nhan() ra câu báo. Kính dán 8.38, 10.38 tính như 8, 10 */
+function chonNep(he, ten_kinh) {
+  const day = dayKinh(ten_kinh), hop = /h[oộ]p|low\s*-?\s*e/i.test(String(ten_kinh || '').normalize('NFC')), doi = {}, thieu = {};
+  return {
+    thay: (ma) => {
+      const b = (he.nep_day || {})[ma]; if (!day || !b) return null;
+      const d = b.filter((x) => Math.floor(day) <= x[0])[0];
+      if (!d) { thieu[ma] = 1; return null; }
+      if (d[1] === ma) return null;
+      doi[ma] = d[1]; return d;
+    },
+    loi_nhan: () => {
+      const mm = 'ính dày ' + String(day).replace('.', ',') + ' mm', a = Object.keys(doi), t = Object.keys(thieu);
+      if (hop && !day) return ['Kính hộp chưa ghi độ dày (VD 5-9-5): đang tính nẹp kính đơn.'];
+      if (!he.nep_day) return day >= 11 ? ['Hệ này chưa có bảng nẹp cho k' + mm + ': kiểm nẹp, gioăng trước khi cắt.'] : [];
+      return (a.length ? ['K' + mm + ': đã đổi nẹp ' + a.map((x) => x + ' → ' + doi[x]).join(', ') + '.'] : []).concat(t.length ? ['K' + mm + ': hệ này không có nẹp vừa thay cho ' + t.join(', ') + ' — chưa cắt nẹp.'] : []);
+    },
+  };
+}
+
 /** Số cánh / số ô theo kiểu mở của ô chính */
 function soCanh(c) {
   if (c.kieu === 'quay') return 1;
@@ -289,7 +323,7 @@ function moHinh(M, bo, he) {
     if (ct > 0) v.tren = Object.assign({ kieu: 'fix', so: 1 }, v.tren || {}, { cao: ct });
     else delete v.tren;
   }
-  if (bo.so_tren && v.tren) v.tren.so = Number(bo.so_tren);
+  if (bo.so_tren && v.tren) v.tren.so = Math.max(1, Math.min(12, Math.round(Number(bo.so_tren)) || 1)); // chặn trước khi dựng cây: số người dùng gõ không được quyết định cỡ mảng
   if (bo.so_o && v.chinh && v.chinh.kieu === 'fix') v.chinh.so = Math.max(1, Math.min(12, Math.round(Number(bo.so_o)) || 1)); // vách: số ô ngang
   if (mau.rieng) { v.b1 = Number(bo.b1) || 0; if (v.b1 > 0 && v.b1 < (mau.b1_doc ? v.cao : v.rong)) { if (mau.cay) v.tu_do = mau.cay(v); else mau.dat(v); } }
   else if (v.chinh && v.chinh.kieu === 'quay4' && !(he && he.kieu === 'cong_thuc')) v.tu_do = bonCanh(v, [0, 0, 0, 0]); // 4 cánh đều: vẽ đúng 4 cánh bằng nhau như công thức cắt
@@ -348,9 +382,12 @@ function tinhBo(M, ds_he, bo) {
   if (mau_cua.rieng) kq.mo_ta += ' · ' + mau_cua.nhan_b1.replace(' (mm)', '').toLowerCase() + ' ' + String(B1).replace('.', ',');
   const mau = (M.BANG_MAU_NHOM || []).filter((x) => x.ma === m.mau_nhom)[0];
   const ten_mau = mau ? mau.ten : '';
+  const nep = chonNep(he, bo.kinh);
   r.thanh.forEach((x) => {
-    const t = x[5] || he.ma[x[0]];
+    let t = x[5] || he.ma[x[0]];
     if (!t) { kq.loi.push('Hệ thiếu mã thanh "' + x[0] + '".'); return; }
+    const n = nep.thay(t.ma);
+    if (n) t = Object.assign({}, t, { ma: n[1], ten: n[2] || t.ten, kg_m: n[3] || 0 });
     const goc_s = (x[1] === 'dung' && t.goc_dung) || t.goc || '90-90'; // khung cửa đi: đứng cắt 45 đầu trên, vuông chân
     const goc = String(goc_s).split('-');
     const dai = lam(x[2]), sl = x[3] * sb;
@@ -358,6 +395,7 @@ function tinhBo(M, ds_he, bo) {
     kq.boc_tach.nhom.push({ ma: t.ma, ten: t.ten || x[0], mau: ten_mau, dai: dai, sl: sl, goc1: goc[0] || '90', goc2: goc[goc.length - 1] || '90',
       loai: t.loai || LOAI[x[0]] || '', vi_tri: VI_TRI[x[4] || x[1]] || '', kg_m: Number(t.kg_m) || 0, toi_uu: 1 });
   });
+  kq.luu_y = kq.luu_y.concat(nep.loi_nhan());
   kq.bang.pk = (r.pk || []).map((x) => ({ ma: x[0], ten: x[1], sl: x[2] * sb }));
   kq.boc_tach.pk = kq.bang.pk.map((x) => Object.assign({ dai: '' }, x));
   const ten_kinh = String(bo.kinh || '').slice(0, 80);

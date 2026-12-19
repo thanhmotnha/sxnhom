@@ -26,7 +26,7 @@ const LC = require('./lib/lan-can.js');
 const AI = require('./lib/ai-ve.js');
 require('./lib/mnwd-core.js'); require('./lib/mnwd-preview.js'); // mẫu cửa + hình vẽ (cùng đối tượng M)
 
-const PHIEN_BAN = '0.7.0';
+const PHIEN_BAN = '0.7.3';
 const CONG = Number(process.env.CONG || 8080);
 const KHOA = String(process.env.KHOA || '').split(',').map((x) => x.trim()).filter(Boolean);
 const KHOA_XEM = String(process.env.KHOA_XEM || '').split(',').map((x) => x.trim()).filter(Boolean);

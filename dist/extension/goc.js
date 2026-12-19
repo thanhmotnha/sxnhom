@@ -1,5 +1,5 @@
-/* Một Nhà · Vẽ cửa v0.5.24 — tiện ích vẽ cửa nhôm trong WindoorCraft. */
-window.__mnwd_goc = { ban: "0.5.24", chay: function () {
+/* Một Nhà · Vẽ cửa v0.5.25 — tiện ích vẽ cửa nhôm trong WindoorCraft. */
+window.__mnwd_goc = { ban: "0.5.25", chay: function () {
 // ===== src/mnwd-core.js =====
 /* Một Nhà · Vẽ cửa — LÕI TÍNH TOÁN
  * Không phụ thuộc trình duyệt: chạy được trong Node (phép thử) và trong trang WindoorCraft.
@@ -10,7 +10,7 @@ window.__mnwd_goc = { ban: "0.5.24", chay: function () {
 (function (G) {
   'use strict';
   const M = G.MNWD = G.MNWD || {};
-  M.PHIEN_BAN = '0.5.24';
+  M.PHIEN_BAN = '0.5.25';
   // Nguồn bản mới & khoá công khai kiểm chữ ký (giống bộ nạp nap.js, khoá phải trùng src/khoa-cong.json)
   M.NGUON_BAN = 'https://raw.githubusercontent.com/thanhmotnha/sxnhom/main/dist/phat-hanh.json';
   M.TEP_BAN_HOP_LE = /^https:\/\/raw\.githubusercontent\.com\/thanhmotnha\/sxnhom\/[\w.-]+\/dist\/mn-windoor\.js$/;
@@ -187,6 +187,9 @@ window.__mnwd_goc = { ban: "0.5.24", chay: function () {
     lua: 'Cánh lùa', xep: 'Cánh xếp trượt', fix: 'Ô kính cố định', khung: 'Thanh khung',
   };
 
+  /** Slogan công ty in trên bản vẽ, báo giá. Câu mặc định các bản trước nằm trong SLOGAN_CU: máy nào lưu câu đó thì tự đổi sang câu mới */
+  M.SLOGAN = 'CỬA CHUẨN · NHÀ SANG';
+  const SLOGAN_CU = ['KIẾN TRÚC · NỘI THẤT · NHÔM KÍNH CAO CẤP', 'CỬA NHÔM KÍNH · VÁCH MẶT DỰNG CAO CẤP', 'KIẾN TẠO KHÔNG GIAN · VỮNG BỀN CÙNG THỜI GIAN'];
   M.CAI_DAT = {
     khe: { cua_so: { rong: 10, cao: 10 }, cua_di: { rong: 10, cao: 5 }, vach: { rong: 10, cao: 10 } },
     chia_deu: 'theo_pm', // 'theo_pm' | 'lot_long' | 'tim'
@@ -198,7 +201,7 @@ window.__mnwd_goc = { ban: "0.5.24", chay: function () {
     san_xuat: { cay: 5800, hao_dau: 10, mach: 12, may_chu: 'https://sxnhom.motnha.vn', khoa_may: '' },
     bao_gia: { cong_ty: 'CTG WINDOWS & DOOR', dia_chi: '105C Tô Hiệu, TP Sơn La', dien_thoai: '0944.886.989', vat: 0, ghi_chu: 'Đơn giá theo bảng giá hệ nhôm trong WindoorCraft, đã gồm nhôm, kính, phụ kiện, sản xuất và lắp đặt. Báo giá có hiệu lực 15 ngày.' },
     khung_ten: {
-      phu_de: 'KIẾN TẠO KHÔNG GIAN · VỮNG BỀN CÙNG THỜI GIAN',
+      phu_de: M.SLOGAN,
       website: 'Ctgdoors.vn',
       nguoi_ve: 'Phòng Kỹ thuật',
       nguoi_kiem: 'Quản lý Kỹ thuật',
@@ -1224,7 +1227,7 @@ window.__mnwd_goc = { ban: "0.5.24", chay: function () {
     if (kq.bao_gia && (!kq.bao_gia.dia_chi || /\[điền/i.test(kq.bao_gia.dia_chi))) kq.bao_gia.dia_chi = '105C Tô Hiệu, TP Sơn La';
     if (kq.khung_ten && /^motnha\.vn$/i.test(kq.khung_ten.website || '')) kq.khung_ten.website = 'Ctgdoors.vn';
     if (kq.khung_ten && kq.khung_ten.logo && String(kq.khung_ten.logo).indexOf('AAANwAAAB0CAM') >= 0) kq.khung_ten.logo = '';
-    if (kq.khung_ten && (kq.khung_ten.phu_de === 'KIẾN TRÚC · NỘI THẤT · NHÔM KÍNH CAO CẤP' || kq.khung_ten.phu_de === 'CỬA NHÔM KÍNH · VÁCH MẶT DỰNG CAO CẤP')) kq.khung_ten.phu_de = 'KIẾN TẠO KHÔNG GIAN · VỮNG BỀN CÙNG THỜI GIAN';
+    if (kq.khung_ten && SLOGAN_CU.indexOf(kq.khung_ten.phu_de) >= 0) kq.khung_ten.phu_de = M.SLOGAN;
     return kq;
   };
 
@@ -2542,7 +2545,7 @@ window.__mnwd_goc = { ban: "0.5.24", chay: function () {
             '<div class="logo-box' + (kt.logo ? ' logo-rieng' : '') + '" id="hop-logo-bg"' + (la_khach ? '' : ' onclick="chonLogo()" title="Bấm để đổi Logo"') + '><img id="img-logo-bg" src="' + logo_src + '" alt="CTG"></div>' +
             '<div>' +
               '<b class="ten-cty" id="ten-cty-bg"' + ce + '>' + e(bg.cong_ty) + '</b>' +
-              '<div class="phu-de-cty" id="slogan-cty-bg"' + ce + '>' + e((kt.phu_de && kt.phu_de !== 'CỬA NHÔM KÍNH · VÁCH MẶT DỰNG CAO CẤP') ? kt.phu_de : 'KIẾN TẠO KHÔNG GIAN · VỮNG BỀN CÙNG THỜI GIAN') + '</div>' +
+              '<div class="phu-de-cty" id="slogan-cty-bg"' + ce + '>' + e(kt.phu_de && SLOGAN_CU.indexOf(kt.phu_de) < 0 ? kt.phu_de : M.SLOGAN) + '</div>' +
               '<div class="nho"' + ce + '>Đ/c: ' + e(bg.dia_chi) + ' · ĐT: <b id="dt-cty-bg">' + e(bg.dien_thoai) + '</b>' + (web ? ' · Web: <b id="web-cty-bg">' + e(web) + '</b>' : '') + '</div>' +
             '</div>' +
           '</div>' +
@@ -2862,7 +2865,7 @@ window.__mnwd_goc = { ban: "0.5.24", chay: function () {
           'ctx.fillStyle="#ffffff";ctx.fillRect(0,0,W,H);' +
           'ctx.fillStyle="#0a2540";ctx.fillRect(0,0,W,6);' +
           'var cty=(document.getElementById("ten-cty-bg")||{}).textContent||"CTG WINDOWS & DOOR";' +
-          'var slg=(document.getElementById("slogan-cty-bg")||{}).textContent||"KIẾN TẠO KHÔNG GIAN · VỮNG BỀN CÙNG THỜI GIAN";' +
+          'var slg=(document.getElementById("slogan-cty-bg")||{}).textContent||"' + M.SLOGAN + '";' +
           'var dtCty=(document.getElementById("dt-cty-bg")||{}).textContent||"0944.886.989";' +
           'var soBg=(document.getElementById("so-bg-txt")||{}).textContent||"";' +
           'var ngayBg=(document.getElementById("ngay-bg-txt")||{}).textContent||"";' +
@@ -4393,7 +4396,7 @@ window.__mnwd_goc = { ban: "0.5.24", chay: function () {
     if (!doc || !doc.querySelectorAll) return 0;
     cd = cd || {};
     const bg = Object.assign({ cong_ty: 'CTG WINDOWS & DOOR', dia_chi: '105C Tô Hiệu, TP Sơn La', dien_thoai: '0944.886.989' }, cd.bao_gia || {});
-    const kt = Object.assign({ website: 'Ctgdoors.vn', phu_de: 'KIẾN TẠO KHÔNG GIAN · VỮNG BỀN CÙNG THỜI GIAN', mau_nhom: 'Xám đá (Ghi sần)' }, cd.khung_ten || {});
+    const kt = Object.assign({ website: 'Ctgdoors.vn', phu_de: M.SLOGAN, mau_nhom: 'Xám đá (Ghi sần)' }, cd.khung_ten || {});
     if (bg.cong_ty === 'MỘT NHÀ DESIGN & BUILD') bg.cong_ty = 'CTG WINDOWS & DOOR';
     if (/^motnha\.vn$/i.test(kt.website || '')) kt.website = 'Ctgdoors.vn';
     const khach = cd.bao_gia_khach || '';
@@ -4681,7 +4684,7 @@ window.__mnwd_goc = { ban: "0.5.24", chay: function () {
   M.htmlBanVe = function (bo, tt) {
     tt = tt || {};
     const kt = Object.assign({
-      phu_de: 'KIẾN TẠO KHÔNG GIAN · VỮNG BỀN CÙNG THỜI GIAN',
+      phu_de: M.SLOGAN,
       website: 'Ctgdoors.vn',
       nguoi_ve: 'Phòng Kỹ thuật',
       nguoi_kiem: 'Quản lý Kỹ thuật',
@@ -4991,7 +4994,7 @@ window.__mnwd_goc = { ban: "0.5.24", chay: function () {
       '</div>' +
       '<div class="to-hd">' +
         '<div class="qh">' +
-          '<div class="qh-trai"><img src="' + (kt.logo || M.LOGO_CTG_DATA || '') + '" alt="CTG"><div><b contenteditable="true">' + e(bg.cong_ty || 'CTG WINDOWS & DOOR') + '</b><small contenteditable="true">KIẾN TẠO KHÔNG GIAN · VỮNG BỀN CÙNG THỜI GIAN</small><div style="font-size:10px;color:#475569" contenteditable="true">Đ/c: ' + e(bg.dia_chi) + ' · ĐT: ' + e(bg.dien_thoai) + '</div></div></div>' +
+          '<div class="qh-trai"><img src="' + (kt.logo || M.LOGO_CTG_DATA || '') + '" alt="CTG"><div><b contenteditable="true">' + e(bg.cong_ty || 'CTG WINDOWS & DOOR') + '</b><small contenteditable="true">' + e(kt.phu_de || M.SLOGAN) + '</small><div style="font-size:10px;color:#475569" contenteditable="true">Đ/c: ' + e(bg.dia_chi) + ' · ĐT: ' + e(bg.dien_thoai) + '</div></div></div>' +
           '<div class="qh-phai">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM<br>Độc lập - Tự do - Hạnh phúc<br>───────────────</div>' +
         '</div>' +
         '<h1 contenteditable="true">HỢP ĐỒNG THI CÔNG &amp; LẮP ĐẶT CỬA NHÔM KÍNH</h1>' +
@@ -5333,7 +5336,7 @@ window.__mnwd_goc = { ban: "0.5.24", chay: function () {
       '</div>' +
       '<div class="trang">' +
         '<div class="dau">' +
-          '<div class="dau-trai"><img src="' + (kt.logo || M.LOGO_CTG_DATA || '') + '" alt="CTG"><div><b style="font-size:14px;color:#0a2540" contenteditable="true">' + e(bg.cong_ty) + '</b><div style="font-size:10.5px;color:#0052cc;font-weight:700">KIẾN TẠO KHÔNG GIAN · VỮNG BỀN CÙNG THỜI GIAN</div><div style="font-size:10.5px;color:#475569" contenteditable="true">Đ/c: ' + e(bg.dia_chi) + ' · ĐT/Zalo: <b>' + e(bg.dien_thoai) + '</b></div></div></div>' +
+          '<div class="dau-trai"><img src="' + (kt.logo || M.LOGO_CTG_DATA || '') + '" alt="CTG"><div><b style="font-size:14px;color:#0a2540" contenteditable="true">' + e(bg.cong_ty) + '</b><div style="font-size:10.5px;color:#0052cc;font-weight:700">' + e(kt.phu_de || M.SLOGAN) + '</div><div style="font-size:10.5px;color:#475569" contenteditable="true">Đ/c: ' + e(bg.dia_chi) + ' · ĐT/Zalo: <b>' + e(bg.dien_thoai) + '</b></div></div></div>' +
           '<div style="text-align:right;font-size:11.5px">Số phiếu: <b contenteditable="true">' + e(ma_phieu) + '</b><br>Ngày đặt: <b contenteditable="true">' + e(ngay) + '</b></div>' +
         '</div>' +
         '<h1 contenteditable="true">PHIẾU ĐẶT HÀNG GIA CÔNG KÍNH NHÀ MÁY</h1>' +
@@ -5442,7 +5445,7 @@ window.__mnwd_goc = { ban: "0.5.24", chay: function () {
       '</div>' +
       '<div class="trang">' +
         '<div class="dau">' +
-          '<div class="dau-trai"><img src="' + (kt.logo || M.LOGO_CTG_DATA || '') + '" alt="CTG"><div><b style="font-size:13.5px;color:#0a2540">' + e(bg.cong_ty) + '</b><div style="font-size:10px;color:#0052cc;font-weight:700">KIẾN TẠO KHÔNG GIAN · VỮNG BỀN CÙNG THỜI GIAN</div><div style="font-size:10px;color:#475569">Đ/c: ' + e(bg.dia_chi) + ' · Hotline/Zalo: <b>' + e(bg.dien_thoai) + '</b></div></div></div>' +
+          '<div class="dau-trai"><img src="' + (kt.logo || M.LOGO_CTG_DATA || '') + '" alt="CTG"><div><b style="font-size:13.5px;color:#0a2540">' + e(bg.cong_ty) + '</b><div style="font-size:10px;color:#0052cc;font-weight:700">' + e(kt.phu_de || M.SLOGAN) + '</div><div style="font-size:10px;color:#475569">Đ/c: ' + e(bg.dia_chi) + ' · Hotline/Zalo: <b>' + e(bg.dien_thoai) + '</b></div></div></div>' +
           '<div style="text-align:right;font-size:11px">Ngày khảo sát: <b contenteditable="true">' + e(ngay) + '</b><br>Kỹ thuật đo: <b contenteditable="true">' + e(kt.nguoi_ve || '……………………') + '</b></div>' +
         '</div>' +
         '<h1 contenteditable="true">BIÊN BẢN KHẢO SÁT &amp; CHỐT KÍCH THƯỚC Ô CHỜ THỰC TẾ</h1>' +
@@ -5586,7 +5589,7 @@ window.__mnwd_goc = { ban: "0.5.24", chay: function () {
       '</div>' +
       '<div class="trang">' +
         '<div class="dau">' +
-          '<div class="dau-trai"><img src="' + (kt.logo || M.LOGO_CTG_DATA || '') + '" alt="CTG"><div><b style="font-size:13.5px;color:#0a2540">' + e(bg.cong_ty) + '</b><div style="font-size:10px;color:#0052cc;font-weight:700">KIẾN TẠO KHÔNG GIAN · VỮNG BỀN CÙNG THỜI GIAN</div><div style="font-size:10px;color:#475569">Đ/c: ' + e(bg.dia_chi) + ' · ĐT: <b>' + e(bg.dien_thoai) + '</b></div></div></div>' +
+          '<div class="dau-trai"><img src="' + (kt.logo || M.LOGO_CTG_DATA || '') + '" alt="CTG"><div><b style="font-size:13.5px;color:#0a2540">' + e(bg.cong_ty) + '</b><div style="font-size:10px;color:#0052cc;font-weight:700">' + e(kt.phu_de || M.SLOGAN) + '</div><div style="font-size:10px;color:#475569">Đ/c: ' + e(bg.dia_chi) + ' · ĐT: <b>' + e(bg.dien_thoai) + '</b></div></div></div>' +
           '<div style="text-align:right;font-size:11px">Đơn hàng: <b>' + e(tt.don || '') + '</b><br>Khách hàng: <b>' + e(tt.khach || cd.bao_gia_khach || '—') + '</b> · Ngày: ' + e(ngay) + '</div>' +
         '</div>' +
         '<h1 contenteditable="true">PHIẾU TỔNG HỢP VẬT TƯ SẢN XUẤT &amp; SƠ ĐỒ CẮT NHÔM</h1>' +
@@ -5712,7 +5715,7 @@ window.__mnwd_goc = { ban: "0.5.24", chay: function () {
       '</div>' +
       '<div class="trang">' +
         '<div class="dau">' +
-          '<div class="dau-trai"><img src="' + (kt.logo || M.LOGO_CTG_DATA || '') + '" alt="CTG"><div><b style="font-size:14px;color:#0a2540">' + e(bg.cong_ty) + '</b><div style="font-size:10px;color:#0052cc;font-weight:700">KIẾN TẠO KHÔNG GIAN · VỮNG BỀN CÙNG THỜI GIAN</div></div></div>' +
+          '<div class="dau-trai"><img src="' + (kt.logo || M.LOGO_CTG_DATA || '') + '" alt="CTG"><div><b style="font-size:14px;color:#0a2540">' + e(bg.cong_ty) + '</b><div style="font-size:10px;color:#0052cc;font-weight:700">' + e(kt.phu_de || M.SLOGAN) + '</div></div></div>' +
           '<div style="text-align:center"><h1>BẢNG PHỐI CẢNH MẶT ĐỨNG &amp; ĐỐI CHIẾU TỶ LỆ CỬA TOÀN CÔNG TRÌNH</h1><div style="font-size:11px;color:#475569">Khách hàng: <b contenteditable="true">' + e(tt.khach || cd.bao_gia_khach || 'Quý khách') + '</b> · Công trình: <b contenteditable="true">' + e(tt.cong_trinh || cd.bao_gia_cong_trinh || 'Theo thiết kế') + '</b></div></div>' +
           '<div style="text-align:right;font-size:11px">Tổng khối lượng: <b>' + tong_bo + ' bộ (' + so2(tong_m2) + ' m²)</b><br>Ngày lập: ' + e(ngay) + '</div>' +
         '</div>' +
@@ -5786,7 +5789,7 @@ window.__mnwd_goc = { ban: "0.5.24", chay: function () {
       '</div>' +
       '<div class="trang">' +
         '<div class="dau">' +
-          '<div class="dau-trai"><img src="' + (kt.logo || M.LOGO_CTG_DATA || '') + '" alt="CTG"><div><b style="font-size:13.5px;color:#0a2540">' + e(bg.cong_ty) + '</b><div style="font-size:10px;color:#0052cc;font-weight:700">KIẾN TẠO KHÔNG GIAN · VỮNG BỀN CÙNG THỜI GIAN</div><div style="font-size:10px;color:#475569">Đ/c: ' + e(bg.dia_chi) + ' · ĐT: <b>' + e(bg.dien_thoai) + '</b></div></div></div>' +
+          '<div class="dau-trai"><img src="' + (kt.logo || M.LOGO_CTG_DATA || '') + '" alt="CTG"><div><b style="font-size:13.5px;color:#0a2540">' + e(bg.cong_ty) + '</b><div style="font-size:10px;color:#0052cc;font-weight:700">' + e(kt.phu_de || M.SLOGAN) + '</div><div style="font-size:10px;color:#475569">Đ/c: ' + e(bg.dia_chi) + ' · ĐT: <b>' + e(bg.dien_thoai) + '</b></div></div></div>' +
           '<div style="text-align:right;font-size:11px">Ngày quyết toán: <b contenteditable="true">' + e(ngay) + '</b><br>Website: <b>' + e(kt.website || 'Ctgdoors.vn') + '</b></div>' +
         '</div>' +
         '<h1 contenteditable="true">BIÊN BẢN NGHIỆM THU KHỐI LƯỢNG &amp; QUYẾT TOÁN THANH LÝ HỢP ĐỒNG</h1>' +
@@ -6134,7 +6137,7 @@ window.__mnwd_goc = { ban: "0.5.24", chay: function () {
       '</div>' +
       '<div class="trang">' +
         '<div class="dau">' +
-          '<div class="dau-trai"><img src="' + (kt.logo || M.LOGO_CTG_DATA || '') + '" alt="CTG"><div><b style="font-size:15px;color:#0a2540">' + e(bg.cong_ty || 'CTG WINDOWS & DOOR') + '</b><div style="font-size:10.5px;color:#0052cc;font-weight:800">KIẾN TẠO KHÔNG GIAN · VỮNG BỀN CÙNG THỜI GIAN</div><div style="font-size:10.5px;color:#475569">Đ/c: ' + e(bg.dia_chi) + ' · Hotline BH 24/7: <b>' + e(bg.dien_thoai) + '</b></div></div></div>' +
+          '<div class="dau-trai"><img src="' + (kt.logo || M.LOGO_CTG_DATA || '') + '" alt="CTG"><div><b style="font-size:15px;color:#0a2540">' + e(bg.cong_ty || 'CTG WINDOWS & DOOR') + '</b><div style="font-size:10.5px;color:#0052cc;font-weight:800">' + e(kt.phu_de || M.SLOGAN) + '</div><div style="font-size:10.5px;color:#475569">Đ/c: ' + e(bg.dia_chi) + ' · Hotline BH 24/7: <b>' + e(bg.dien_thoai) + '</b></div></div></div>' +
           '<div class="huy-hieu"><b>★ BẢO HÀNH CHÍNH HÃNG 10 NĂM</b><small>Mã chứng nhận: <span contenteditable="true">' + e(ma_bh) + '</span></small></div>' +
         '</div>' +
         '<h1 contenteditable="true">GIẤY CHỨNG NHẬN &amp; SỔ BẢO HÀNH ĐIỆN TỬ CỬA NHÔM KÍNH</h1>' +

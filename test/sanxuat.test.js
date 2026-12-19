@@ -376,4 +376,20 @@ T('Bóc tách bằng công thức đã học: lưu thư viện, tra theo dòng, 
   eq(M.docThuVien({ loai: 'khac', ds: { a: 1 } }), null, 'file lạ → null');
 });
 
+T('Bản vẽ chưa có khung tên riêng thì in slogan mặc định của công ty', () => {
+  const ve = M.htmlBanVe([{ ky_hieu: 'D1', so_luong: 1, rong: 900, cao: 2200, svg: '' }], {});
+  ok(ve.indexOf('CỬA CHUẨN · NHÀ SANG') >= 0 && ve.indexOf('KIẾN TẠO KHÔNG GIAN') < 0, 'câu mới, không còn câu cũ');
+});
+
+T('Mọi phiếu in dùng chung một slogan: mặc định câu mới, có câu riêng thì theo câu riêng', () => {
+  const cd = (c) => M.gopCaiDat(c ? { khung_ten: { phu_de: c } } : {}), bg = (c) => Object.assign({}, cd(c).bao_gia);
+  const in_ra = { htmlPhieuDatKinh: (c) => M.htmlPhieuDatKinh([], { cai_dat: cd(c) }), htmlPhieuKhaoSat: (c) => M.htmlPhieuKhaoSat([], { cai_dat: cd(c) }), htmlBangVatTu: (c) => M.htmlBangVatTu([], { cai_dat: cd(c) }),
+    htmlBangMatDung: (c) => M.htmlBangMatDung([], { cai_dat: cd(c) }), htmlSoBaoHanh: (c) => M.htmlSoBaoHanh([], { cai_dat: cd(c) }), htmlQuyetToan: (c) => M.htmlQuyetToan([], bg(c), { cai_dat: cd(c) }), htmlHopDong: (c) => M.htmlHopDong([], bg(c), { cai_dat: cd(c) }) };
+  Object.keys(in_ra).forEach((k) => {
+    const md = in_ra[k](''), rieng = in_ra[k]('CÂU <RIÊNG>');
+    ok(md.indexOf('CỬA CHUẨN · NHÀ SANG') >= 0 && md.indexOf('KIẾN TẠO KHÔNG GIAN') < 0, k + ': câu mới');
+    ok(rieng.indexOf('CÂU &lt;RIÊNG&gt;') >= 0 && rieng.indexOf('CỬA CHUẨN · NHÀ SANG') < 0, k + ': câu riêng');
+  });
+});
+
 chay('Sản xuất');
