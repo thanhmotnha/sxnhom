@@ -103,6 +103,15 @@ input:focus,select:focus,textarea:focus{outline:2px solid #9cbcf0;outline-offset
 .ve-ds li.chon{background:#eef3fa}
 .ve-ds li b{min-width:44px;color:var(--xanh)}
 .cam{color:#8a5a00}
+/* tính tiền */
+.bt-dong{display:grid;grid-template-columns:minmax(0,1fr) 190px 130px;gap:4px 12px;align-items:center;padding:8px 0;border-bottom:1px solid #edf0f5}
+.bt-gia{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mo)}
+.bt-gia input{width:130px;text-align:right}
+.bt-tien{text-align:right;white-space:nowrap}
+.bt-tong{display:flex;justify-content:space-between;align-items:baseline;padding:12px 0 8px}
+.bt-tong b{font-size:21px;color:var(--xanh);white-space:nowrap}
+.bt-ma{margin-top:8px}
+.bt-ma summary{cursor:pointer;color:var(--xanh);font-weight:600;padding:6px 0}
 .ve-loai{grid-column:1/-1;margin-top:-6px}
 .ve-loai:empty{display:none}
 .lien{background:none;border:0;padding:4px 2px;color:var(--xanh);text-decoration:underline;cursor:pointer;font:inherit}
@@ -145,6 +154,8 @@ input:focus,select:focus,textarea:focus{outline:2px solid #9cbcf0;outline-offset
   .chan-nav a.chon{color:var(--xanh);background:#eef3fa;font-weight:600}
   main{padding:14px 12px 90px}
   .an-dt{display:none}
+  .bt-dong{grid-template-columns:minmax(0,1fr) auto}
+  .bt-ten{grid-column:1/-1}
   .ds-bo{grid-template-columns:1fr}
   .ve-luoi{grid-template-columns:1fr;gap:0;margin-bottom:0}
   .ve-luoi .the{margin-bottom:12px}

@@ -298,5 +298,68 @@ if (pw) T('Giao diện: chọn mẫu, nhập số, thấy hình + bảng cắt, 
   await tr.close();
 });
 
+T('Tiền cả công trình: chỉ Chủ; giá nhớ trên máy chủ; tính cho đơn đang vẽ và đơn đã gửi', async () => {
+  const bo = [{ ky_hieu: 'D1', ma_mau: 'D1Q', he: 'thu-tien', rong: 900, cao: 2200, so_luong: 2, kinh: 'Dán 8,38' }];
+  const he = JSON.parse(JSON.stringify(HE)); he.id = 'thu-tien'; he.ten = 'Hệ thử tiền'; Object.keys(he.ma).forEach((k) => { he.ma[k].kg_m = 1; });
+  eq((await chu.goi('/api/w/ve/he', { he: he })).st, 200);
+  for (const [ai, ten] of [[kd, 'kinh doanh'], [cat, 'tổ cắt']]) eq((await ai.goi('/api/w/tien', { bo: bo })).st, 403, ten + ' không xem tiền');
+  let r = await chu.goi('/api/w/tien', { bo: bo });
+  eq([r.st, r.j.nhom.tien, r.j.kinh.length], [200, null, 1]); ok(r.j.thieu.some((x) => /giá nhôm/.test(x)), 'báo thiếu giá', r.j.thieu);
+  r = await chu.goi('/api/w/tien', { bo: bo, gia: { nhom: 123000, kinh: { 'Dán 8,38': 800000 } } });
+  eq([r.j.nhom.gia, r.j.kinh[0].gia], [123000, 800000]);
+  ok(r.j.nhom.cay > 0 && Math.abs(r.j.nhom.tien - r.j.nhom.kg_mua * 123000) < 123000 * 0.06, 'tiền = kg mua × giá', r.j.nhom);
+  eq(r.j.tong, r.j.nhom.tien + r.j.kinh[0].tien + (r.j.pk ? r.j.pk.tien : 0));
+  const ma = (await kd.goi('/api/w/ve/gui', { don: 'Nhà thử tiền', bo: bo })).j.ma, r2 = await chu.goi('/api/w/tien', { ma: ma });
+  eq([r2.st, r2.j.tong, r2.j.nhom.cay], [200, r.j.tong, r.j.nhom.cay], 'đơn đã gửi ra cùng số, giá đã nhớ');
+  eq((await kd.goi('/api/w/tien', { ma: ma })).st, 403);
+  eq((await chu.goi('/api/w/tien', { ma: 'C000101-999' })).st, 404); eq((await chu.goi('/api/w/tien', { bo: [] })).st, 400); eq((await chu.goi('/api/w/tien', {})).st, 400);
+  eq((await chu.goi('/api/w/tien', { bo: bo, gia: { nhom: -5 } })).st, 400, 'giá âm'); eq((await chu.goi('/api/w/tien', { ma: ma })).j.nhom.gia, 123000, 'giá hỏng không đè giá đang lưu');
+  eq((await chu.goi('/api/w/tien', { bo: [{ ky_hieu: 'Z', ma_mau: 'D1Q', he: 'thu-tien', rong: 10, cao: 10 }] })).st, 400);
+  // giá không lọt ra chỗ người khác đọc được
+  for (const p of ['/api/w/toi', '/api/w/ve', '/api/w/don/' + ma, '/api/w/don']) { const t = JSON.stringify((await kd.goi(p)).j); ok(!/123000|"gia"|gia_nhom/.test(t), 'kinh doanh không thấy giá ở ' + p); }
+  // Excel: Chủ tải được, người khác và khoá máy cắt thì không
+  const tai = (ck, duoi) => fetch(goc + '/tai/' + ma + '-tien.xlsx' + (duoi || ''), { headers: { cookie: ck || '' }, redirect: 'manual' });
+  const x = await tai(chu.ck); eq([x.status, /spreadsheetml/.test(x.headers.get('content-type'))], [200, true]); ok(Buffer.from(await x.arrayBuffer()).slice(0, 2).toString() === 'PK', 'file Excel');
+  eq([(await tai(kd.ck)).status, (await tai('', '?k=khoa-thu-123')).status, (await tai('', '?k=xem-456')).status, (await tai('')).status], [403, 403, 403, 401]);
+  // sao lưu có giá, khôi phục lại được
+  const luu = await (await fetch(goc + '/tai/sao-luu.json', { headers: { cookie: chu.ck } })).json(); eq(luu.gia.nhom, 123000);
+  await chu.goi('/api/w/tien', { ma: ma, gia: { nhom: 1 } }); eq((await chu.goi('/api/w/khoi-phuc', luu)).st, 200); eq((await chu.goi('/api/w/tien', { ma: ma })).j.nhom.gia, 123000);
+});
+
+if (pw) T('Giao diện tiền: Chủ nhập giá thấy tổng ngay, giá nhớ lại; kinh doanh không thấy', async () => {
+  await chu.goi('/api/w/tien', { bo: [{ ky_hieu: 'D1', ma_mau: 'D1Q', he: 'thu-tien', rong: 900, cao: 2200 }], gia: { nhom: '', kinh: { 'Dán 8,38': '' } } }); // bắt đầu chưa có giá
+  const tr = await pw.chromium.launch(), host = new URL(goc), loi = [];
+  try {
+    const mo = async (ai) => {
+      const tt = await tr.newContext({ viewport: { width: 390, height: 844 } });
+      await tt.addCookies([{ name: 'mn_phien', value: ai.ck.split('=')[1], domain: host.hostname, path: '/' }]);
+      await tt.addInitScript((n) => { if (!localStorage.getItem('mn_ve_nhap')) localStorage.setItem('mn_ve_nhap', n); }, JSON.stringify({ don: 'Nhà thử giao diện', bo: [{ ky_hieu: 'D1', ma_mau: 'D1Q', he: 'thu-tien', rong: 900, cao: 2200, so_luong: 2, kinh: 'Dán 8,38' }] }));
+      const t = await tt.newPage(); t.setDefaultTimeout(8000); t.on('pageerror', (e) => loi.push(e.message)); return t;
+    };
+    const t = await mo(chu), chu_tien = () => t.textContent('.bang-tien');
+    await t.goto(goc + '/ve'); await t.waitForSelector('.bang-tien input[name=gia_nhom]');
+    ok(/Chưa nhập giá nhôm/.test(await chu_tien()) && /Chưa nhập giá Kính Dán 8,38/.test(await chu_tien()), 'nhắc giá thiếu');
+    ok(/Tạm cộng, chưa VAT/.test(await t.textContent('.bt-tong')), 'còn thiếu thì ghi tạm cộng');
+    await t.fill('.bang-tien input[name=gia_nhom]', '123000'); await t.press('.bang-tien input[name=gia_nhom]', 'Tab');
+    await t.waitForFunction(() => !/Chưa nhập giá nhôm/.test(document.querySelector('.bang-tien').textContent));
+    eq(await t.inputValue('.bang-tien input[name=gia_nhom]'), '123.000', 'tự chấm hàng nghìn');
+    await t.fill('.bang-tien input[name=gia_kinh]', '800.000'); await t.press('.bang-tien input[name=gia_kinh]', 'Enter');
+    await t.waitForFunction(() => !/Chưa nhập giá/.test(document.querySelector('.bang-tien').textContent));
+    const so = (await chu.goi('/api/w/tien', { bo: [{ ma_mau: 'D1Q', he: 'thu-tien', rong: 900, cao: 2200, so_luong: 2, kinh: 'Dán 8,38' }] })).j;
+    eq([so.nhom.gia, so.kinh[0].gia], [123000, 800000], 'đã lưu trên máy chủ');
+    eq(await t.textContent('.bt-tong b'), so.tong.toLocaleString('vi-VN') + ' đ'); eq(await t.textContent('.bt-tong span'), so.nhan_tong);
+    await t.fill('.bang-tien input[name=gia_nhom]', '1tr2'); await t.press('.bang-tien input[name=gia_nhom]', 'Enter'); await t.waitForSelector('.bao.loi');
+    eq(await t.inputValue('.bang-tien input[name=gia_nhom]'), '123.000', 'gõ sai thì trả lại giá cũ');
+    eq(await t.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'vừa màn hình điện thoại');
+    await t.click('.ve-ds .nguy'); await t.waitForFunction(() => !document.querySelector('.bang-tien').textContent, null, { timeout: 8000 }); // xoá hết bộ thì ẩn bảng tiền
+    await t.goto(goc + '/don/' + (await chu.goi('/api/w/don')).j.don.filter((d) => d.ten === 'Nhà thử tiền')[0].ma);
+    await t.click('.the-tab >> text=Tiền'); await t.waitForFunction(() => /123\.000/.test((document.querySelector('.bang-tien input[name=gia_nhom]') || {}).value || '')); // đơn đã gửi: cùng giá
+    ok((await t.getAttribute('.bang-tien a', 'href')).endsWith('-tien.xlsx'), 'có nút tải Excel');
+    const k = await mo(kd); await k.goto(goc + '/ve'); await k.waitForSelector('.ve-ds li'); eq(await k.$('.bang-tien'), null, 'kinh doanh không có bảng tiền');
+    await k.goto(t.url()); await k.waitForSelector('.the-tab'); ok(!/Tiền/.test(await k.textContent('.the-tab')), 'kinh doanh không có thẻ Tiền');
+    eq(loi, []);
+  } finally { await tr.close(); }
+});
+
 T('Tắt', async () => { if (tr_dung) await tr_dung.close(); may_chu.close(); });
 chay('vẽ riêng · trang web');

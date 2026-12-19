@@ -53,6 +53,58 @@
   const chuTD = () => h('div', { class: 'chu-td' }, S.buoc.map((b) => h('span', { style: '--m:' + MAU[b.ma], text: b.ten })));
   const ttDon = (t) => h('span', { class: 'tt ' + t.trang_thai, text: t.ten_trang_thai });
 
+  // ------------------------------------------------------------------ tiền cả công trình (chỉ Chủ)
+  /** than() → {ma} hoặc {bo}; trả { el, tai }. Sửa giá xong là lưu và tính lại ngay. */
+  function khoiTien(than) {
+    const el = h('div', { class: 'bang-tien' });
+    let lan = 0, khung_dong = '', dong = {}, cuoi = null;
+    const cham = (n) => (n ? tien(n) : '');
+    async function tai(gia) {
+      const t = ++lan, g = than();
+      if (g.bo && !g.bo.length) { el.textContent = ''; khung_dong = ''; return; }
+      try { const r = await goi('/api/w/tien', gia ? Object.assign({ gia: gia }, g) : g); if (t === lan) ve_(r); }
+      catch (e) { if (gia) { bao(e.message, true); if (cuoi && t === lan) ve_(cuoi); } else if (t === lan) { khung_dong = ''; el.textContent = ''; el.appendChild(h('div', { class: 'mo nho', text: e.message })); } }
+    }
+    /** Ô giá: gõ 123000 hay 123.000 đều được; gõ kiểu khác thì báo và trả lại giá cũ */
+    function oGia(ten, dvt, gui) {
+      const o = h('input', { type: 'text', inputmode: 'numeric', name: ten, placeholder: 'giá', autocomplete: 'off', 'aria-label': 'Giá ' + dvt });
+      const luu = () => {
+        const s = o.value.trim();
+        if (s === (o.cu || '')) return;
+        if (s && !/^(\d+|\d{1,3}([.,\s]\d{3})+)$/.test(s)) { bao('Gõ giá bằng số, ví dụ 123000', true); o.value = o.cu || ''; return; }
+        tai(gui(s ? Number(s.replace(/\D/g, '')) : ''));
+      };
+      o.addEventListener('change', luu);
+      o.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); o.blur(); } });
+      return { o: o, el: h('label', { class: 'bt-gia' }, [o, h('span', { text: dvt })]) };
+    }
+    function ve_(r) {
+      cuoi = r;
+      const ds = [{ k: 'nhom', ten: 'Nhôm', phu: soVN(r.nhom.kg_mua, 1) + ' kg · ' + r.nhom.cay + ' cây', gia: r.nhom.gia, tien: r.nhom.tien }]
+        .concat(r.kinh.map((k) => ({ k: 'kinh:' + k.khoa, ten: k.ten, phu: k.tam + ' tấm · ' + soVN(k.m2) + ' m²', gia: k.gia, tien: k.tien, khoa: k.khoa })))
+        .concat(r.pk ? [{ k: 'pk', ten: 'Phụ kiện ' + r.pk.hang, phu: r.pk.so_ma + ' mã', tien: r.pk.tien }] : []);
+      const khung_moi = ds.map((x) => x.k).join('|');
+      if (khung_moi !== khung_dong) { // chỉ dựng lại khi đổi số dòng, để không mất con trỏ đang gõ
+        khung_dong = khung_moi; dong = {}; el.textContent = '';
+        ds.forEach((x) => {
+          const g = x.k === 'nhom' ? oGia('gia_nhom', 'đ/kg', (v) => ({ nhom: v })) : x.khoa ? oGia('gia_kinh', 'đ/m²', (v) => ({ kinh: { [x.khoa]: v } })) : null;
+          const d = dong[x.k] = { o: g && g.o, ten: h('div', { class: 'dam' }), phu: h('div', { class: 'mo nho' }), tien: h('b', { class: 'bt-tien' }) };
+          el.appendChild(h('div', { class: 'bt-dong' }, [h('div', { class: 'bt-ten' }, [d.ten, d.phu]), g ? g.el : h('span'), d.tien]));
+        });
+        dong.tong = h('b'); dong.nhan = h('span'); dong.thieu = h('div', { class: 'cam nho' }); dong.ma = h('tbody');
+        el.appendChild(h('div', { class: 'bt-tong' }, [dong.nhan, dong.tong]));
+        el.appendChild(dong.thieu);
+        el.appendChild(h('details', { class: 'bt-ma' }, [h('summary', { text: 'Xem từng mã nhôm' }), h('div', { class: 'bang-cuon' }, [h('table', null, [h('thead', null, [h('tr', null, ['Mã', 'Cây', 'Kg', 'Thành tiền'].map((c, i) => h('th', { class: i ? 's' : '', text: c })))]), dong.ma])])]));
+        if (than().ma) el.appendChild(h('div', { class: 'hang', style: 'margin-top:10px' }, [h('span', { class: 'gian' }), h('a', { class: 'nut', href: '/tai/' + than().ma + '-tien.xlsx', text: 'Tải Excel' })]));
+      }
+      ds.forEach((x) => { const d = dong[x.k]; d.ten.textContent = x.ten; d.phu.textContent = x.phu; d.tien.textContent = x.tien === null ? '—' : tien(x.tien); if (d.o) { if (document.activeElement !== d.o || d.o.value === (d.o.cu || '')) d.o.value = cham(x.gia); d.o.cu = cham(x.gia); } });
+      dong.tong.textContent = tien(r.tong) + ' đ'; dong.nhan.textContent = r.nhan_tong;
+      dong.thieu.textContent = ''; r.thieu.forEach((x) => dong.thieu.appendChild(h('div', { text: '⚠ ' + x })));
+      dong.ma.textContent = ''; r.nhom.ds.forEach((n) => dong.ma.appendChild(h('tr', null, [h('td', null, [h('div', { class: 'dam', text: n.ma }), h('div', { class: 'mo nho', text: n.ten })]), h('td', { class: 's', text: n.cay }), h('td', { class: 's', text: n.kg_m ? soVN(n.kg, 1) : '—' }), h('td', { class: 's', text: n.tien === null ? '—' : tien(n.tien) })])));
+    }
+    return { el: el, tai: tai };
+  }
+
   // ------------------------------------------------------------------ đường dẫn
   function di(duong, thay) { if (thay) history.replaceState(null, '', duong); else history.pushState(null, '', duong); ve(); }
   window.addEventListener('popstate', () => ve());
@@ -240,7 +292,7 @@
     const qs = new URLSearchParams(location.search);
     const tab_url = qs.get('tab');
     const bo_url = qs.get('bo') || '';
-    let tab_dang = tab || (['bo', 'cat', 'kinh', 'pk', 'ls'].indexOf(tab_url) >= 0 ? tab_url : 'bo');
+    let tab_dang = tab || (['bo', 'cat', 'kinh', 'pk', 'tien', 'ls'].indexOf(tab_url) >= 0 ? tab_url : 'bo');
     let loc_buoc = '';
     const lam = async (viec, than, t) => { try { ve_lai(await goi('/api/w/don/' + ma + '/' + viec, than || {}), t); return true; } catch (e) { bao(e.message, true); return false; } };
     function moThuChi() {
@@ -316,8 +368,9 @@
       // thẻ
       const pk_ds = d.pk || [];
       const TAB = [['bo', 'Bộ cửa (' + d.bo.length + ')'], ['cat', 'Cắt nhôm'], ['kinh', 'Kính (' + d.kinh.length + ')'], ['pk', 'Phụ kiện (' + pk_ds.length + ')'], ['ls', 'Lịch sử']];
+      if (co('chu')) TAB.splice(4, 0, ['tien', 'Tiền']);
       noi.appendChild(h('div', { class: 'the-tab' }, TAB.map((x) => h('button', { class: x[0] === t ? 'chon' : '', text: x[1], onclick: () => dung(x[0]) }))));
-      noi.appendChild({ bo: tabBo, cat: tabCat, kinh: tabKinh, pk: tabPk, ls: tabLs }[t]());
+      noi.appendChild(({ bo: tabBo, cat: tabCat, kinh: tabKinh, pk: tabPk, tien: tabTien, ls: tabLs }[t] || tabBo)());
       if (t === 'bo' && bo_url) {
         const el = noi.querySelector('[data-id-bo="' + bo_url.replace(/"/g, '') + '"]');
         if (el && el.scrollIntoView) setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'center' }), 80);
@@ -416,6 +469,11 @@
         ]))),
       ])]));
       return vung;
+    }
+    function tabTien() {
+      if (!co('chu')) return tabBo();
+      const t = khoiTien(() => ({ ma: d.ma })); t.tai();
+      return h('div', { class: 'the' }, [t.el]);
     }
     function tabLs() {
       return h('div', null, [
@@ -705,7 +763,9 @@
     // danh sách bộ trong đơn (nháp, lưu trên máy)
     const ds = h('ul', { class: 've-ds' });
     const nutThem = h('button', { class: 'nut chinh', text: 'Thêm vào đơn' });
+    const bt = co('chu') ? khoiTien(() => ({ bo: nhap.bo })) : null, the_tien = bt ? h('div', { class: 'the' }, [h('h2', { style: 'margin:0 0 6px', text: 'Tính tiền' }), bt.el]) : null;
     const veDs = () => {
+      if (bt) { the_tien.style.display = nhap.bo.length ? '' : 'none'; bt.tai(); }
       ds.textContent = '';
       nhap.bo.forEach((b, i) => {
         const m = b.loai === 'lan_can' ? lcCua('lc:' + b.he) : mauCua(b.ma_mau);
@@ -812,6 +872,7 @@
       h('div', { class: 'luoi2', style: 'margin-top:10px' }, [h('div', null, [h('label', { text: 'Tên đơn' }), tdon]), h('div', null, [h('label', { text: 'Khách' }), tkhach]), h('div', null, [h('label', { text: 'Công trình' }), tct])]),
       h('div', { class: 'hang', style: 'margin-top:12px' }, [h('span', { class: 'gian' }), nutGui]),
     ]));
+    if (bt) vung.appendChild(the_tien);
     datMau(r.mau.length ? r.mau[0].ma : 'lc:' + ds_lc[0].id);
     o.ky_hieu.value = kyMoi();
     o.so_luong.value = 1;

@@ -26,9 +26,10 @@ const LC = require('./lib/lan-can.js');
 const PK = require('./lib/phu-kien.js');
 const TN = require('./lib/tay-nam.js');
 const AI = require('./lib/ai-ve.js');
+const TIEN = require('./lib/tien.js');
 require('./lib/mnwd-core.js'); require('./lib/mnwd-preview.js'); // mẫu cửa + hình vẽ (cùng đối tượng M)
 
-const PHIEN_BAN = '0.7.5';
+const PHIEN_BAN = '0.7.6';
 const CONG = Number(process.env.CONG || 8080);
 const KHOA = String(process.env.KHOA || '').split(',').map((x) => x.trim()).filter(Boolean);
 const KHOA_XEM = String(process.env.KHOA_XEM || '').split(',').map((x) => x.trim()).filter(Boolean);
@@ -74,6 +75,15 @@ function xlsxPk(d, nguoi) {
   const ds = o.pk.map((p) => [p.ma, p.ten, p.dvt, p.sl, p.bo.join(', '), D.TT_PK[p.tt] || p.tt].concat(g ? [p.gia || '', p.gia ? p.gia * p.sl : ''] : []));
   if (g) ds.push(['Cộng, chưa VAT', '', '', '', '', '', '', g.tong]);
   return M.xlsx([{ ten: 'Phu kien', dong: dong.concat(ds), rong: [16, 46, 8, 10, 26, 14].concat(g ? [14, 16] : []) }]);
+}
+/** Tiền cả công trình (.xlsx): tổng hợp + từng mã nhôm. Chỉ Chủ tải được. */
+function xlsxTien(t) {
+  const v = (x) => (x === null || x === undefined ? '' : x);
+  const tong = [['Khoản', 'Khối lượng', 'ĐVT', 'Đơn giá (đ)', 'Thành tiền (đ)'], ['Nhôm, ' + t.nhom.cay + ' cây', t.nhom.kg_mua, 'kg', t.nhom.gia || '', v(t.nhom.tien)]]
+    .concat(t.kinh.map((k) => [k.ten + ', ' + k.tam + ' tấm', k.m2, 'm²', k.gia || '', v(k.tien)]))
+    .concat(t.pk ? [['Phụ kiện ' + t.pk.hang, t.pk.so_ma, 'mã', '', t.pk.tien]] : []).concat([[t.nhan_tong, '', '', '', t.tong]], t.thieu.length ? [[]] : [], t.thieu.map((x) => ['Chú ý: ' + x]));
+  const nhom = [['Mã', 'Tên thanh', 'kg/m', 'Dài trên cửa (m)', 'Số cây mua', 'Kg mua', 'Thành tiền (đ)']].concat(t.nhom.ds.map((n) => [n.ma, n.ten, n.kg_m || '', n.m, n.cay, n.kg_m ? n.kg : '', v(n.tien)]));
+  return M.xlsx([{ ten: 'Tong tien', dong: tong, rong: [44, 14, 8, 16, 18] }, { ten: 'Nhom', dong: nhom, rong: [14, 34, 10, 16, 12, 12, 18] }]);
 }
 /** Xuất báo cáo tháng (.xlsx) */
 function xlsxBaoCao(bc) {
@@ -200,6 +210,13 @@ function kemGia(o, nguoi) {
   if (thieu < o.pk.length) o.gia_pk = { hang: b.hang, ngay: b.ngay, tong: tong, thieu: thieu };
   return o;
 }
+/** Giá nhôm, kính: file riêng, không nằm trong cài đặt vì cài đặt ai đăng nhập cũng đọc được */
+const TEP_GIA = 'gia.json', MAY_CHUNG = { cay: 5800, hao_dau: 10, mach: 12 };
+/** Tiền của một đơn (hoặc danh sách bộ đang vẽ). Chỉ gọi khi người xem là Chủ. */
+function tinhTien(d, nguoi, gia) {
+  const o = kemGia({ pk: D.gomPk(d) }, nguoi), n = o.pk.length, g = o.gia_pk;
+  return TIEN.tinh(M, d.bo, { gia: gia || kho.doc(TEP_GIA, {}), may: d.may || MAY_CHUNG, pk: n ? { hang: g ? g.hang : '', tong: g ? g.tong : 0, thieu: g ? g.thieu : n, so_ma: n } : null });
+}
 /** Tính một dòng vẽ: cửa hoặc lan can → kết quả + tên hệ */
 function tinhVe(ds, o) {
   if (o.loai !== 'lan_can') {
@@ -226,6 +243,17 @@ const oVe = (b) => {
     mo: b.mo === 'trong' || b.mo === 'ngoai' ? b.mo : undefined, so_luong: Math.max(1, Math.min(999, Math.round(so(b.so_luong) || 1))), kinh: chu(b.kinh), mau_nhom: chu(b.mau_nhom, 20) || undefined,
     ky_hieu: chu(b.ky_hieu, 40), vi_tri: chu(b.vi_tri), ghi_chu: chu(b.ghi_chu, 500), pk_bo: chu(b.pk_bo, 20) || undefined };
 };
+/** Tính cả danh sách bộ đang vẽ; một bộ lỗi thì dừng và nói rõ bộ nào */
+function tinhDs(bo, ra) {
+  if (!Array.isArray(bo) || !bo.length) throw new Error('Chưa có bộ nào.');
+  if (bo.length > 200) throw new Error('Quá 200 bộ trong một đơn.');
+  const ds = dsHe().he;
+  return bo.map((x, i) => {
+    const o = oVe(x), r = tinhVe(ds, o);
+    if (r.loi.length) throw new Error('Bộ ' + (o.ky_hieu || 'thứ ' + (i + 1)) + ': ' + r.loi[0]);
+    return ra({ o: o, r: r, i: i });
+  });
+}
 /** Dòng nhôm của từng hệ: phần trước " · " trong tên ("Xingfa 55 · cửa đi mở quay" → "Xingfa 55"). Người vẽ chỉ chọn dòng, loại thanh tự chọn theo mẫu.
  *  Tên không ghi số ("Xingfa · …") thì xếp chung với dòng cùng hãng có cùng mẫu. */
 function dongHe(cua) {
@@ -359,10 +387,12 @@ async function apiWeb(req, res, u, p, nguoi) {
     chi('chu');
     const b = await docJson(req, 20 * 1024 * 1024);
     if (!b || b.loai !== 'sxnhom-sao-luu' || !Array.isArray(b.don)) throw new Error('File sao lưu không hợp lệ.');
+    const gia = b.gia && typeof b.gia === 'object' ? TIEN.gopGia({}, b.gia) : null;
     let dem = 0;
     b.don.forEach((x) => { if (x && /^C\d{6}-\d+$/.test(x.ma)) { kho.ghiDon(D.chuanDon(x)); dem += 1; } });
     if (b.cai_dat && typeof b.cai_dat === 'object') kho.ghi('cai-dat.json', Object.assign(caiDat(), b.cai_dat));
     if (Array.isArray(b.de_xe)) kho.ghi('de-xe.json', b.de_xe);
+    if (gia) kho.ghi(TEP_GIA, gia);
     return { so_don: dem };
   }
   if (p === '/api/w/bao-cao' && lay) {
@@ -433,18 +463,20 @@ async function apiWeb(req, res, u, p, nguoi) {
   if (p === '/api/w/ve/gui' && req.method === 'POST') {
     chi(VAI_VE);
     const b = await docJson(req, 512 * 1024);
-    if (!Array.isArray(b.bo) || !b.bo.length) throw new Error('Chưa có bộ nào.');
-    if (b.bo.length > 200) throw new Error('Quá 200 bộ trong một đơn.');
-    const ds = dsHe().he;
-    const bo = b.bo.map((x, i) => {
-      const o = oVe(x);
-      const r = tinhVe(ds, o), lc = o.loai === 'lan_can';
-      const ten = o.ky_hieu || 'thứ ' + (i + 1);
-      if (r.loi.length) throw new Error('Bộ ' + ten + ': ' + r.loi[0]);
+    const bo = tinhDs(b.bo, ({ o, r, i }) => {
+      const lc = o.loai === 'lan_can';
       return { ky_hieu: o.ky_hieu || 'B' + (i + 1), so_luong: o.so_luong, vi_tri: o.vi_tri, ghi_chu: o.ghi_chu, mo_ta: r.mo_ta + (o.mo === 'trong' ? ' · mở trong' : ''), he_nhom: r.ten_he, kinh: o.kinh, rong: lc ? o.dai : o.rong, cao: lc ? r.bang.kinh[0].canh_dung : o.cao, svg: r.svg, boc_tach: r.boc_tach };
     });
     const kq = D.nhanDon(kho, { don: b.don, cong_trinh: b.cong_trinh, khach: b.khach, nguon: 'Vẽ riêng', bo: bo }, caiDat(), nguoi.ten);
     return { ma: kq.don.ma };
+  }
+  if (p === '/api/w/tien' && req.method === 'POST') { // {ma: đơn đã gửi} hoặc {bo: các bộ đang vẽ}, kèm gia nếu vừa sửa giá
+    chi('chu');
+    const b = await docJson(req, 512 * 1024);
+    const d = b.ma ? tim(String(b.ma)) : { bo: tinhDs(b.bo, ({ o, r, i }) => ({ ky_hieu: o.ky_hieu || 'B' + (i + 1), so_luong: o.so_luong, boc_tach: r.boc_tach })) };
+    const gia = b.gia ? TIEN.gopGia(kho.doc(TEP_GIA, {}), b.gia) : null, kq = tinhTien(d, nguoi, gia);
+    if (gia) kho.ghi(TEP_GIA, gia);
+    return kq;
   }
   if (p === '/api/w/nguoi-gon' && lay) return { nguoi: xt.dsNguoi().filter((n) => !n.khoa).map((n) => ({ id: n.id, ten: n.ten })) };
   throw new Loi(404, 'Không có đường này.');
@@ -536,12 +568,13 @@ const may_chu = http.createServer(async (req, res) => {
       if (!dungKhoa(k, true)) return guiHtml(res, 401, trangVao(true));
       return guiHtml(res, 200, trangMay(k, u.searchParams.get('loc')));
     }
-    let m = p.match(/^\/tai\/(C\d{6}-\d+)(-kinh|-pk)?\.(xlsx|csv)$/);
+    let m = p.match(/^\/tai\/(C\d{6}-\d+)(-kinh|-pk|-tien)?\.(xlsx|csv)$/);
     if (m) {
       if (!dungKhoa(k, true) && !vao_web()) { res.writeHead(401); return res.end('Sai khoá'); }
+      if (m[2] === '-tien' && !D.co(nguoi_web(), 'chu')) { res.writeHead(403); return res.end('Chỉ Chủ xem tiền'); }
       const d = docDon(m[1]); if (!d) { res.writeHead(404); return res.end('Không có đơn'); }
       const phu = m[2] || '';
-      const noi = phu === '-kinh' ? Buffer.from(xlsxKinh(d)) : phu === '-pk' ? Buffer.from(xlsxPk(d, nguoi_web())) : m[3] === 'xlsx' ? Buffer.from(M.xlsxCat(d.bo, ttCat(d))) : Buffer.from(csvCat(d), 'utf8');
+      const noi = phu === '-kinh' ? Buffer.from(xlsxKinh(d)) : phu === '-pk' ? Buffer.from(xlsxPk(d, nguoi_web())) : phu === '-tien' ? Buffer.from(xlsxTien(tinhTien(d, nguoi_web()))) : m[3] === 'xlsx' ? Buffer.from(M.xlsxCat(d.bo, ttCat(d))) : Buffer.from(csvCat(d), 'utf8');
       if (!phu && d.cat.tt === 'cho' && dungKhoa(k)) { D.doiCat(d, 'da_lay', 'Máy cắt (tải ' + m[3] + ')'); kho.ghiDon(d); }
       res.writeHead(200, { 'Content-Type': m[3] === 'xlsx' ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' : 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="' + tenTep(d) + phu + '.' + m[3] + '"', 'Content-Length': noi.length, 'Cache-Control': 'no-store' });
       return res.end(noi);
@@ -557,7 +590,7 @@ const may_chu = http.createServer(async (req, res) => {
     if (p === '/tai/sao-luu.json') {
       const ng = nguoi_web();
       if (!ng || !D.co(ng, 'chu')) { res.writeHead(403); return res.end('Chỉ Chủ tải sao lưu'); }
-      const noi = Buffer.from(JSON.stringify({ loai: 'sxnhom-sao-luu', ban: PHIEN_BAN, luc: new Date().toISOString(), cai_dat: caiDat(), de_xe: kho.doc('de-xe.json', []), don: dsDon() }, null, 2), 'utf8');
+      const noi = Buffer.from(JSON.stringify({ loai: 'sxnhom-sao-luu', ban: PHIEN_BAN, luc: new Date().toISOString(), cai_dat: caiDat(), gia: kho.doc(TEP_GIA, {}), de_xe: kho.doc('de-xe.json', []), don: dsDon() }, null, 2), 'utf8');
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Content-Disposition': 'attachment; filename="sxnhom-sao-luu-' + D.ngayVN() + '.json"', 'Content-Length': noi.length, 'Cache-Control': 'no-store' });
       return res.end(noi);
     }
