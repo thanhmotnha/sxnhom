@@ -1,13 +1,13 @@
 // ==UserScript==
 // @name         Một Nhà · Vẽ cửa
 // @namespace    motnha.vn
-// @version      0.5.23
+// @version      0.5.24
 // @description  Vẽ cửa nhôm vào WindoorCraft từ kích thước và mẫu có sẵn
 // @match        https://ln.windoorcraft.com/*
 // @run-at       document-idle
 // @grant        none
 // ==/UserScript==
-/* Một Nhà · Vẽ cửa v0.5.23 — tiện ích vẽ cửa nhôm trong WindoorCraft. */
+/* Một Nhà · Vẽ cửa v0.5.24 — tiện ích vẽ cửa nhôm trong WindoorCraft. */
 // ===== src/mnwd-core.js =====
 /* Một Nhà · Vẽ cửa — LÕI TÍNH TOÁN
  * Không phụ thuộc trình duyệt: chạy được trong Node (phép thử) và trong trang WindoorCraft.
@@ -18,7 +18,7 @@
 (function (G) {
   'use strict';
   const M = G.MNWD = G.MNWD || {};
-  M.PHIEN_BAN = '0.5.23';
+  M.PHIEN_BAN = '0.5.24';
   // Nguồn bản mới & khoá công khai kiểm chữ ký (giống bộ nạp nap.js, khoá phải trùng src/khoa-cong.json)
   M.NGUON_BAN = 'https://raw.githubusercontent.com/thanhmotnha/sxnhom/main/dist/phat-hanh.json';
   M.TEP_BAN_HOP_LE = /^https:\/\/raw\.githubusercontent\.com\/thanhmotnha\/sxnhom\/[\w.-]+\/dist\/mn-windoor\.js$/;
@@ -218,6 +218,8 @@
     lam_tron: 1, // mm; 0 = không làm tròn
     gioi_han: M.GIOI_HAN,
     he_nhom_theo_mau: {}, // mã mẫu → id hệ nhôm đã dùng lần trước
+    dong_he: '', // dòng nhôm đang dùng ("Xingfa 55"); loại thanh tự chọn theo mẫu
+    he_theo_dong: {}, // dòng → mã mẫu → id loại đã chọn, để đổi qua đổi lại không mất
     mau_rieng: [], // mẫu của xưởng
     kieu_so: 'phu_bi',
   };
@@ -6358,8 +6360,12 @@
     const oi = this.thongTinDon();
     if (!oi || !oi.order_info) throw new Error('Không tìm thấy bảng Đơn hàng của WindoorCraft.');
     if (Number(oi.order_info.product_id) === Number(id)) return { doi: false };
-    const p = ((oi.product_list) || []).filter((x) => x && x.name && Number(x.id) === Number(id))[0];
-    if (!p) throw new Error('Tài khoản không có hệ nhôm mã ' + id + '.');
+    const tim = () => (oi.product_list || []).filter((x) => x && x.name && Number(x.id) === Number(id))[0];
+    const t1 = Date.now();
+    while (!this.dsHeNhom().length && Date.now() - t1 < 8000) await cho(200); // WindoorCraft đang tải danh mục
+    if (!this.dsHeNhom().length) throw new Error('WindoorCraft chưa tải xong danh mục hệ nhôm — đợi vài giây rồi bấm vẽ lại.');
+    const p = tim();
+    if (!p) throw new Error('Tài khoản không có hệ nhôm mã ' + id + '. Chọn lại ở ô Hệ nhôm.');
     if (typeof oi.selectProduct === 'function') oi.selectProduct();
     oi.order_info.product_id = p.id;
     const t0 = Date.now();
@@ -7528,6 +7534,27 @@ tr.dang td{background:#eef3f9}
     return p ? p.id : null;
   };
 
+  /** Dòng nhôm của một hệ: "XF-CỬA LÙA 93" → "Xingfa 93", "XF-CLASS A115" → "Class A115". Người vẽ chỉ chọn dòng, loại thanh tự chọn theo mẫu. */
+  M.dongHe = function (p) {
+    const do1 = (s) => {
+      s = M.boDau(s || '');
+      let m = s.match(/class[\s-]*a\s*(\d{2,3})/);
+      if (m) return 'Class A' + m[1];
+      m = s.match(/(?:xingfa|\bxf\b|xep truot)\D*?(\d{2,3})/);
+      return m ? (/mat dung/.test(s) ? 'Mặt dựng ' : 'Xingfa ') + m[1] : '';
+    };
+    return do1(p.nhom) || do1(p.ten) || String(p.nhom || '').trim() || 'Khác';
+  };
+  M.dsDongHe = function (ds) { const kq = []; (ds || []).forEach((p) => { const d = M.dongHe(p); if (kq.indexOf(d) < 0) kq.push(d); }); return kq; };
+  /** Loại thanh của `dong` hợp với mẫu: loại đã nhớ (nếu vẫn thuộc dòng đó) → loại đoán theo tên; dòng không có thì null */
+  M.heTheoDong = function (mau, ds, dong, nho) {
+    const trong = (ds || []).filter((p) => M.dongHe(p) === dong);
+    const n = nho ? trong.filter((p) => Number(p.id) === Number(nho))[0] : null;
+    if (n) return n.id;
+    const c = (mau.cau_hinh && mau.cau_hinh.chinh) || {}; // lùa 3 cánh: hệ ghi rõ "3 cánh" trước
+    return (c.kieu === 'lua' && Number(c.canh) === 3 && M.goiYHeNhom(mau, trong.filter((p) => /3 canh/.test(M.boDau(p.ten))))) || M.goiYHeNhom(mau, trong);
+  };
+
   function UI(dr) {
     this.dr = dr;
     this.rieng = !!(dr && dr.rieng); // Trang vẽ riêng: không có WindoorCraft, chỉ dùng công thức đã học
@@ -7917,7 +7944,7 @@ tr.dang td{background:#eef3f9}
       this._tt_cu = { dang_luu: !!tt.dang_luu, ma_bo: tt.ma_bo, ma_don: tt.ma_don, so_bo_wc: so_bo_wc };
       if (doi_don_wc && this.mo && this.the === 'ds' && !this.lo && !this.ban && !this.hoi && !this._them_lo && !this._dan) this.veDs();
     }
-    if (this.mo && this.the === 've' && !this._da_nap_he && tt) this.napHeNhom();
+    if (this.mo && this.the === 've' && tt && !tt.dang_tai) this.napHeNhom(); // danh mục đổi (tải xong, đổi tài khoản) thì ô chọn đổi theo
     if (this.mo && this.the === 've' && tt && !tt.dang_tai) { const truoc = this._dau_kinh; this.napKinh(); if (truoc !== this._dau_kinh && this.f.kinh) this.capNhatXem(); }
   };
 
@@ -7977,9 +8004,14 @@ tr.dang td{background:#eef3f9}
 
     // hệ nhôm + thông tin đơn (ngắn gọn, tối giản)
     s.appendChild(h('h4', { text: '3. Hệ nhôm & Ký hiệu cửa' }));
-    s.appendChild(h('div', { class: 'hang' }, [h('label', { text: 'Hệ nhôm' }), h('span', { class: 'o' }, [chon('he_nhom', [['', 'Theo hệ đang mở trong phần mềm']])])]));
-    e.he_goi = h('div', { class: 'nho2', style: 'margin:-2px 0 6px 80px' });
+    e.dong_he = h('select', { onchange: () => self.doiDong(e.dong_he.value) });
+    s.appendChild(h('div', { class: 'hang' }, [h('label', { text: 'Hệ nhôm' }), h('span', { class: 'o' }, [e.dong_he])]));
+    e.he_chu = h('span'); e.nut_loai = h('button', { class: 'lien', type: 'button', text: 'đổi loại', title: 'Chọn đúng loại thanh khác trong danh mục WindoorCraft', onclick: () => { self._mo_loai = !self._mo_loai; self.veHeNhom(); } });
+    e.he_goi = h('div', { class: 'nho2', style: 'margin:-2px 0 6px 80px' }, [e.he_chu, e.nut_loai]);
     s.appendChild(e.he_goi);
+    e.h_loai = h('div', { class: 'hang', style: 'display:none' }, [h('label', { text: 'Loại thanh' }), h('span', { class: 'o' }, [chon('he_nhom', [['', 'Theo hệ đang mở trong phần mềm']])])]);
+    s.appendChild(e.h_loai);
+    e.he_nhom.addEventListener('change', () => { self._bao_dong = ''; self.veHeNhom(); });
     s.appendChild(h('div', { class: 'hang' }, [
       h('label', { text: 'Ký hiệu' }), h('span', { class: 'hep' }, [o('ky_hieu', { placeholder: 'D1' })]),
       h('span', { class: 'nhan', text: 'SL' }), h('span', { style: 'flex:none;width:42px' }, [o('so_luong', { class: 'so', inputmode: 'numeric' })]),
@@ -8179,8 +8211,8 @@ tr.dang td{background:#eef3f9}
     const cu = this.f;
     this.f = M.apMau(cu, x, this.cd, giu);
     this.f.kieu_so = cu.kieu_so;
-    const nho = this.cd.he_nhom_theo_mau[x.ma];
-    this.f.he_nhom = nho || null;
+    this.f.he_nhom = this.heCo(this.cd.he_nhom_theo_mau[x.ma] || this.heTheoDongDung(x), x) || null;
+    this._bao_dong = ''; this._mo_loai = false;
     this.sua = this.sua; // vẫn đang sửa dòng (nếu có)
     this.kq = null; this.hoi = null;
     this.dienForm();
@@ -8282,11 +8314,69 @@ tr.dang td{background:#eef3f9}
     if (e.he_nhom) { e.he_nhom.value = he ? String(he) : ''; if (e.he_nhom.selectedIndex < 0) e.he_nhom.value = ''; }
     this.capNhatXem();
   };
+  /** Mẫu của một cấu hình (mẫu đã bỏ hoặc hình tự do thì đoán theo kiểu cửa đang có) */
+  U.mauCuaF = function (f) { return (f.ma_mau && M.timMau(f.ma_mau, this.cd.mau_rieng)) || { ma: '', nhom: f.loai, cau_hinh: f }; };
+  U.heTheoDongDung = function (mau) { return this.cd.dong_he && this.he ? M.heTheoDong(mau, this.he, this.cd.dong_he) || M.goiYHeNhom(mau, this.he) : null; };
+  /** Hệ `id` có trong tài khoản đang mở không; không có thì lấy hệ cùng tên → cùng dòng → hợp mẫu (đổi tài khoản là mã hệ đổi theo) */
+  U.heCo = function (id, mau, ten) {
+    const ds = this.he || [], co = (i) => i && ds.some((p) => Number(p.id) === Number(i));
+    if (!id || this.rieng || !ds.length || co(id)) return id;
+    ten = ten || (this._ten_he_cu || {})[id] || '';
+    const gon = (s) => M.boDau(s).replace(/[^a-z0-9]/g, ''), trung = ten && ds.filter((p) => gon(p.ten) === gon(ten))[0];
+    const nho = this.cd.he_nhom_theo_mau[mau.ma];
+    return (trung && trung.id) || (ten && M.heTheoDong(mau, ds, M.dongHe({ ten: ten }))) || (co(nho) && nho) || this.heTheoDongDung(mau) || M.goiYHeNhom(mau, ds) || id;
+  };
+  /** Trước khi vẽ: hệ đã ghi không còn thì thay vào f, trả về câu báo */
+  U.thayHeThieu = function (f) {
+    this.napHeNhom();
+    const cu = f.he_nhom, ten_cu = f.he_nhom_ten || (this._ten_he_cu || {})[cu], moi = this.heCo(cu, this.mauCuaF(f), f.he_nhom_ten);
+    if (!cu || Number(moi) === Number(cu)) return '';
+    f.he_nhom = moi; f.he_nhom_ten = this.tenHe(moi);
+    if (f === this.f) { ghi(KHO.f, f); if (this.e.he_nhom) this.e.he_nhom.value = String(moi); }
+    return 'Tài khoản đang mở không có hệ ' + (ten_cu || 'mã ' + cu) + ' nên vẽ bằng ' + f.he_nhom_ten + '.';
+  };
+  /** Chọn dòng nhôm: gán loại thanh hợp từng mẫu theo dòng đó (mẫu dòng này không làm được thì giữ hệ cũ / đoán theo tên) */
+  U.doiDong = function (dong) {
+    const cd = this.cd, f = this.f, ds = this.he || [], map = cd.he_nhom_theo_mau, kho_d = cd.he_theo_dong, mau = this.mauCuaF(f);
+    const co = (i) => ds.filter((p) => Number(p.id) === Number(i))[0];
+    this._bao_dong = ''; this._mo_loai = false;
+    const lay = (x) => M.heTheoDong(x, ds, dong, (kho_d[dong] || {})[x.ma]);
+    if (!dong) { f.he_nhom = null; if (!this.sua) cd.dong_he = ''; } else {
+      if (!this.sua) { // đang sửa một dòng thì chỉ đổi dòng đó
+        Object.keys(map).forEach((ma) => { const p = co(map[ma]); if (p) { const d = M.dongHe(p); (kho_d[d] = kho_d[d] || {})[ma] = p.id; } });
+        cd.dong_he = dong;
+        this.dsMau().forEach((x) => { const id = lay(x) || (co(map[x.ma]) ? map[x.ma] : null) || M.goiYHeNhom(x, ds); if (id) map[x.ma] = id; });
+      }
+      const id = lay(mau);
+      f.he_nhom = id || (co(map[mau.ma]) && map[mau.ma]) || M.goiYHeNhom(mau, ds) || f.he_nhom;
+      if (!id) this._bao_dong = dong + ' không có loại cho mẫu này. ';
+    }
+    ghi(KHO.cd, cd);
+    this.e.he_nhom.value = f.he_nhom ? String(f.he_nhom) : '';
+    if (this.e.he_nhom.selectedIndex < 0) this.e.he_nhom.value = '';
+    this.docForm(true);
+  };
+  /** Ô Hệ nhôm chỉ ghi dòng ("Xingfa 55"); dưới là tên loại thanh đang dùng + nút đổi loại */
+  U.veHeNhom = function () {
+    const e = this.e, f = this.f; if (!e.dong_he) return;
+    const p = f.he_nhom ? (this.he || []).filter((x) => Number(x.id) === Number(f.he_nhom))[0] : null;
+    e.dong_he.value = p ? M.dongHe(p) : ''; if (e.dong_he.selectedIndex < 0) e.dong_he.value = '';
+    const wc = !f.he_nhom && this.tt && this.tt.he_nhom && this.tt.he_nhom.ten;
+    e.he_chu.textContent = (this._bao_dong || '') + (p ? (this._mo_loai ? '' : p.ten + ' ') : wc ? 'Sẽ vẽ bằng: ' + wc + ' ' : '');
+    e.nut_loai.textContent = this._mo_loai ? 'thu gọn' : 'đổi loại';
+    e.nut_loai.style.display = (this.he || []).length ? '' : 'none';
+    e.he_goi.style.display = e.he_chu.textContent || (this.he || []).length ? '' : 'none';
+    e.h_loai.style.display = this._mo_loai ? '' : 'none';
+  };
   U.napHeNhom = function () {
     const e = this.e;
     if (!e.he_nhom) return;
     let ds = [];
     try { ds = this.dr.dsHeNhom(); } catch (x) { ds = []; }
+    if (!ds.length && this._da_nap_he) return; // WindoorCraft đang tải lại danh mục: giữ danh mục cũ, lần sau nạp lại
+    const ten_cu = this._ten_he_cu = this._ten_he_cu || {};
+    if (!this._da_nap_he) (doc(KHO.he, null) || []).forEach((p) => { if (p && p.id) ten_cu[p.id] = p.ten; });
+    ds.forEach((p) => { ten_cu[p.id] = p.ten; });
     this.he = ds;
     const dau = ds.map((p) => p.id).join(',');
     if (this._dau_he === dau && e.he_nhom.options.length > 1) return;
@@ -8303,8 +8393,14 @@ tr.dang td{background:#eef3f9}
       if (p.nhom !== nhom) { nhom = p.nhom; og = h('optgroup', { label: nhom || 'Khác' }); e.he_nhom.appendChild(og); }
       og.appendChild(h('option', { value: String(p.id), text: p.ten }));
     });
-    e.he_nhom.value = giu || (this.f.he_nhom ? String(this.f.he_nhom) : '');
+    e.dong_he.textContent = '';
+    e.dong_he.appendChild(h('option', { value: '', text: this.rieng ? 'Theo mẫu' : 'Theo hệ đang mở trong WindoorCraft' }));
+    M.dsDongHe(ds).forEach((d) => e.dong_he.appendChild(h('option', { value: d, text: d })));
+    const id = this.heCo(giu || this.f.he_nhom, this.mauCuaF(this.f), this.f.he_nhom_ten);
+    if (this.f.he_nhom && Number(id) !== Number(this.f.he_nhom)) { this.f.he_nhom = Number(id); this.f.he_nhom_ten = this.tenHe(id); } // tài khoản khác: hệ cùng tên / cùng dòng
+    e.he_nhom.value = id ? String(id) : '';
     if (e.he_nhom.selectedIndex < 0) e.he_nhom.value = '';
+    this.veHeNhom();
   };
   /** Gợi ý tên kính lấy theo danh mục của hệ nhôm đang mở trong WindoorCraft */
   U.napKinh = function () {
@@ -8390,11 +8486,7 @@ tr.dang td{background:#eef3f9}
     e.khe.textContent = f.kieu_so === 'o_cho' ? 'Ô chờ trừ khe ' + M.ghi(f.khe_rong) + ' (rộng), ' + M.ghi(f.khe_cao) + ' (cao) → khung ' + M.ghi(Math.max(0, f.rong - f.khe_rong)) + ' × ' + M.ghi(Math.max(0, f.cao - f.khe_cao)) : '';
     e.khe.style.display = f.kieu_so === 'o_cho' ? '' : 'none';
     ['rong', 'cao'].forEach((id) => e[id].classList.toggle('sai', e[id].value.trim() !== '' && !(M.so(e[id].value) > 0)));
-    // gợi ý hệ nhôm
-    let goi = '';
-    if (!f.he_nhom && this.tt && this.tt.he_nhom && this.tt.he_nhom.ten) goi = 'Sẽ vẽ bằng hệ đang chọn: ' + this.tt.he_nhom.ten;
-    else if (f.he_nhom && this.cd.he_nhom_theo_mau[f.ma_mau] === f.he_nhom) goi = 'Đã nhớ hệ này cho mẫu ' + f.ma_mau;
-    e.he_goi.textContent = goi; e.he_goi.style.display = goi ? '' : 'none';
+    this.veHeNhom();
     // hình
     const tk = kh.thong_ke;
     let chon = null;
@@ -8690,7 +8782,7 @@ tr.dang td{background:#eef3f9}
   };
   /** Vẽ cấu hình `f`. Trả về kết quả của driver hoặc null nếu lỗi (đã hiện lỗi). */
   U.ve = async function (f, che_do, im) {
-    const self = this;
+    const self = this, doi_he = this.rieng ? '' : this.thayHeThieu(f);
     const kh = this.keHoach(f);
     if (kh.loi.length) { this.kq = { loai: 'loi', html: esc(kh.loi[0]) }; this.veNut(); return null; }
     this.ban = { viec: 've' }; this.kq = null; this.hoi = null; this.veNut();
@@ -8705,7 +8797,7 @@ tr.dang td{background:#eef3f9}
       const dc = r.doi_chieu;
       const gt = (v) => (typeof v === 'number' ? M.ghi(v) : esc(v === undefined || v === null || v === '' ? '(trống)' : v));
       const sai = dc.muc.filter((m) => !m.ok).map((m) => esc(m.ten) + ': cần ' + gt(m.can) + ', vẽ ra ' + gt(m.co));
-      const cb = r.canh_bao.map(esc);
+      const cb = (doi_he ? [doi_he] : []).concat(r.canh_bao).map(esc);
       let html = (dc.dung && !cb.length ? '✓ ' : '') + 'Đã vẽ <b>' + esc(f.ky_hieu || M.moTa(f)) + '</b> ' + M.ghi(kh.rong) + ' × ' + M.ghi(kh.cao) + ' — ' + r.do + ' đố, ' + r.canh + ' cánh' + (r.doi_he && r.doi_he.doi ? ', đã đổi hệ nhôm' : '') + (r.kinh && r.kinh.ten ? ', kính ' + esc(r.kinh.ten) : '') + '.';
       html += dc.dung ? ' Đối chiếu với bản vẽ: khớp.' : '<br><b>Đối chiếu không khớp:</b> ' + sai.join('; ') + '.';
       if (cb.length) html += '<ul><li>' + cb.join('</li><li>') + '</li></ul>';
@@ -8969,7 +9061,7 @@ tr.dang td{background:#eef3f9}
     this.doiThe('ds');
   };
   /** Hệ nhôm sẽ dùng cho một dòng: gán riêng → nhớ theo mẫu → null (hệ đang chọn) */
-  U.heCuaDong = function (d) { return d.cau_hinh.he_nhom || this.cd.he_nhom_theo_mau[d.cau_hinh.ma_mau] || null; };
+  U.heCuaDong = function (d) { const c = d.cau_hinh; return this.heCo(c.he_nhom || this.cd.he_nhom_theo_mau[c.ma_mau], this.mauCuaF(c), c.he_nhom ? c.he_nhom_ten : '') || null; };
   U.tenHe = function (id) { const p = (this.he || []).filter((x) => Number(x.id) === Number(id))[0]; return p ? p.ten : ''; };
 
   /** Thanh trạng thái & nút đồng bộ 2 chiều với Đơn hàng WindoorCraft ở đầu thẻ Danh sách */
@@ -10318,11 +10410,13 @@ tr.dang td{background:#eef3f9}
     const tt = this.dr.trangThai();
     const con = this.ds.filter((d) => d.trang_thai !== 'da_luu' && !d.can_chon_mau);
     const chua_he = con.filter((d) => !self.heCuaDong(d));
-    const he = {};
+    const he = {}, thay = {};
+    con.forEach((d) => { const cu = d.cau_hinh.he_nhom || self.cd.he_nhom_theo_mau[d.cau_hinh.ma_mau], moi = self.heCuaDong(d); if (cu && Number(cu) !== Number(moi)) thay[(d.cau_hinh.he_nhom_ten || self._ten_he_cu[cu] || 'mã ' + cu) + ' → ' + self.tenHe(moi)] = 1; });
     con.forEach((d) => { const i = self.heCuaDong(d); const t = i ? self.tenHe(i) || ('mã ' + i) : 'hệ đang chọn: ' + ((tt.he_nhom && tt.he_nhom.ten) || '?'); he[t] = (he[t] || 0) + 1; });
     const loi = con.map((d) => ({ d: d, k: self.keHoach(self.cauHinhDong(d)) })).filter((x) => x.k.loi.length);
     let html = 'Sẽ vẽ và lưu <b>' + con.length + ' dòng</b> lần lượt vào WindoorCraft, mỗi dòng mất vài giây. Hệ nhôm:<ul>' + Object.keys(he).map((t) => '<li>' + he[t] + ' dòng — ' + esc(t) + '</li>').join('') + '</ul>';
-    if (chua_he.length) html += '<b>' + chua_he.length + ' dòng chưa gán hệ nhôm</b> sẽ dùng hệ đang chọn — bóc tách sai nếu hệ không đúng loại cửa. Gán ở thẻ Cài đặt → "Hệ nhôm theo mẫu".<br>';
+    if (Object.keys(thay).length) html += '<b>Tài khoản đang mở không có hệ đã ghi, sẽ thay:</b> ' + Object.keys(thay).map(esc).join('; ') + '<br>';
+    if (chua_he.length) html += '<b>' + chua_he.length + ' dòng chưa gán hệ nhôm</b> sẽ dùng hệ đang chọn — bóc tách sai nếu hệ không đúng loại cửa. Chọn Hệ nhôm ở thẻ Vẽ nhanh là gán cho mọi mẫu.<br>';
     const co_kinh = con.filter((d) => d.cau_hinh.kinh).length;
     html += 'Kính: ' + (co_kinh ? '<b>' + co_kinh + ' dòng</b> ghi loại kính riêng, ' + (con.length - co_kinh ? (con.length - co_kinh) + ' dòng còn lại' : 'không dòng nào') + ' dùng loại mặc định của hệ nhôm.' : 'cả ' + con.length + ' dòng dùng loại mặc định của hệ nhôm.') + '<br>';
     if (loi.length) html += '<b>' + loi.length + ' dòng đang lỗi kích thước</b> sẽ bị bỏ qua: ' + loi.map((x) => esc(x.d.cau_hinh.ky_hieu || '?')).join(', ') + '.<br>';
@@ -11387,7 +11481,7 @@ tr.dang td{background:#eef3f9}
       h('button', { class: 'nut nho', text: 'Xuất cài đặt + danh sách', onclick: () => self.taiVe('mn-windoor-sao-luu-' + new Date().toISOString().slice(0, 10) + '.json', JSON.stringify({ loai: 'mn-windoor', phien_ban: M.PHIEN_BAN, luc: new Date().toISOString(), cai_dat: an_von ? M.boGiaVon(cd, self.ds).cai_dat : cd, danh_sach: an_von ? M.boGiaVon(cd, self.ds).danh_sach : self.ds, cong_thuc: self.thuVienCt() }, null, 1), 'application/json') }),
       h('button', { class: 'nut nho', text: 'Nạp từ file…', onclick: () => tep.click() }), tep,
       h('span', { style: 'flex:1' }),
-      h('button', { class: 'nut nho nguy', text: 'Đặt lại mặc định', onclick: () => { const giu = { he_nhom_theo_mau: cd.he_nhom_theo_mau, mau_rieng: cd.mau_rieng, nhan_vien: cd.nhan_vien, gia_von: cd.gia_von, san_xuat: cd.san_xuat }; self.cd = M.gopCaiDat(giu); ghi(KHO.cd, self.cd); self.dungCd(); self.capNhatXem(); } }),
+      h('button', { class: 'nut nho nguy', text: 'Đặt lại mặc định', onclick: () => { const giu = { he_nhom_theo_mau: cd.he_nhom_theo_mau, dong_he: cd.dong_he, he_theo_dong: cd.he_theo_dong, mau_rieng: cd.mau_rieng, nhan_vien: cd.nhan_vien, gia_von: cd.gia_von, san_xuat: cd.san_xuat }; self.cd = M.gopCaiDat(giu); ghi(KHO.cd, self.cd); self.dungCd(); self.capNhatXem(); } }),
     ]));
     s.appendChild(h('div', { class: 'nho2', style: 'margin-top:10px', html: 'Một Nhà · Vẽ cửa v' + M.PHIEN_BAN + (G.__mnwd_nguon && G.__mnwd_nguon.nguon !== 'goc' ? ' (tự cập nhật)' : '') + (G.__mnwd_ban_moi ? ' · <b>đã tải bản ' + esc(G.__mnwd_ban_moi) + ', F5 để dùng</b>' : '') + '. Cài đặt và danh sách lưu trong trình duyệt của máy này. Tiện ích chỉ vẽ và bấm <b>Lưu lại</b> giúp; không xoá, không sửa đơn hàng cũ.' }));
   };

@@ -8,6 +8,7 @@ const mo = async (tuy) => {
   tuy = tuy || {};
   const cx = await br.newContext({ viewport: { width: tuy.rong || 1900, height: tuy.cao || 1000 } });
   const pg = await cx.newPage();
+  pg.setDefaultTimeout(10000);
   pg.loi = [];
   pg.on('pageerror', (e) => pg.loi.push(e.message));
   await pg.goto(TRANG + (tuy.q || ''));
@@ -189,7 +190,7 @@ T('Bảng hệ nhôm theo mẫu đổi → ô Hệ nhôm của form lấy theo',
   const pg = await mo();
   await pg.K(() => localStorage.clear()); await pg.reload(); await pg.waitForTimeout(300);
   await pg.h.locator('button.mo').click();
-  const o_he = pg.h.locator('.cot-trai .hang:has(> label:text-is("Hệ nhôm")) select');
+  const o_he = pg.h.locator('.cot-trai .hang:has(> label:text-is("Loại thanh")) select');
   eq(await o_he.inputValue(), '', 'lúc đầu: giữ hệ đang chọn');
   await pg.the('cd');
   await pg.bam('Điền gợi ý cho mẫu còn trống');
@@ -199,7 +200,7 @@ T('Bảng hệ nhôm theo mẫu đổi → ô Hệ nhôm của form lấy theo',
   await pg.h.locator('section[data-s="cd"] .hang:has(b:text-is("D2QT")) select').selectOption('155849');
   await pg.the('ve');
   eq(await o_he.inputValue(), '155849', 'đổi tay trong bảng → form theo');
-  await o_he.selectOption('71881'); // người dùng tự chọn hệ khác ngay trên form
+  await pg.bam('đổi loại'); await o_he.selectOption('71881'); // người dùng tự chọn hệ khác ngay trên form
   await pg.the('cd');
   await pg.bam('Điền gợi ý cho mẫu còn trống');
   await pg.the('ve');
@@ -332,14 +333,48 @@ T('Vẽ từng dòng, tự bấm Lưu lại → dòng chuyển Đã lưu', async
   await pg.context().close();
 });
 
+T('Chỉ chọn "Xingfa 55": loại thanh tự theo mẫu, vẽ đúng hệ', async () => {
+  const pg = await mo();
+  await pg.K(() => localStorage.clear()); await pg.reload(); await pg.waitForTimeout(300);
+  await pg.h.locator('button.mo').click();
+  const dong = pg.h.locator('.cot-trai .hang:has(> label:text-is("Hệ nhôm")) select'), loai = pg.h.locator('.cot-trai .hang:has(> label:text-is("Loại thanh")) select');
+  eq(await dong.locator('option').allInnerTexts(), ['Theo hệ đang mở trong WindoorCraft', 'Xingfa 55', 'Xingfa 93', 'Xingfa 63'], 'ô Hệ nhôm chỉ còn tên dòng');
+  ok(!(await loai.isVisible()), 'danh mục dài được giấu');
+  await dong.selectOption('Xingfa 55');
+  eq(await loai.inputValue(), '151076', 'cửa đi 2 cánh → hệ cửa đi của dòng 55');
+  ok(/Cửa đi mở quay - sử dụng đố chân cánh to 3304/.test(await pg.h.locator('.cot-trai').innerText()), 'ghi rõ loại đang dùng');
+  const mau = async (nhom, ma) => { await pg.h.locator('.nhom button', { hasText: nhom }).first().click(); await pg.h.locator('[data-ma="' + ma + '"]').first().click(); return [await dong.inputValue(), await loai.inputValue()]; };
+  eq([await mau('Cửa sổ', 'S2L'), await mau('Vách', 'V1'), await mau('Cửa đi', 'D4L')], [['Xingfa 55', '152612'], ['Xingfa 55', '155849'], ['Xingfa 93', '71881']], 'đổi mẫu: tự đổi loại; cửa đi lùa thì sang 93');
+  await dong.selectOption('Xingfa 55');
+  ok(/Xingfa 55 không có loại cho mẫu này/.test(await pg.h.locator('.cot-trai').innerText()), 'ép 55 cho cửa đi lùa → nói rõ'); eq(await dong.inputValue(), 'Xingfa 93');
+  await mau('Cửa đi', 'D2QT'); await pg.bam('Vẽ vào WindoorCraft'); await pg.waitForTimeout(500);
+  eq(await pg.K(() => K.oi.order_info.product_id), 151076, 'vẽ bằng hệ cửa đi 55');
+  eq(pg.loi, [], 'không lỗi script'); await pg.context().close();
+});
+
+T('Hệ đã nhớ không có trong tài khoản đang mở: tự thay, báo rõ, vẫn vẽ được', async () => {
+  const pg = await mo();
+  await pg.K(() => { localStorage.clear(); localStorage.setItem('mnwd.caidat', JSON.stringify({ he_nhom_theo_mau: { D4LT: 156247, D2QT: 999001 } })); localStorage.setItem('mnwd.he_luu', JSON.stringify([{ id: 156247, nhom: 'XF-CLASS A115', ten: 'CLASS-A115 - CỬA LÙA 2 CÁNH- 4 CÁNH KHUNG ĐƠN' }, { id: 999001, nhom: 'XINGFA 55', ten: 'XINGFA-55 Cửa đi mở quay - sử dụng đố chân cánh to 3304' }])); });
+  await pg.reload(); await pg.waitForTimeout(300); await pg.h.locator('button.mo').click();
+  await pg.h.locator('[data-ma="D4LT"]').first().click();
+  const loai = pg.h.locator('.cot-trai .hang:has(> label:text-is("Loại thanh")) select');
+  eq(await loai.inputValue(), '71881', 'lùa A115 không có → lùa 93 của tài khoản này');
+  await pg.h.locator('[data-ma="D2QT"]').first().click(); eq(await loai.inputValue(), '151076', 'mã khác nhưng cùng tên → đúng hệ đó');
+  // danh mục đổi ngay trước khi vẽ (đúng lỗi "Tài khoản không có hệ nhôm mã…")
+  await pg.h.locator('[data-ma="D4LT"]').first().click();
+  await pg.K(() => { const ui = MNWD.ui; ui.f.he_nhom = 156247; ui.f.he_nhom_ten = 'CLASS-A115 - CỬA LÙA 2 CÁNH- 4 CÁNH KHUNG ĐƠN'; return ui.ve(ui.f); }); await pg.waitForTimeout(300);
+  const tb = await pg.h.locator('.cot-phai').innerText(); ok(/Đã vẽ/.test(tb) && /không có hệ CLASS-A115.*nên vẽ bằng XINGFA-93/.test(tb) && !/Không vẽ được/.test(tb), 'vẽ được, có báo', tb.slice(0, 400));
+  eq(pg.loi, [], 'không lỗi script'); await pg.context().close();
+});
+
 T('Mẫu của xưởng, sửa dòng, hệ nhôm nhớ theo mẫu, gợi ý', async () => {
   const pg = await mo();
   await pg.K(() => localStorage.clear()); await pg.reload(); await pg.waitForTimeout(300);
   await pg.h.locator('button.mo').click();
-  await pg.h.locator('.cot-trai .hang:has(> label:text-is("Hệ nhôm")) select').selectOption('151076');
+  await pg.bam('đổi loại'); await pg.h.locator('.cot-trai .hang:has(> label:text-is("Loại thanh")) select').selectOption('151076');
   await pg.bam('Vẽ vào WindoorCraft'); await pg.waitForTimeout(400);
   eq(await pg.K(() => K.oi.order_info.product_id), 151076, 'vẽ bằng hệ đã chọn');
-  ok(/Đã nhớ hệ này cho mẫu D2QT/.test(await pg.h.locator('.cot-trai').innerText()), 'nhớ hệ nhôm theo mẫu sau khi vẽ');
+  eq(await pg.K(() => JSON.parse(localStorage.getItem('mnwd.caidat')).he_nhom_theo_mau.D2QT), 151076, 'nhớ hệ nhôm theo mẫu sau khi vẽ');
   await pg.bam('Lưu mẫu');
   await pg.h.locator('.cot-phai .tb.hoi input').first().fill('x1');
   await pg.bam('Lưu mẫu', '.tb.hoi');
@@ -711,7 +746,7 @@ T('Trang vẽ riêng: chạy không cần WindoorCraft, ẩn việc cần Windoo
   ok(!(await h.locator('button.mo').isVisible()) && !(await h.getByRole('button', { name: '×', exact: true }).isVisible()), 'không có nút đóng / mở bảng');
   // dòng D1Q trên hệ 151076 (danh mục nhớ từ WindoorCraft), dòng S2L chưa học
   await bam('Cửa đi', '.nhom'); await h.locator('.mau[data-ma="D1Q"]').click();
-  await h.locator('select').filter({ has: pg.locator('option[value="151076"]') }).first().selectOption('151076');
+  await bam('đổi loại'); await h.locator('select').filter({ has: pg.locator('option[value="151076"]') }).first().selectOption('151076');
   await h.locator('input[placeholder="D1"]').fill('D1');
   await bam('+ Danh sách');
   await bam('Cửa sổ', '.nhom'); await h.locator('.mau[data-ma="S2L"]').click();

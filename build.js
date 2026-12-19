@@ -56,5 +56,5 @@ fs.writeFileSync(R('dist/mn-windoor.user.js'), [
 for (const c of [16, 48, 128]) { const f = R('assets/icon' + c + '.png'); if (fs.existsSync(f)) fs.copyFileSync(f, R('dist/extension/icon' + c + '.png')); }
 // máy chủ xưởng dùng chung logic sản xuất
 fs.mkdirSync(R('server/lib'), { recursive: true });
-fs.copyFileSync(R('src/mnwd-sanxuat.js'), R('server/lib/mnwd-sanxuat.js'));
+for (const f of ['mnwd-core.js', 'mnwd-preview.js', 'mnwd-sanxuat.js']) fs.copyFileSync(R('src/' + f), R('server/lib/' + f)); // + vẽ riêng trên máy chủ
 console.log('Đã dựng v' + V + ': ' + THU_TU.length + ' file nguồn, ' + (dau + than).length + ' ký tự');

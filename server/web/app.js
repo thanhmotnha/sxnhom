@@ -81,7 +81,7 @@
   }
 
   function khung(trang, noi) {
-    const muc = [['/', 'Việc', true], ['/don', 'Đơn hàng', true], ['/bao-cao', 'Báo cáo', co(['chu', 'dieu_phoi'])], ['/nguoi', 'Người dùng', co('chu')], ['/cai-dat', 'Cài đặt', co('chu')]].filter((x) => x[2]);
+    const muc = [['/', 'Việc', true], ['/don', 'Đơn hàng', true], ['/ve', 'Vẽ', co(['chu', 'kinh_doanh', 'dieu_phoi'])], ['/bao-cao', 'Báo cáo', co(['chu', 'dieu_phoi'])], ['/nguoi', 'Người dùng', co('chu')], ['/cai-dat', 'Cài đặt', co('chu')]].filter((x) => x[2]);
     const dang = (d) => (d === '/' ? location.pathname === '/' : location.pathname.indexOf(d) === 0);
     app.textContent = '';
     app.appendChild(h('header', { class: 'dau' }, [
@@ -104,26 +104,33 @@
   function veVao(lan_dau) {
     app.textContent = '';
     const sdt = h('input', { type: 'tel', inputmode: 'numeric', autocomplete: 'username', placeholder: '09xx xxx xxx' });
-    const pin = h('input', { type: 'password', inputmode: 'numeric', autocomplete: 'current-password', placeholder: '4–8 số' });
+    const pin = h('input', { type: 'password', inputmode: 'numeric', autocomplete: lan_dau ? 'new-password' : 'current-password', placeholder: lan_dau ? '6–8 số' : '4–8 số' });
     const loi = h('div', { class: 'do nho', style: 'margin-top:10px' });
     const ten = lan_dau ? h('input', { type: 'text', placeholder: 'Họ tên' }) : null;
-    const khoa = lan_dau ? h('input', { type: 'password', placeholder: 'KHOA đặt khi cài máy chủ' }) : null;
+    // link mở một lần (#mo=…): Chủ không phải gõ KHOA; mã nằm sau dấu # nên không đi vào nhật ký máy chủ
+    const mo = (String(location.hash).match(/^#mo=([\w-]{20,})$/) || [])[1] || '';
+    if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+    const khoa = lan_dau && !mo ? h('input', { type: 'password', placeholder: 'KHOA hoặc dán link mở một lần' }) : null;
+    // mở link khi trang đã mở sẵn: chỉ đổi #, trang không tải lại → vẽ lại để ẩn ô KHOA
+    if (lan_dau) window.onhashchange = () => { if (/^#mo=/.test(location.hash)) veVao(true); };
     const lam = async (e) => {
       e.preventDefault(); loi.textContent = '';
+      // ô KHOA nhận cả KHOA, mã một lần, hoặc nguyên link …/#mo=<mã>
+      const k = khoa ? ((khoa.value.trim().match(/#mo=([\w-]{20,})/) || [])[1] || khoa.value.trim()) : mo;
       try {
-        const r = lan_dau ? await goi('/api/cai-dat-dau', { khoa: khoa.value, ten: ten.value, sdt: sdt.value, pin: pin.value }) : await goi('/api/dang-nhap', { sdt: sdt.value, pin: pin.value });
+        const r = lan_dau ? await goi('/api/cai-dat-dau', { khoa: k, ten: ten.value, sdt: sdt.value, pin: pin.value }) : await goi('/api/dang-nhap', { sdt: sdt.value, pin: pin.value });
         S.nguoi = r.nguoi; await napToi(); ve();
       } catch (x) { loi.textContent = x.message; }
     };
     app.appendChild(h('div', { class: 'vao' }, [h('form', { class: 'the', onsubmit: lam }, [
       h('h1', { text: 'Xưởng nhôm · Một Nhà' }),
-      lan_dau ? h('div', { class: 'mo nho', text: 'Lần đầu: tạo tài khoản Chủ. Cần KHOA của máy chủ.' }) : null,
-      lan_dau ? h('label', { text: 'Khoá máy chủ' }) : null, khoa,
+      lan_dau ? h('div', { class: 'mo nho', text: mo ? 'Lần đầu: tạo tài khoản Chủ. PIN 6–8 số.' : 'Lần đầu: tạo tài khoản Chủ. Cần KHOA của máy chủ.' }) : null,
+      khoa ? h('label', { text: 'Khoá máy chủ' }) : null, khoa,
       lan_dau ? h('label', { text: 'Họ tên' }) : null, ten,
       h('label', { text: 'Số điện thoại' }), sdt, h('label', { text: 'Mã PIN' }), pin, loi,
       h('button', { class: 'nut chinh to', type: 'submit', text: lan_dau ? 'Tạo tài khoản Chủ' : 'Đăng nhập' }),
     ])]));
-    (lan_dau ? khoa : sdt).focus();
+    (khoa || ten || sdt).focus();
   }
   async function napToi() { const r = await goi('/api/w/toi'); S.nguoi = r.nguoi; S.vai = r.vai; S.buoc = r.buoc; S.cai_dat = r.cai_dat; S.ban = r.phien_ban; }
 
@@ -214,7 +221,7 @@
       try {
         const r = await goi('/api/w/don?tt=' + encodeURIComponent(tt) + '&q=' + encodeURIComponent(tim.value));
         vung.textContent = '';
-        if (!r.don.length) { vung.appendChild(h('div', { class: 'the mo', text: 'Không có đơn nào. Đơn mới vào từ tiện ích "Một Nhà · Vẽ cửa" trong WindoorCraft → nút "Gửi máy cắt".' })); return; }
+        if (!r.don.length) { vung.appendChild(h('div', { class: 'the mo', text: 'Không có đơn nào. Vẽ ở mục "Vẽ" rồi bấm "Gửi xưởng" — hoặc gửi từ tiện ích trong WindoorCraft.' })); return; }
         vung.appendChild(bangDon(r.don)); vung.appendChild(chuTD());
       } catch (e) { vung.textContent = e.message; }
     };
@@ -378,7 +385,7 @@
       vung.appendChild(h('div', { class: 'the hang' }, [h('span', { text: d.kinh.reduce((a, k) => a + k.sl, 0) + ' tấm · ' + soVN(m2) + ' m²' }), h('span', { class: 'mo nho', text: Object.keys(ten_tt).map((k) => ten_tt[k] + ' ' + (dem[k] || 0)).join(' · ') }), h('span', { class: 'gian' }), h('a', { class: 'nut', href: '/tai/' + d.ma + '-kinh.xlsx', text: 'Phiếu đặt kính (Excel)' })]
         .concat(d.quyen.kinh ? Object.keys(ten_tt).map((k) => h('button', { class: 'nut nho', text: '→ ' + ten_tt[k], onclick: () => { if (!chon.size) { bao('Chọn tấm kính trước', true); return; } lam('kinh', { khoa: Array.from(chon), tt: k }, 'kinh'); } })) : [])));
       vung.appendChild(h('div', { class: 'bang-cuon' }, [h('table', null, [h('thead', null, [h('tr', null, [d.quyen.kinh ? h('th', null, [h('input', { type: 'checkbox', style: 'width:auto;min-height:0', onchange: (e) => vung.querySelectorAll('input[data-k]').forEach((c) => { c.checked = e.target.checked; if (e.target.checked) chon.add(c.getAttribute('data-k')); else chon.delete(c.getAttribute('data-k')); }) })]) : null].concat(['Bộ', 'Loại kính', 'Rộng × Cao (mm)', 'SL', 'Vị trí', 'Trạng thái'].map((x, i) => h('th', { class: i === 3 ? 's' : '', text: x }))))]),
-        h('tbody', null, d.kinh.map((k) => h('tr', null, [d.quyen.kinh ? h('td', null, [h('input', { type: 'checkbox', 'data-k': k.khoa, style: 'width:auto;min-height:0', onchange: (e) => { if (e.target.checked) chon.add(k.khoa); else chon.delete(k.khoa); } })]) : null, h('td', { class: 'dam', text: k.ky_hieu }), h('td', { text: k.loai || k.ten }), h('td', { text: soVN(k.rong, 1) + ' × ' + soVN(k.cao, 1) }), h('td', { class: 's', text: k.sl }), h('td', { class: 'mo', text: { fixedGlass: 'Ô fix', sashGlass: 'Cánh' }[k.kieu] || k.kieu }), h('td', null, [h('span', { class: 'tt' + (k.tt === 'da_ve' ? ' xong' : k.tt === 'da_dat' ? ' san_xuat' : ''), text: ten_tt[k.tt] })])])))])]));
+        h('tbody', null, d.kinh.map((k) => h('tr', null, [d.quyen.kinh ? h('td', null, [h('input', { type: 'checkbox', 'data-k': k.khoa, style: 'width:auto;min-height:0', onchange: (e) => { if (e.target.checked) chon.add(k.khoa); else chon.delete(k.khoa); } })]) : null, h('td', { class: 'dam', text: k.ky_hieu }), h('td', null, [h('div', { text: k.loai || k.ten }), k.hinh ? h('div', { class: 'mo nho', text: k.hinh }) : null]), h('td', { text: soVN(k.rong, 1) + ' × ' + soVN(k.cao, 1) }), h('td', { class: 's', text: k.sl }), h('td', { class: 'mo', text: { fixedGlass: 'Ô fix', sashGlass: 'Cánh', lanCan: 'Lan can' }[k.kieu] || k.kieu }), h('td', null, [h('span', { class: 'tt' + (k.tt === 'da_ve' ? ' xong' : k.tt === 'da_dat' ? ' san_xuat' : ''), text: ten_tt[k.tt] })])])))])]));
       return vung;
     }
     function tabPk() {
@@ -489,10 +496,26 @@
       } catch (e) { bao('Không khôi phục được: ' + e.message, true); }
       ev.target.value = '';
     } });
+    // khoá AI: Chủ tự nhập, máy chủ giữ, trang chỉ thấy 4 số cuối
+    const the_ai = h('div', { class: 'the' });
+    const veAI = async () => {
+      let a; try { a = await goi('/api/w/ai'); } catch (e) { the_ai.textContent = e.message; return; }
+      const o_khoa = h('input', { type: 'password', name: 'khoa_ai', autocomplete: 'off', placeholder: a.co_khoa ? 'Dán khoá mới để thay' : 'sk-ant-api…' }), loi_ai = h('div', { class: 'do nho' });
+      const gui = async (khoa) => { loi_ai.textContent = ''; try { await goi('/api/w/ai', { khoa: khoa }); bao(khoa ? 'Đã bật AI' : 'Đã tắt AI'); veAI(); } catch (e) { loi_ai.textContent = e.message; } };
+      const an_toan = location.protocol === 'https:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+      the_ai.textContent = '';
+      [h('b', { text: 'Nhờ AI vẽ' }),
+        h('div', { class: 'mo nho', text: a.co_khoa ? 'Đang bật, khoá …' + a.duoi + ' · tháng này ' + a.dung.lan + ' lần, khoảng ' + soVN(a.dung.usd, 2) + ' USD · tối đa ' + a.toi_da_ngay + ' lần mỗi ngày' : 'Đọc tin nhắn, ảnh phác thành bộ cửa trên trang Vẽ. Cần khoá API của Claude Console, trả tiền theo lần dùng.' }),
+        an_toan ? h('div', { class: 'hang', style: 'margin-top:10px' }, [h('div', { class: 'gian' }, [o_khoa]), h('button', { class: 'nut chinh', text: 'Lưu khoá', onclick: () => { if (o_khoa.value.trim()) gui(o_khoa.value.trim()); else o_khoa.focus(); } }), a.co_khoa ? h('button', { class: 'nut', text: 'Tắt AI', onclick: () => gui('') }) : null])
+          : h('div', { class: 'do nho', text: 'Mở trang bằng link https để nhập khoá.' }),
+        loi_ai, a.co_khoa ? null : h('a', { class: 'nho', href: 'https://platform.claude.com/settings/keys', target: '_blank', rel: 'noopener', text: 'Lấy khoá ở đây' })].forEach((x) => x && the_ai.appendChild(x));
+    };
+    veAI();
     khung('Cài đặt', h('div', null, [h('h1', { text: 'Cài đặt' }),
       h('div', { class: 'the' }, [h('label', { class: 'hang' }, [duyet, h('span', null, [h('b', { text: 'Đơn mới phải chờ Chủ duyệt' }), h('div', { class: 'mo nho', text: 'Bật: đơn gửi từ tiện ích nằm ở "Chờ duyệt", máy cắt chưa thấy. Tắt: máy cắt nhận ngay.' })])]),
         h('div', { style: 'margin-top:14px' }, [h('label', { class: 'mo nho', text: 'Tên công ty (in trên bản vẽ sản xuất, tem nhãn, phiếu bàn giao)' }), cty]),
         h('div', { class: 'hang', style: 'margin-top:14px' }, [h('span', { class: 'gian' }), h('button', { class: 'nut chinh', text: 'Lưu', onclick: async () => { try { const r = await goi('/api/w/cai-dat', { can_duyet: duyet.checked, cong_ty: cty.value }); S.cai_dat = r.cai_dat; bao('Đã lưu'); } catch (e) { bao(e.message, true); } } })])]),
+      the_ai,
       h('div', { class: 'the hang' }, [
         h('div', { class: 'gian' }, [h('b', { text: 'Sao lưu & Khôi phục dữ liệu xưởng' }), h('div', { class: 'mo nho', text: 'Tải toàn bộ đơn hàng, kho đề-xê và cài đặt về máy (.json) hoặc khôi phục lại từ bản sao lưu.' })]),
         tep_kp,
@@ -506,6 +529,288 @@
     ]));
   }
 
+  // ------------------------------------------------------------------ vẽ riêng: chọn mẫu → hình + bảng cắt (máy chủ tính theo công thức chung) → gửi xưởng
+  const NHAP = 'mn_ve_nhap';
+  const TEN_NHOM = { cua_di: 'Cửa đi', cua_so: 'Cửa sổ', vach: 'Vách kính', tu: 'Cánh tủ kính' };
+  const docNhap = () => { try { const o = JSON.parse(localStorage.getItem(NHAP) || 'null'); return o && Array.isArray(o.bo) ? o : { don: '', khach: '', cong_trinh: '', bo: [] }; } catch (e) { return { don: '', khach: '', cong_trinh: '', bo: [] }; } };
+  const kyTiep = (ky) => { const m = String(ky || '').match(/^(.*?)(\d+)$/); return m ? m[1] + (Number(m[2]) + 1) : (ky || 'D') + '2'; };
+  let ai_ds = [], ai_tin = ''; // kết quả AI đang xem, giữ khi qua lại giữa các trang
+  /** Ảnh chụp → JPG cạnh dài tối đa 2000 để gửi nhanh mà AI vẫn đọc rõ số */
+  async function thuNho(f) {
+    let b; try { b = await createImageBitmap(f, { imageOrientation: 'from-image' }); } catch (e) { throw new Error('Không mở được ảnh ' + (f.name || '')); }
+    const t = Math.min(1, 2000 / Math.max(b.width, b.height)), c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(b.width * t)); c.height = Math.max(1, Math.round(b.height * t));
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(b, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', 0.85);
+  }
+  async function veVe() {
+    const vung = h('div', null, [h('div', { class: 'tai', text: 'Đang tải…' })]);
+    khung('Vẽ', h('div', null, [h('h1', { text: 'Vẽ' }), vung]));
+    let r;
+    try { r = await goi('/api/w/ve'); } catch (e) { vung.textContent = e.message; return; }
+    vung.textContent = '';
+    const nap_he = co('chu') ? h('input', { type: 'file', accept: '.json,application/json', style: 'display:none', onchange: async (ev) => {
+      const f = ev.target.files && ev.target.files[0]; if (!f) return;
+      try { const kq = await goi('/api/w/ve/he', { he: JSON.parse(await f.text()) }); bao('Đã nạp hệ ' + kq.id); veVe(); } catch (e) { bao('Không nạp được: ' + e.message, true); }
+      ev.target.value = '';
+    } }) : null;
+    const nutNap = nap_he ? h('button', { class: 'nut nho', text: 'Nạp hệ nhôm (.json)', onclick: () => nap_he.click() }) : null;
+    if (r.loi_he && r.loi_he.length) vung.appendChild(h('div', { class: 'canh-bao' }, r.loi_he.map((x) => h('div', { text: '⚠ ' + x }))));
+    const ds_lc = r.lan_can || [];
+    if (!r.mau.length) {
+      vung.appendChild(h('div', { class: 'the' }, [h('p', { text: 'Chưa có hệ nhôm nào để vẽ.' + (co('chu') ? ' Nạp file hệ (.json) để bắt đầu.' : ' Nhờ Chủ nạp hệ nhôm.') }), nap_he, nutNap]));
+      if (!ds_lc.length) return;
+    }
+    const nhap = docNhap();
+    const luu = () => localStorage.setItem(NHAP, JSON.stringify(nhap));
+    const mauCua = (ma) => r.mau.filter((m) => m.ma === ma)[0];
+    const lcCua = (v) => (String(v).indexOf('lc:') === 0 ? ds_lc.filter((x) => 'lc:' + x.id === v)[0] : null);
+    // ô nhập
+    const o = {};
+    const truong = (ten, nhan, el) => { o[ten] = el; el.name = ten; return h('div', { class: 'o-' + ten }, [h('label', { text: nhan }), el]); };
+    const so = (ph) => h('input', { type: 'text', inputmode: 'numeric', placeholder: ph || '' });
+    const nhomMau = {};
+    r.mau.forEach((m) => { (nhomMau[m.nhom] = nhomMau[m.nhom] || []).push(m); });
+    const chonMau = h('select', null, Object.keys(TEN_NHOM).filter((k) => nhomMau[k]).map((k) => h('optgroup', { label: TEN_NHOM[k] }, nhomMau[k].map((m) => h('option', { value: m.ma, text: m.ten }))))
+      .concat(ds_lc.length ? [h('optgroup', { label: 'Lan can, cầu thang kính' }, ds_lc.map((x) => h('option', { value: 'lc:' + x.id, text: x.ten })))] : []));
+    const chonDong = h('select'), chonHe = h('select'); // người vẽ chọn dòng nhôm (Xingfa 55…), loại thanh tự chọn theo mẫu, chỉ hiện khi bấm "đổi loại"
+    const chonMo = h('select', null, [h('option', { value: 'ngoai', text: 'Mở ra ngoài' }), h('option', { value: 'trong', text: 'Mở vào trong' })]);
+    const chonMauNhom = h('select', null, (r.mau_nhom || []).map((x) => h('option', { value: x.ma, text: x.ten })));
+    const form = h('div', { class: 'luoi2 ve-o' }, [
+      truong('mau', 'Mẫu', chonMau), truong('dong', 'Hệ nhôm', chonDong), truong('he', 'Loại thanh', chonHe),
+      truong('dai', 'Dài theo dốc L (mm)', so()), truong('chenh', 'Chênh cao H (mm)', so('0 = đoạn bằng')),
+      truong('rong', 'Rộng (mm)', so()), truong('cao', 'Cao (mm)', so()),
+      truong('b1', 'Rộng phần cửa (mm)', so()),
+      truong('cao_tren', 'Ô trên cao (mm)', so('0 = không có')), truong('so_o', 'Số ô ngang', so()), truong('so_tren', 'Ô trên chia (ô)', so('1')), truong('so_tam', 'Số tấm kính', so('Tự chia')),
+      truong('cao_do', 'Đố ngang trong cánh, cao (mm)', so('0 = không có')),
+      truong('mo', 'Hướng mở', chonMo), truong('so_luong', 'Số bộ', so('1')),
+      truong('ky_hieu', 'Ký hiệu', h('input', { type: 'text', placeholder: 'D1' })), truong('vi_tri', 'Vị trí', h('input', { type: 'text', placeholder: 'Tầng 1, phòng khách…' })),
+      truong('kinh', 'Kính', h('input', { type: 'text', placeholder: 'Cường lực 8mm' })), truong('mau_nhom', 'Màu nhôm', chonMauNhom),
+    ]);
+    const hien = (ten, co_hien) => { o[ten].parentNode.style.display = co_hien ? '' : 'none'; };
+    const goi_y = h('div', { class: 'mo nho', style: 'margin-top:8px' }), chu_loai = h('span'), nut_loai = h('button', { class: 'lien nho', type: 'button', text: 'đổi loại', onclick: () => { hien('he', true); nut_loai.style.display = 'none'; } });
+    const dong_loai = h('div', { class: 'mo nho ve-loai' }, [chu_loai, nut_loai]); form.insertBefore(dong_loai, o.he.parentNode);
+    // lan can: vị trí lỗ, trụ, khe — nhớ theo kiểu trên máy này
+    const NHO_LC = 'mn_ve_lan_can', luoi_chinh = h('div', { class: 'luoi2 ve-o' }), o_chinh = {};
+    const chinh = h('details', { class: 've-chinh' }, [h('summary', { text: 'Vị trí lỗ, trụ, khe (mm)' }), h('div', { class: 'mo nho', text: 'Sửa theo phụ kiện thật trước khi đặt kính: kính cường lực không khoan lại được.' }), luoi_chinh]);
+    form.appendChild(chinh);
+    const docNho = () => { try { return JSON.parse(localStorage.getItem(NHO_LC) || '{}') || {}; } catch (e) { return {}; } };
+    const datChinh = (lc, gt) => {
+      luoi_chinh.textContent = ''; Object.keys(o_chinh).forEach((k) => delete o_chinh[k]);
+      const nho = gt || docNho()[lc.id] || {};
+      (lc.chinh || []).forEach((x) => { const i = so(); i.name = 'lc_' + x.k; i.value = nho[x.k] !== undefined ? nho[x.k] : x.so; o_chinh[x.k] = i; luoi_chinh.appendChild(h('div', null, [h('label', { text: x.ten }), i])); });
+    };
+    const docChinh = () => { const kq = {}; Object.keys(o_chinh).forEach((k) => { kq[k] = o_chinh[k].value; }); return kq; };
+    luoi_chinh.addEventListener('input', () => { const n = docNho(); n[chonMau.value.slice(3)] = docChinh(); localStorage.setItem(NHO_LC, JSON.stringify(n)); });
+    const CUA = ['rong', 'b1', 'cao_tren', 'dong', 'he', 'so_o', 'so_tren', 'cao_do', 'mo'], LCAN = ['dai', 'chenh', 'so_tam'];
+    let dang_sua = -1;
+    /** Ô nhập theo hệ đang chọn: chỉ hiện thứ hệ đó có công thức */
+    const theoHe = (giu) => {
+      const m = mauCua(chonMau.value), x = r.he.filter((y) => y.id === chonHe.value)[0]; if (!m || !x) return;
+      const tren = (x.tren_mau ? x.tren_mau.indexOf(m.ma) >= 0 : x.co_tren) && !m.khong_tren, quay = ['quay', 'quay2', 'quay4'].indexOf(m.kieu) >= 0;
+      hien('cao_tren', tren); hien('so_tren', m.nhom === 'vach' || tren && x.chia_tren); hien('cao_do', x.do_canh && quay); hien('mo', quay && x.kieu === 'cua_di_quay');
+      o.cao_tren.placeholder = x.can_tren ? 'Phải có' : '0 = không có';
+      if (giu) return;
+      if (x.can_tren && !Number(o.cao_tren.value)) o.cao_tren.value = 600;
+      if (x.tren_so.length && x.tren_so.indexOf(Number(o.so_tren.value)) < 0) o.so_tren.value = x.tren_so[0];
+    };
+    const NHO_HE = 'mn_ve_he', docHe = () => { try { return JSON.parse(localStorage.getItem(NHO_HE) || '{}') || {}; } catch (e) { return {}; } }; // nhớ hệ đã chọn cho từng mẫu
+    const NHO_DONG = 'mn_ve_dong', docDong = () => localStorage.getItem(NHO_DONG) || ''; // dòng nhôm chọn gần nhất: mẫu khác có dòng này thì lấy luôn
+    const heCua = (m) => r.he.filter((x) => m.he.indexOf(x.id) >= 0), loaiThanh = (x) => (x.ten.indexOf(' · ') > 0 ? x.ten.split(' · ').slice(1).join(' · ') : x.ten);
+    /** Đổ các loại thanh của dòng đang chọn; id = loại muốn chọn (không có thì loại đầu) */
+    const datDong = (m, dong, id) => {
+      const ds = heCua(m).filter((x) => x.dong === dong);
+      chonDong.value = dong; chonHe.textContent = '';
+      ds.forEach((x) => chonHe.appendChild(h('option', { value: x.id, text: loaiThanh(x) })));
+      if (id && ds.some((x) => x.id === id)) chonHe.value = id;
+      const x = ds.filter((y) => y.id === chonHe.value)[0];
+      chu_loai.textContent = x && x.ten !== dong ? loaiThanh(x) + ' ' : ''; nut_loai.style.display = ds.length > 1 ? '' : 'none'; hien('he', false);
+    };
+    chonDong.addEventListener('change', () => { const m = mauCua(chonMau.value); localStorage.setItem(NHO_DONG, chonDong.value); datDong(m, chonDong.value); theoHe(); localStorage.setItem(NHO_HE, JSON.stringify(Object.assign(docHe(), { [m.ma]: chonHe.value }))); });
+    chonHe.addEventListener('change', () => { chu_loai.textContent = ''; theoHe(); localStorage.setItem(NHO_HE, JSON.stringify(Object.assign(docHe(), { [chonMau.value]: chonHe.value }))); });
+    const datMau = (ma, giu) => {
+      const lc = lcCua(ma);
+      goi_y.textContent = lc ? lc.cach_do : '';
+      chinh.style.display = lc ? '' : 'none'; dong_loai.style.display = lc ? 'none' : '';
+      if (lc) datChinh(lc);
+      LCAN.forEach((k) => hien(k, !!lc));
+      o.cao.parentNode.querySelector('label').textContent = lc ? 'Cao kính, cạnh đứng (mm)' : 'Cao (mm)';
+      o.kinh.placeholder = lc ? 'Cường lực 12mm' : 'Cường lực 8mm';
+      hien('mau_nhom', !(lc && lc.lap === 'cat_hinh'));
+      if (lc) { chonMau.value = ma; CUA.forEach((k) => hien(k, false)); if (!giu) o.cao.value = lc.cao_kinh; return; }
+      hien('rong', true);
+      const m = mauCua(ma); if (!m) return;
+      chonMau.value = m.ma;
+      const co_he = heCua(m), cac_dong = co_he.map((x) => x.dong).filter((d, i, a) => a.indexOf(d) === i), cu = co_he.filter((x) => x.id === docHe()[m.ma])[0];
+      chonDong.textContent = ''; cac_dong.forEach((d) => chonDong.appendChild(h('option', { value: d, text: d })));
+      datDong(m, cu ? cu.dong : cac_dong.indexOf(docDong()) >= 0 ? docDong() : cac_dong[0], cu && cu.id); hien('dong', true);
+      hien('so_o', m.nhom === 'vach'); hien('b1', !!m.b1);
+      if (m.b1) o.b1.parentNode.querySelector('label').textContent = m.nhan_b1;
+      if (!giu) { o.rong.value = m.rong; o.cao.value = m.cao; o.cao_tren.value = m.co_tren ? m.cao_tren : ''; o.so_o.value = m.so_o || ''; o.so_tren.value = m.so_tren > 1 ? m.so_tren : ''; o.b1.value = m.b1 || ''; o.cao_do.value = ''; }
+      theoHe(giu);
+    };
+    const docForm = () => (lcCua(chonMau.value) ? { loai: 'lan_can', he: chonMau.value.slice(3), dai: o.dai.value, chenh: o.chenh.value, cao: o.cao.value, so_tam: o.so_tam.value, chinh: docChinh(), so_luong: o.so_luong.value || 1,
+      ky_hieu: o.ky_hieu.value.trim(), vi_tri: o.vi_tri.value.trim(), kinh: o.kinh.value.trim(), mau_nhom: chonMauNhom.value } : { ma_mau: chonMau.value, he: chonHe.value, rong: o.rong.value, cao: o.cao.value, cao_tren: o.cao_tren.parentNode.style.display === 'none' ? '' : o.cao_tren.value,
+      so_o: o.so_o.parentNode.style.display === 'none' ? '' : o.so_o.value, so_tren: o.so_tren.parentNode.style.display === 'none' ? '' : o.so_tren.value, b1: o.b1.parentNode.style.display === 'none' ? '' : o.b1.value, cao_do: o.cao_do.parentNode.style.display === 'none' ? '' : o.cao_do.value, mo: o.mo.parentNode.style.display === 'none' ? '' : chonMo.value, so_luong: o.so_luong.value || 1,
+      ky_hieu: o.ky_hieu.value.trim(), vi_tri: o.vi_tri.value.trim(), kinh: o.kinh.value.trim(), mau_nhom: chonMauNhom.value });
+    const ghiForm = (b) => {
+      datMau(b.loai === 'lan_can' ? 'lc:' + b.he : b.ma_mau, true);
+      const he_b = b.loai ? null : r.he.filter((x) => x.id === b.he)[0]; if (he_b) { datDong(mauCua(b.ma_mau), he_b.dong, he_b.id); theoHe(true); }
+      if (b.loai && lcCua('lc:' + b.he)) datChinh(lcCua('lc:' + b.he), b.chinh);
+      ['dai', 'chenh', 'so_tam', 'rong', 'cao', 'b1', 'cao_tren', 'so_o', 'so_tren', 'cao_do', 'ky_hieu', 'vi_tri', 'kinh'].forEach((k) => { o[k].value = b[k] === undefined || b[k] === null ? '' : b[k]; });
+      o.so_luong.value = b.so_luong || 1; chonMo.value = b.mo || 'ngoai'; if (b.mau_nhom) chonMauNhom.value = b.mau_nhom;
+    };
+    // xem trước
+    const hinh = h('div', { class: 've-hinh' });
+    const bang = h('div', { class: 've-bang' });
+    const loi = h('div', { class: 'do nho' });
+    const oTrong = () => { const b = docForm(); return b.loai ? !b.dai : !b.rong && !b.cao; };
+    let lan = 0, hen = null;
+    const tinh = async () => {
+      const t = ++lan;
+      try {
+        const kq = await goi('/api/w/ve/tinh', { bo: docForm() });
+        if (t !== lan) return;
+        hinh.innerHTML = kq.svg || '';
+        loi.textContent = oTrong() ? '' : kq.loi.join(' · ');
+        bang.textContent = '';
+        if (kq.loi.length) return;
+        (kq.luu_y || []).forEach((x) => bang.appendChild(h('div', { class: 'canh-bao', text: '⚠ ' + x })));
+        if (kq.bang.thanh.length) bang.appendChild(h('div', { class: 'bang-cuon' }, [h('table', null, [
+          h('thead', null, [h('tr', null, ['Mã', 'Tên thanh', 'Góc', 'Dài', 'SL'].map((x, i) => h('th', { class: i >= 3 ? 's' : '', text: x })))]),
+          h('tbody', null, kq.bang.thanh.map((x) => h('tr', null, [h('td', { class: 'dam', text: x.ma }), h('td', { text: x.ten }), h('td', { text: x.goc }), h('td', { class: 's', text: soVN(x.dai, 1) }), h('td', { class: 's', text: x.sl })]))),
+        ])]));
+        bang.appendChild(h('div', { class: 'bang-cuon', style: 'margin-top:10px' }, [h('table', null, [
+          h('thead', null, [h('tr', null, ['Kính', kq.bang.kinh.some((k) => k.hinh) ? 'Dài × Cao' : 'Rộng × Cao', 'SL'].map((x, i) => h('th', { class: i === 2 ? 's' : '', text: x })))]),
+          h('tbody', null, kq.bang.kinh.map((k) => h('tr', null, [h('td', null, [h('div', { text: { canh: 'Kính cánh', lan_can: 'Kính lan can' }[k.loai] || 'Kính ô fix' }), k.hinh ? h('div', { class: 'mo nho', text: k.hinh }) : null]), h('td', { text: k.rong + ' × ' + k.cao }), h('td', { class: 's', text: k.sl })]))),
+        ])]));
+        if (kq.bang.pk && kq.bang.pk.length) bang.appendChild(h('div', { class: 'bang-cuon', style: 'margin-top:10px' }, [h('table', null, [
+          h('thead', null, [h('tr', null, [h('th', { text: 'Phụ kiện' }), h('th', { class: 's', text: 'SL' })])]),
+          h('tbody', null, kq.bang.pk.map((x) => h('tr', null, [h('td', { text: x.ten }), h('td', { class: 's', text: x.sl })]))),
+        ])]));
+        if (kq.kg_kinh) bang.appendChild(h('div', { class: 'mo nho', style: 'margin-top:8px', text: 'Kính nặng khoảng ' + soVN(kq.kg_kinh, 0) + ' kg' }));
+      } catch (e) { if (t === lan) loi.textContent = e.message; }
+    };
+    const doi = () => { clearTimeout(hen); hen = setTimeout(tinh, 250); };
+    form.addEventListener('input', doi);
+    const kyMoi = () => { const lc = !!lcCua(chonMau.value), cung = nhap.bo.filter((b) => (b.loai === 'lan_can') === lc); return cung.length ? kyTiep(cung[cung.length - 1].ky_hieu) : lc ? 'LC1' : 'D1'; };
+    chonMau.addEventListener('change', () => { datMau(chonMau.value); if (dang_sua < 0) o.ky_hieu.value = kyMoi(); doi(); });
+    // danh sách bộ trong đơn (nháp, lưu trên máy)
+    const ds = h('ul', { class: 've-ds' });
+    const nutThem = h('button', { class: 'nut chinh', text: 'Thêm vào đơn' });
+    const veDs = () => {
+      ds.textContent = '';
+      nhap.bo.forEach((b, i) => {
+        const m = b.loai === 'lan_can' ? lcCua('lc:' + b.he) : mauCua(b.ma_mau);
+        const cd = b.loai === 'lan_can' ? ' · dài ' + b.dai + (Number(b.chenh) ? ' · chênh ' + b.chenh : '') + ' · cao ' + b.cao : ' · ' + b.rong + '×' + b.cao;
+        ds.appendChild(h('li', { class: i === dang_sua ? 'chon' : '' }, [
+          h('b', { text: b.ky_hieu || '—' }),
+          h('span', { class: 'gian' }, [(m ? m.ten : b.ma_mau || 'Lan can') + cd + (Number(b.so_luong) > 1 ? ' · ' + b.so_luong + ' bộ' : ''), b.xem && b.xem.length ? h('div', { class: 'cam nho', text: '⚠ ' + b.xem.join(' · ') }) : null]),
+          h('button', { class: 'nut nho', text: 'Sửa', onclick: () => { dang_sua = i; sua_ai = null; ghiForm(b); nutThem.textContent = 'Lưu bộ ' + (b.ky_hieu || ''); veDs(); tinh(); denForm(); } }),
+          h('button', { class: 'nut nho nguy', text: 'Xoá', onclick: () => { nhap.bo.splice(i, 1); if (dang_sua === i) { dang_sua = -1; nutThem.textContent = 'Thêm vào đơn'; } luu(); veDs(); } }),
+        ]));
+      });
+      nutGui.disabled = !nhap.bo.length;
+      dem.textContent = nhap.bo.length ? nhap.bo.length + ' bộ' : 'Chưa có bộ nào';
+    };
+    nutThem.onclick = async () => {
+      const b = docForm();
+      if (!b.ky_hieu) b.ky_hieu = kyMoi();
+      try { const kq = await goi('/api/w/ve/tinh', { bo: b }); if (kq.loi.length) { bao(kq.loi[0], true); return; } } catch (e) { bao(e.message, true); return; }
+      if (dang_sua >= 0) { nhap.bo[dang_sua] = b; dang_sua = -1; nutThem.textContent = 'Thêm vào đơn'; } else { nhap.bo.push(b); if (sua_ai) { ai_ds = ai_ds.filter((x) => x !== sua_ai); sua_ai = null; veAi(); } }
+      luu(); veDs(); bao('Đã thêm ' + b.ky_hieu);
+      o.ky_hieu.value = kyTiep(b.ky_hieu);
+    };
+    const tdon = h('input', { type: 'text', name: 'don', placeholder: 'VD: Nhà anh Tùng', value: nhap.don || '' });
+    const tkhach = h('input', { type: 'text', name: 'khach', value: nhap.khach || '' });
+    const tct = h('input', { type: 'text', name: 'cong_trinh', value: nhap.cong_trinh || '' });
+    [tdon, tkhach, tct].forEach((x) => x.addEventListener('input', () => { nhap.don = tdon.value; nhap.khach = tkhach.value; nhap.cong_trinh = tct.value; luu(); }));
+    const dem = h('span', { class: 'mo nho' });
+    const nutGui = h('button', { class: 'nut xanh to', text: 'Gửi xưởng', onclick: async () => {
+      if (!tdon.value.trim()) { bao('Nhập tên đơn', true); tdon.focus(); return; }
+      const ngo = nhap.bo.filter((b) => b.xem && b.xem.length);
+      if (ngo.length && !(await hoi('Còn ' + ngo.length + ' bộ AI dặn xem lại', ngo.map((b) => b.ky_hieu + ': ' + b.xem.join(', ')).join(' · ').slice(0, 400), 'Đã xem, gửi xưởng'))) return;
+      nutGui.disabled = true;
+      try {
+        const kq = await goi('/api/w/ve/gui', { don: tdon.value.trim(), khach: tkhach.value.trim(), cong_trinh: tct.value.trim(), bo: nhap.bo });
+        localStorage.removeItem(NHAP);
+        bao('Đã gửi xưởng: ' + kq.ma);
+        di('/don/' + kq.ma);
+      } catch (e) { bao(e.message, true); nutGui.disabled = false; }
+    } });
+    // ---- nhờ AI vẽ: gõ / dán tin nhắn, thêm ảnh → danh sách bộ có hình để xem lại rồi mới thêm vào đơn
+    let sua_ai = null, anh = [], dang_hoi = '';
+    const khungForm = () => form.parentNode;
+    const denForm = () => khungForm().scrollIntoView({ block: 'start' });
+    const ai_kq = h('div', { class: 've-ai-kq' }), ai_loi = h('textarea', { name: 'ai_loi', rows: '3' }), ai_anh = h('div', { class: 've-ai-anh' }), ai_tt = h('span', { class: 'mo nho' });
+    const nut_ai = h('button', { class: 'nut chinh', name: 'ai_gui' }), nut_moi = h('button', { class: 'nut', text: 'Làm danh sách mới', onclick: () => { ai_ds = []; ai_tin = ''; sua_ai = null; veAi(); } });
+    const kyChua = (ky, lc) => { const co_roi = (k) => nhap.bo.some((b) => b.ky_hieu === k); if (ky && !co_roi(ky)) return ky; let k = ky || (lc ? 'LC1' : 'D1'); while (co_roi(k)) k = kyTiep(k); return k; };
+    const veAnh = () => { ai_anh.textContent = ''; anh.forEach((a, i) => ai_anh.appendChild(h('button', { class: 've-ai-a', title: 'Bỏ ảnh', onclick: () => { anh.splice(i, 1); veAnh(); } }, [h('img', { src: a, alt: 'Ảnh ' + (i + 1) }), h('span', { text: '×' })]))); };
+    const themAnh = async (ds_f) => { for (const f of ds_f) { if (anh.length >= 4) { bao('Mỗi lần tối đa 4 ảnh', true); break; } try { anh.push(await thuNho(f)); } catch (e) { bao(e.message, true); } } veAnh(); };
+    const tep_anh = h('input', { type: 'file', name: 'ai_anh', accept: 'image/*', multiple: 'multiple', style: 'display:none', onchange: async (ev) => { await themAnh(Array.from(ev.target.files || [])); ev.target.value = ''; } });
+    ai_loi.addEventListener('paste', (ev) => { const f = Array.from((ev.clipboardData && ev.clipboardData.files) || []).filter((x) => /^image\//.test(x.type)); if (f.length) { ev.preventDefault(); themAnh(f); } });
+    const veAi = () => {
+      ai_kq.textContent = '';
+      nut_ai.textContent = dang_hoi ? 'Dừng' : ai_ds.length ? 'Nhờ AI sửa' : 'Nhờ AI vẽ';
+      nut_moi.style.display = ai_ds.length && !dang_hoi ? '' : 'none';
+      ai_loi.placeholder = ai_ds.length ? 'Cần sửa gì thì gõ tiếp. VD: bộ D2 đổi thành 4 cánh, cao 2400' : 'Dán tin nhắn của khách hoặc tả bằng lời. VD: 3 cửa sổ lùa 2 cánh 1200x1400 phòng ngủ, 1 cửa đi 4 cánh 2800x2600 có ô thoáng 500';
+      if (ai_tin) ai_kq.appendChild(h('div', { class: 've-ai-tin', text: ai_tin }));
+      ai_ds.forEach((x) => {
+        const b = x.bo, hinh_nho = h('div', { class: 've-ai-h' }); if (x.loi.length) hinh_nho.textContent = '?'; else hinh_nho.innerHTML = x.svg || '';
+        const m = b.loai ? lcCua('lc:' + b.he) : mauCua(b.ma_mau);
+        ai_kq.appendChild(h('div', { class: 've-ai-bo' }, [hinh_nho, h('div', { class: 'gian' }, [
+          h('div', null, [h('b', { text: (b.ky_hieu ? b.ky_hieu + ' · ' : '') + (m ? m.ten : b.ma_mau) }), Number(b.so_luong) > 1 ? ' · ' + b.so_luong + ' bộ' : '']),
+          h('div', { class: 'nho', text: (b.loai ? 'Dài ' + (b.dai || '?') + (b.chenh ? ' · chênh ' + b.chenh : '') + ' · cao ' + (b.cao || '?') : (b.rong || '?') + ' × ' + (b.cao || '?') + (b.cao_tren ? ' · ô trên ' + b.cao_tren : '') + (b.b1 ? ' · ' + m.nhan_b1.replace(' (mm)', '').toLowerCase() + ' ' + b.b1 : '') + (b.cao_do ? ' · đố cánh ' + b.cao_do : '')) + (b.vi_tri ? ' · ' + b.vi_tri : '') + (b.kinh ? ' · ' + b.kinh : '') }),
+          b.loai ? null : h('div', { class: 'mo nho', text: x.ten_he }),
+          x.loi.length ? h('div', { class: 'do nho', text: x.loi[0] }) : null,
+          x.xem.concat(x.loi.length ? [] : x.luu_y).map((s) => h('div', { class: 'cam nho', text: '⚠ ' + s })),
+        ].reduce((a, c) => a.concat(c), [])), h('div', { class: 've-ai-nut' }, [
+          h('button', { class: 'nut nho', text: 'Sửa', onclick: () => { dang_sua = -1; nutThem.textContent = 'Thêm vào đơn'; sua_ai = x; ghiForm(b); if (!b.ky_hieu) o.ky_hieu.value = kyMoi(); veDs(); tinh(); denForm(); } }),
+          h('button', { class: 'nut nho nguy', text: 'Bỏ', onclick: () => { ai_ds = ai_ds.filter((y) => y !== x); if (sua_ai === x) sua_ai = null; veAi(); } }),
+        ])]));
+      });
+      const duoc = ai_ds.filter((x) => !x.loi.length);
+      if (duoc.length) ai_kq.appendChild(h('div', { class: 'hang' }, [h('span', { class: 'gian mo nho', text: duoc.length < ai_ds.length ? (ai_ds.length - duoc.length) + ' bộ thiếu số, bấm Sửa để điền' : '' }), h('button', { class: 'nut xanh', name: 'ai_them', text: 'Thêm ' + duoc.length + ' bộ vào đơn', onclick: () => {
+        duoc.forEach((x) => nhap.bo.push(Object.assign({}, x.bo, { ky_hieu: kyChua(x.bo.ky_hieu, !!x.bo.loai), xem: x.xem })));
+        if (duoc.indexOf(sua_ai) >= 0) sua_ai = null;
+        ai_ds = ai_ds.filter((x) => x.loi.length); ai_tin = ''; luu(); veDs(); veAi(); o.ky_hieu.value = kyMoi(); bao('Đã thêm ' + duoc.length + ' bộ');
+      } })]));
+    };
+    const cho = (ms) => new Promise((x) => setTimeout(x, ms));
+    nut_ai.onclick = async () => {
+      if (dang_hoi) { const v = dang_hoi; if (v !== 'gui') goi('/api/w/ve/ai/' + v + '/dung', {}).catch(() => {}); return; }
+      if (!ai_loi.value.trim() && !anh.length) { ai_loi.focus(); return; }
+      dang_hoi = 'gui'; veAi(); const bat_dau = Date.now(), nhip = setInterval(() => { ai_tt.textContent = 'AI đang đọc… ' + Math.round((Date.now() - bat_dau) / 1000) + ' giây'; }, 500);
+      try {
+        dang_hoi = (await goi('/api/w/ve/ai', { loi_ta: ai_loi.value, anh: anh, truoc: ai_ds.map((x) => x.bo), nho: { he: docHe(), dong: docDong(), lan_can: docNho() } })).viec;
+        let kq = null, rot = 0;
+        while (!kq || !kq.xong) { await cho(2000); try { kq = await goi('/api/w/ve/ai/' + dang_hoi); rot = 0; } catch (e) { if (!S.nguoi || /hết hạn/.test(e.message) || ++rot > 5) throw e; } } // rớt mạng chốc lát thì hỏi lại
+        if (kq.hong) throw new Error(kq.hong);
+        ai_ds = kq.bo; ai_tin = [kq.tra_loi].concat(kq.chua_ve_duoc.map((s) => 'Chưa vẽ được: ' + s)).filter(Boolean).join('\n'); sua_ai = null;
+        if (kq.khach && !tkhach.value) { tkhach.value = nhap.khach = kq.khach; luu(); }
+        if (kq.cong_trinh && !tct.value) { tct.value = nhap.cong_trinh = kq.cong_trinh; luu(); }
+        ai_loi.value = ''; anh = []; veAnh();
+      } catch (e) { bao(e.message, true); }
+      clearInterval(nhip); ai_tt.textContent = ''; dang_hoi = ''; veAi();
+    };
+    if (r.ai) vung.appendChild(h('div', { class: 'the ve-ai' }, [h('h2', { text: 'Nhờ AI vẽ' }), ai_loi, ai_anh, h('div', { class: 'hang' }, [tep_anh, h('button', { class: 'nut', text: 'Thêm ảnh', onclick: () => tep_anh.click() }), nut_moi, ai_tt, h('span', { class: 'gian' }), nut_ai]), ai_kq]));
+    else if (co('chu')) vung.appendChild(h('div', { class: 'mo nho ve-ai-tat' }, ['Muốn AI đọc tin nhắn, ảnh phác rồi tự điền bộ cửa: ', lien('/cai-dat', 'nhập khoá AI trong Cài đặt')]));
+    vung.appendChild(h('div', { class: 've-luoi' }, [
+      h('div', { class: 'the' }, [form, goi_y, h('div', { class: 'hang', style: 'margin-top:12px' }, [loi, h('span', { class: 'gian' }), nutThem])]),
+      h('div', { class: 'the' }, [hinh, bang]),
+    ]));
+    vung.appendChild(h('div', { class: 'the' }, [
+      h('div', { class: 'hang' }, [h('h2', { style: 'margin:0', text: 'Đơn đang vẽ' }), dem, h('span', { class: 'gian' }), nap_he, nutNap]),
+      ds,
+      h('div', { class: 'luoi2', style: 'margin-top:10px' }, [h('div', null, [h('label', { text: 'Tên đơn' }), tdon]), h('div', null, [h('label', { text: 'Khách' }), tkhach]), h('div', null, [h('label', { text: 'Công trình' }), tct])]),
+      h('div', { class: 'hang', style: 'margin-top:12px' }, [h('span', { class: 'gian' }), nutGui]),
+    ]));
+    datMau(r.mau.length ? r.mau[0].ma : 'lc:' + ds_lc[0].id);
+    o.ky_hieu.value = kyMoi();
+    o.so_luong.value = 1;
+    veDs(); veAi(); tinh();
+  }
+
   // ------------------------------------------------------------------ điều hướng
   async function ve() {
     if (!S.nguoi) return veVao();
@@ -513,6 +818,7 @@
     let m;
     if ((m = p.match(/^\/don\/(C\d{6}-\d+)$/))) return veDon(m[1]);
     if (p === '/don') return veDsDon();
+    if (p === '/ve') return veVe();
     if (p === '/bao-cao') return veBaoCao();
     if (p === '/nguoi') return veNguoi();
     if (p === '/cai-dat') return veCaiDat();

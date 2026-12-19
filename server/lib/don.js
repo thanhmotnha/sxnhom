@@ -42,13 +42,13 @@ function lamSach(b) {
   if (b.bo.length > 500) throw new Error('Quá 500 bộ trong một đơn.');
   const bo = b.bo.map((x) => {
     const bt = x.boc_tach || {};
-    if (!Array.isArray(bt.nhom) || !bt.nhom.length) throw new Error('Bộ ' + chu(x.ky_hieu, 20) + ' chưa có số bóc tách nhôm.');
+    if (!(Array.isArray(bt.nhom) && bt.nhom.length) && !(Array.isArray(bt.kinh) && bt.kinh.length)) throw new Error('Bộ ' + chu(x.ky_hieu, 20) + ' chưa có số bóc tách nhôm.'); // lan can chỉ cắt kính: không có thanh nhôm
     return {
       ky_hieu: chu(x.ky_hieu, 40), so_luong: so(x.so_luong) || 1, vi_tri: chu(x.vi_tri), ghi_chu: chu(x.ghi_chu, 500), mo_ta: chu(x.mo_ta, 300), he_nhom: chu(x.he_nhom), kinh: chu(x.kinh), rong: so(x.rong), cao: so(x.cao), ma_don: chu(x.ma_don, 40),
       svg: /^<svg[\s>]/.test(String(x.svg || '')) && !/<script|<foreignObject|on\w+\s*=|javascript:|href\s*=\s*["']?\s*(?!#)/i.test(String(x.svg)) ? String(x.svg).slice(0, 200000) : '',
       boc_tach: {
-        nhom: bt.nhom.slice(0, 2000).map((t) => ({ ma: chu(t.ma, 60), ten: chu(t.ten), mau: chu(t.mau, 60), dai: so(t.dai), sl: so(t.sl), goc1: chu(t.goc1, 10), goc2: chu(t.goc2, 10), loai: chu(t.loai, 40), vi_tri: chu(t.vi_tri, 80), kg_m: so(t.kg_m), toi_uu: t.toi_uu === 0 ? 0 : 1 })).filter((t) => t.dai > 0 && t.sl > 0),
-        kinh: (bt.kinh || []).slice(0, 500).map((k) => ({ ten: chu(k.ten), loai: chu(k.loai), rong: so(k.rong), cao: so(k.cao), sl: so(k.sl), ky: chu(k.ky, 40), kieu: chu(k.kieu, 40) })),
+        nhom: (Array.isArray(bt.nhom) ? bt.nhom : []).slice(0, 2000).map((t) => ({ ma: chu(t.ma, 60), ten: chu(t.ten), mau: chu(t.mau, 60), dai: so(t.dai), sl: so(t.sl), goc1: chu(t.goc1, 10), goc2: chu(t.goc2, 10), loai: chu(t.loai, 40), vi_tri: chu(t.vi_tri, 80), kg_m: so(t.kg_m), toi_uu: t.toi_uu === 0 ? 0 : 1 })).filter((t) => t.dai > 0 && t.sl > 0),
+        kinh: (bt.kinh || []).slice(0, 500).map((k) => ({ ten: chu(k.ten), loai: chu(k.loai), rong: so(k.rong), cao: so(k.cao), sl: so(k.sl), ky: chu(k.ky, 40), kieu: chu(k.kieu, 40), hinh: chu(k.hinh, 300) })),
         pk: (bt.pk || []).slice(0, 1000).map((p) => ({ ma: chu(p.ma, 60), ten: chu(p.ten), sl: so(p.sl), dai: p.dai === '' ? '' : so(p.dai) })),
       },
       gia: x.gia && isFinite(Number(x.gia.tong)) && Number(x.gia.tong) > 0 ? { tong: so(x.gia.tong), von: x.gia.von === null || x.gia.von === undefined || x.gia.von === '' ? null : so(x.gia.von) } : null,
@@ -64,7 +64,7 @@ function lamSach(b) {
 }
 
 /** Dấu thiết kế của một bộ: đổi kích thước / bóc tách → khác dấu */
-const dauBo = (b) => JSON.stringify([b.rong, b.cao, b.so_luong, b.boc_tach.nhom.map((t) => [t.ma, t.dai, t.sl, t.goc1, t.goc2]), b.boc_tach.kinh.map((k) => [k.rong, k.cao, k.sl, k.loai])]);
+const dauBo = (b) => JSON.stringify([b.rong, b.cao, b.so_luong, b.boc_tach.nhom.map((t) => [t.ma, t.dai, t.sl, t.goc1, t.goc2]), b.boc_tach.kinh.map((k) => (k.hinh ? [k.rong, k.cao, k.sl, k.loai, k.hinh] : [k.rong, k.cao, k.sl, k.loai]))]);
 const tinhCat = (d) => { const cat = M.dsCat(d.bo); d.so_dong = cat.length; d.so_cay = M.toiUuCay(cat, d.may).length; };
 
 /** Đơn cũ (máy chủ 0.3.0) → dạng mới */

@@ -2,7 +2,7 @@
  * - Nhận đơn từ tiện ích "Một Nhà · Vẽ cửa" (WindoorCraft), có phiên bản khi gửi lại.
  * - Phần mềm web cho xưởng: đăng nhập SĐT + PIN theo vai trò, duyệt đơn, tiến độ từng bộ, cắt, kính, KCS, lắp đặt, báo cáo.
  * - Trang /may + chương trình tự lấy file cho máy cắt Haffner (Windows 7).
- * Chỉ dùng Node.js ≥ 18, không cần cài thư viện, dữ liệu là file JSON trong thư mục DU_LIEU.
+ * Node.js ≥ 18, dữ liệu là file JSON trong thư mục DU_LIEU. Thư viện duy nhất: @anthropic-ai/sdk (chỉ cho "Nhờ AI vẽ"; thiếu thì phần khác vẫn chạy).
  *
  * Biến môi trường:
  *   CONG=8080                  cổng
@@ -21,8 +21,12 @@ const M = require('./lib/mnwd-sanxuat.js');
 const Kho = require('./lib/kho.js');
 const XacThuc = require('./lib/xac-thuc.js');
 const D = require('./lib/don.js');
+const V = require('./lib/ve-cat.js');
+const LC = require('./lib/lan-can.js');
+const AI = require('./lib/ai-ve.js');
+require('./lib/mnwd-core.js'); require('./lib/mnwd-preview.js'); // mẫu cửa + hình vẽ (cùng đối tượng M)
 
-const PHIEN_BAN = '0.6.2';
+const PHIEN_BAN = '0.7.0';
 const CONG = Number(process.env.CONG || 8080);
 const KHOA = String(process.env.KHOA || '').split(',').map((x) => x.trim()).filter(Boolean);
 const KHOA_XEM = String(process.env.KHOA_XEM || '').split(',').map((x) => x.trim()).filter(Boolean);
@@ -34,6 +38,12 @@ const xt = new XacThuc(kho);
 
 const bang = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(String(b)); return x.length === y.length && crypto.timingSafeEqual(x, y); };
 const dungKhoa = (k, ca_xem) => !!k && (KHOA.some((x) => bang(x, k)) || (!!ca_xem && KHOA_XEM.some((x) => bang(x, k))));
+/* Link mở một lần cho tài khoản Chủ đầu tiên: Chủ mở https://…/#mo=<mã> trên điện thoại, tự đặt SĐT + PIN, không phải gõ KHOA.
+ * Mã ngẫu nhiên, sống 24 giờ, chỉ dùng được khi chưa có ai; dùng xong thì xoá. Tạo bằng:  node may-chu.js --link-dau */
+const TEP_MO = 'ma-mo-dau.json';
+function taoMaMoDau() { const ma = crypto.randomBytes(18).toString('base64url'); kho.ghi(TEP_MO, { ma: ma, het: Date.now() + 24 * 3600e3 }); return ma; }
+function dungMaMo(k) { let o = null; try { o = kho.doc(TEP_MO, null); } catch (x) { return false; } return !!(k && o && o.ma && Date.now() < Number(o.het) && bang(o.ma, k)); }
+function xoaMaMo() { try { fs.unlinkSync(kho.tep(TEP_MO)); } catch (x) { /* chưa có */ } }
 const e = (s) => String(s === undefined || s === null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const gioVN = (iso) => new Date(new Date(iso).getTime() + 7 * 3600e3).toISOString().slice(0, 16).replace('T', ' ');
 const tenTep = (d) => (d.ma + '-' + String(d.ten || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').replace(/[^\w-]+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '')).slice(0, 60);
@@ -49,11 +59,11 @@ function csvCat(d) {
 }
 /** Phiếu đặt kính (.xlsx) gom theo loại kính */
 function xlsxKinh(d) {
-  const dong = [['Loại kính', 'Tên', 'Rộng (mm)', 'Cao (mm)', 'Số tấm', 'm²', 'Ký hiệu cửa', 'Vị trí', 'Trạng thái']];
+  const dong = [['Loại kính', 'Tên', 'Rộng (mm)', 'Cao (mm)', 'Số tấm', 'm²', 'Ký hiệu cửa', 'Vị trí', 'Trạng thái', 'Hình / lỗ khoan']];
   const ds = [];
-  d.bo.forEach((b) => b.boc_tach.kinh.forEach((k, i) => ds.push([k.loai, k.ten, k.rong, k.cao, k.sl, Math.round((k.rong * k.cao * k.sl) / 1e4) / 100, b.ky_hieu, M.TEN_KINH[k.kieu] || k.kieu, D.TT_KINH[d.kinh_tt[b.id + ':' + i] || 'chua_dat']])));
+  d.bo.forEach((b) => b.boc_tach.kinh.forEach((k, i) => ds.push([k.loai, k.ten, k.rong, k.cao, k.sl, Math.round((k.rong * k.cao * k.sl) / 1e4) / 100, b.ky_hieu, M.TEN_KINH[k.kieu] || (k.kieu === 'lanCan' ? 'Lan can' : k.kieu), D.TT_KINH[d.kinh_tt[b.id + ':' + i] || 'chua_dat'], k.hinh || ''])));
   ds.sort((a, b) => String(a[0]).localeCompare(String(b[0])) || b[2] - a[2]);
-  return M.xlsx([{ ten: 'Dat kinh', dong: dong.concat(ds), rong: [18, 24, 11, 11, 8, 8, 12, 14, 12] }]);
+  return M.xlsx([{ ten: 'Dat kinh', dong: dong.concat(ds), rong: [18, 24, 11, 11, 8, 8, 12, 14, 12, 70] }]);
 }
 /** Phiếu xuất kho phụ kiện (.xlsx) gom theo mã phụ kiện */
 function xlsxPk(d) {
@@ -144,8 +154,105 @@ function guiTinh(res, ten) {
   const f = path.join(WEB, ten);
   if (f.indexOf(WEB + path.sep) !== 0 || !fs.existsSync(f) || !fs.statSync(f).isFile()) return false;
   res.writeHead(200, Object.assign({ 'Content-Type': LOAI[path.extname(f)] || 'application/octet-stream', 'Cache-Control': ten === 'index.html' ? 'no-store' : 'public, max-age=300', 'Content-Security-Policy': CSP }, BAO_MAT_WEB));
-  res.end(fs.readFileSync(f));
+  // trang chính gắn số phiên bản vào /web/*.js|css → cập nhật máy chủ là trình duyệt / Cloudflare lấy file mới ngay
+  res.end(ten === 'index.html' ? fs.readFileSync(f, 'utf8').replace(/(\/web\/[\w-]+\.(?:js|css))"/g, '$1?v=' + PHIEN_BAN + '"') : fs.readFileSync(f));
   return true;
+}
+// ------------------------------------------------------------------ vẽ riêng: hệ nhôm (mã + số trừ) chỉ nằm ở DU_LIEU/he/*.json, không lên GitHub
+const VAI_VE = ['chu', 'kinh_doanh', 'dieu_phoi'];
+function dsHe() {
+  const dir = kho.tep('he'), he = [], loi = [];
+  let ten = [];
+  try { ten = fs.readdirSync(dir).filter((f) => /\.json$/.test(f)).sort(); } catch (x) { return { he: he, loi: loi }; }
+  ten.forEach((f) => {
+    let o = null;
+    try { o = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')); } catch (x) { loi.push(f + ': không đọc được JSON.'); return; }
+    const l = V.kiemHe(o);
+    if (l.length) loi.push(f + ': ' + l[0]); else he.push(o);
+  });
+  he.sort((a, b) => (Number(a.thu_tu) || 50) - (Number(b.thu_tu) || 50));
+  return { he: he, loi: loi };
+}
+/** Tính một dòng vẽ: cửa hoặc lan can → kết quả + tên hệ */
+function tinhVe(ds, o) {
+  if (o.loai !== 'lan_can') { const he = ds.filter((h) => h.id === o.he)[0]; return Object.assign(V.tinhBo(M, ds, o), { ten_he: he ? he.ten : '' }); }
+  const lc = LC.dsHe(ds), he = lc.filter((h) => h.id === o.he)[0];
+  return Object.assign(LC.tinh(lc, o, M), { ten_he: he ? he.ten : '' });
+}
+/** Số lỗ / trụ / khe sửa tay của lan can: chỉ giữ số ≥ 0 */
+const oChinh = (c) => { const kq = {}; if (c && typeof c === 'object') Object.keys(c).slice(0, 20).forEach((k) => { const v = Number(c[k]); if (/^[a-z_]{1,20}$/.test(k) && c[k] !== '' && c[k] !== null && isFinite(v) && v >= 0 && v <= 20000) kq[k] = v; }); return kq; };
+/** Một dòng vẽ gửi lên → chỉ giữ các ô nhập (không nhận bóc tách từ trình duyệt) */
+const oVe = (b) => {
+  b = b && typeof b === 'object' ? b : {};
+  const so = (v) => (v === undefined || v === null || v === '' || !isFinite(Number(v)) ? undefined : Number(v));
+  const chu = (v, n) => String(v === undefined || v === null ? '' : v).slice(0, n || 80);
+  return { loai: b.loai === 'lan_can' ? 'lan_can' : undefined, dai: so(b.dai), chenh: so(b.chenh), so_tam: so(b.so_tam), chinh: b.loai === 'lan_can' ? oChinh(b.chinh) : undefined, ma_mau: chu(b.ma_mau, 20), he: chu(b.he, 60), rong: so(b.rong), cao: so(b.cao), cao_tren: so(b.cao_tren), so_tren: so(b.so_tren), so_o: so(b.so_o), b1: so(b.b1), cao_do: so(b.cao_do), hc: so(b.hc),
+    mo: b.mo === 'trong' || b.mo === 'ngoai' ? b.mo : undefined, so_luong: Math.max(1, Math.min(999, Math.round(so(b.so_luong) || 1))), kinh: chu(b.kinh), mau_nhom: chu(b.mau_nhom, 20) || undefined,
+    ky_hieu: chu(b.ky_hieu, 40), vi_tri: chu(b.vi_tri), ghi_chu: chu(b.ghi_chu, 500) };
+};
+/** Dòng nhôm của từng hệ: phần trước " · " trong tên ("Xingfa 55 · cửa đi mở quay" → "Xingfa 55"). Người vẽ chỉ chọn dòng, loại thanh tự chọn theo mẫu.
+ *  Tên không ghi số ("Xingfa · …") thì xếp chung với dòng cùng hãng có cùng mẫu. */
+function dongHe(cua) {
+  const ten = (x) => String(x.dong || String(x.ten).split(' · ')[0]).trim(), kq = {};
+  cua.forEach((x) => { const t = ten(x), y = String(x.ten).indexOf(' · ') > 0 && cua.filter((z) => ten(z).indexOf(t + ' ') === 0 && z.mau.some((m) => x.mau.indexOf(m) >= 0))[0]; kq[x.id] = y ? ten(y) : t; });
+  return kq;
+}
+/** Mẫu, hệ, lan can đang vẽ được — cho trang Vẽ và cho AI (không kèm mã thanh, số trừ) */
+function nguCanhVe(h) {
+  const cua = h.filter((x) => x.kieu !== 'lan_can'), dong = dongHe(cua);
+  return { lan_can: LC.dsChon(LC.dsHe(h)), he: cua.map((x) => Object.assign({ id: x.id, ten: x.ten, dong: dong[x.id], kieu: x.kieu, mau: x.mau }, V.kha(x))), mau: V.dsMau(M, cua), mau_nhom: (M.BANG_MAU_NHOM || []).map((x) => ({ ma: x.ma, ten: x.ten })) };
+}
+
+// ------------------------------------------------------------------ nhờ AI vẽ (chạy nền, trang hỏi lại mỗi 2 giây vì Cloudflare cắt yêu cầu quá 100 giây)
+const viecAI = new Map(), TEP_AI = 'ai-dung.json';
+/** Đếm số lần + tiền ước tính theo tháng, số lần theo ngày */
+function demAI(them) {
+  const ngay = D.ngayVN(), thang = ngay.slice(0, 7), o = kho.doc(TEP_AI, {});
+  const kq = { thang: thang, lan: o.thang === thang ? o.lan : 0, usd: o.thang === thang ? o.usd : 0, ngay: ngay, lan_ngay: o.ngay === ngay ? o.lan_ngay : 0 };
+  if (them) { kq.lan += them.lan || 0; kq.lan_ngay += them.lan || 0; kq.usd = Math.round((kq.usd + (them.usd || 0)) * 1e4) / 1e4; kho.ghi(TEP_AI, kq); }
+  return kq;
+}
+/** Một dòng AI đọc được → chọn hệ tính được (khách nói hệ nào thì chỉ dùng hệ đó, không thì hệ máy này hay dùng), vẽ và tính thử */
+function xetBo(ds, nc, x, nho) {
+  const b = AI.doiBo(x, nc, nho); if (!b) return null;
+  const xem = (Array.isArray(x.can_xem) ? x.can_xem : []).map((s) => String(s).trim().slice(0, 200)).filter(Boolean).slice(0, 8);
+  const thu = (he) => { const o = oVe(Object.assign({}, b, { he: he })); return { bo: o, r: tinhVe(ds, o), he: ds.filter((h) => h.id === he)[0] }; };
+  let chon;
+  if (b.loai === 'lan_can') chon = thu(b.he);
+  else {
+    const co = nc.mau.filter((m) => m.ma === b.ma_mau)[0].he, nhoHe = nho && nho.he && nho.he[b.ma_mau];
+    const dongCua = (id) => nc.he.filter((h) => h.id === id)[0].dong, trong = (d) => co.filter((id) => dongCua(id) === d);
+    let dong = b.dong; delete b.dong;
+    if (dong && !trong(dong).length) { xem.push(dong + ' không có mẫu này, đang tính bằng ' + dongCua(co[0]) + '.'); dong = ''; }
+    // thứ tự thử: loại máy này đã chọn cho mẫu → dòng nhôm hay dùng → còn lại
+    const uu = (id) => (id === nhoHe ? 0 : nho && dongCua(id) === nho.dong ? 1 : 2), thu_he = (dong ? trong(dong) : co.slice()).map((id, i) => [uu(id), i, id]).sort((p, q) => p[0] - q[0] || p[1] - q[1]).map((p) => p[2]);
+    const soTren = (h) => (h && h.kieu === 'cong_thuc' && b.cao_tren ? ((h.ct || {})[String(b.ma_mau).replace(/T$/, '') + 'T'] || {}).so_tren : 0);
+    const khop = (t) => !t.r.loi.length && !(b.so_tren && soTren(t.he) && soTren(t.he) !== b.so_tren);
+    const ds_thu = thu_he.map(thu);
+    chon = ds_thu.filter(khop)[0] || ds_thu.filter((t) => !t.r.loi.length)[0] || ds_thu[0];
+    if (!chon.r.loi.length && !khop(chon)) xem.push('Hệ này chỉ có ô trên chia ' + soTren(chon.he) + ' ô.');
+    if (chon.bo.mo === 'trong' && chon.he.kieu !== 'cua_di_quay') { chon.bo.mo = undefined; xem.push('Hệ này tính theo mở ra ngoài, khách muốn mở vào trong.'); }
+  }
+  return { bo: chon.bo, xem: xem, loi: chon.r.loi, luu_y: chon.r.luu_y || [], svg: chon.r.svg, mo_ta: chon.r.mo_ta, ten_he: chon.r.ten_he };
+}
+function chayAI(nguoi, b) {
+  const khoa = AI.docKhoa(kho); if (!khoa) throw new Loi(400, 'Chưa bật AI. Chủ nhập khoá AI trong Cài đặt.');
+  const ds = dsHe().he, nc = nguCanhVe(ds), nho = b.nho && typeof b.nho === 'object' ? b.nho : {};
+  const nd = AI.noiDung({ loi_ta: b.loi_ta, anh: b.anh, truoc: (Array.isArray(b.truoc) ? b.truoc : []).map((x) => AI.raBo(oVe(x), nc)) });
+  const gio = Date.now(); viecAI.forEach((v, k) => { if (gio - v.luc > 10 * 60e3) { v.dung.abort(); viecAI.delete(k); } });
+  const dang = Array.from(viecAI.values()).filter((v) => !v.xong);
+  if (dang.some((v) => v.nguoi === nguoi.id)) throw new Loi(429, 'AI đang làm yêu cầu trước của bạn, chờ xong đã.');
+  if (dang.length >= 4) throw new Loi(429, 'AI đang bận, thử lại sau 1 phút.');
+  if (demAI().lan_ngay >= AI.TOI_DA_LAN_NGAY) throw new Loi(429, 'Hôm nay đã nhờ AI ' + AI.TOI_DA_LAN_NGAY + ' lần, mai dùng tiếp.');
+  demAI({ lan: 1 });
+  const id = crypto.randomBytes(12).toString('hex'), v = { nguoi: nguoi.id, luc: gio, dung: new AbortController(), xong: false, kq: null, loi: '' };
+  viecAI.set(id, v);
+  AI.hoi(khoa, nc, nd, v.dung.signal).then((j) => {
+    demAI({ usd: j.usd });
+    const chu = (s, n) => String(s || '').trim().slice(0, n);
+    v.kq = { bo: j.bo.slice(0, 200).map((x) => xetBo(ds, nc, x, nho)).filter(Boolean), khach: chu(j.khach, 120), cong_trinh: chu(j.cong_trinh, 200), chua_ve_duoc: (j.chua_ve_duoc || []).map((s) => chu(s, 300)).filter(Boolean).slice(0, 20), tra_loi: chu(j.tra_loi, 600) };
+  }).catch((x) => { if (x && x.usd) demAI({ usd: x.usd }); v.loi = AI.cauLoi(x); console.error('[AI] ' + ((x && x.status) || '') + ' ' + ((x && x.name) || '') + ' ' + v.loi); }).finally(() => { v.xong = true; });
+  return id;
 }
 class Loi extends Error { constructor(ma, msg) { super(msg); this.ma = ma; } }
 
@@ -247,6 +354,61 @@ async function apiWeb(req, res, u, p, nguoi) {
     kho.ghi('cai-dat.json', c);
     return { cai_dat: c };
   }
+  if (p === '/api/w/ve' && lay) {
+    chi(VAI_VE);
+    const h = dsHe(), kq = Object.assign(nguCanhVe(h.he), { ai: !!AI.docKhoa(kho) });
+    if (D.co(nguoi, 'chu')) kq.loi_he = h.loi;
+    return kq;
+  }
+  if (p === '/api/w/ve/he' && req.method === 'POST') {
+    chi('chu');
+    const b = await docJson(req, 256 * 1024);
+    const l = V.kiemHe(b && b.he);
+    if (l.length) throw new Error(l[0]);
+    fs.mkdirSync(kho.tep('he'), { recursive: true, mode: 0o700 });
+    fs.writeFileSync(path.join(kho.tep('he'), b.he.id + '.json'), JSON.stringify(b.he, null, 1));
+    return { id: b.he.id };
+  }
+  if (p === '/api/w/ve/ai' && req.method === 'POST') { chi(VAI_VE); return { viec: chayAI(nguoi, await docJson(req)) }; }
+  if ((m = p.match(/^\/api\/w\/ve\/ai\/([0-9a-f]{24})(\/dung)?$/))) {
+    chi(VAI_VE);
+    const v = viecAI.get(m[1]); if (!v || v.nguoi !== nguoi.id) throw new Loi(404, 'Yêu cầu AI này đã hết hạn, gửi lại.');
+    if (m[2] && req.method === 'POST') { v.dung.abort(); return {}; }
+    if (!m[2] && lay) return v.xong ? Object.assign({ xong: true, hong: v.loi }, v.kq) : { xong: false };
+  }
+  if (p === '/api/w/ai' && lay) { chi('chu'); const k = AI.docKhoa(kho); return { co_khoa: !!k, duoi: k.slice(-4), dung: demAI(), toi_da_ngay: AI.TOI_DA_LAN_NGAY }; }
+  if (p === '/api/w/ai' && req.method === 'POST') {
+    chi('chu');
+    const k = String((await docJson(req, 4096)).khoa || '').trim();
+    if (k) {
+      if (!/^sk-ant-[\w-]{16,200}$/.test(k) || /^sk-ant-admin/.test(k)) throw new Error('Khoá AI phải bắt đầu bằng sk-ant-api…');
+      try { await AI.thuKhoa(k); } catch (x) { throw new Error(AI.cauLoi(x)); }
+    }
+    AI.ghiKhoa(kho, k);
+    return { co_khoa: !!k, duoi: k.slice(-4) };
+  }
+  if (p === '/api/w/ve/tinh' && req.method === 'POST') {
+    chi(VAI_VE);
+    const b = await docJson(req, 64 * 1024);
+    const r = tinhVe(dsHe().he, oVe(b.bo));
+    return { loi: r.loi, luu_y: r.luu_y || [], svg: r.svg, mo_ta: r.mo_ta, bang: r.bang, kg_kinh: r.kg_kinh };
+  }
+  if (p === '/api/w/ve/gui' && req.method === 'POST') {
+    chi(VAI_VE);
+    const b = await docJson(req, 512 * 1024);
+    if (!Array.isArray(b.bo) || !b.bo.length) throw new Error('Chưa có bộ nào.');
+    if (b.bo.length > 200) throw new Error('Quá 200 bộ trong một đơn.');
+    const ds = dsHe().he;
+    const bo = b.bo.map((x, i) => {
+      const o = oVe(x);
+      const r = tinhVe(ds, o), lc = o.loai === 'lan_can';
+      const ten = o.ky_hieu || 'thứ ' + (i + 1);
+      if (r.loi.length) throw new Error('Bộ ' + ten + ': ' + r.loi[0]);
+      return { ky_hieu: o.ky_hieu || 'B' + (i + 1), so_luong: o.so_luong, vi_tri: o.vi_tri, ghi_chu: o.ghi_chu, mo_ta: r.mo_ta + (o.mo === 'trong' ? ' · mở trong' : ''), he_nhom: r.ten_he, kinh: o.kinh, rong: lc ? o.dai : o.rong, cao: lc ? r.bang.kinh[0].canh_dung : o.cao, svg: r.svg, boc_tach: r.boc_tach };
+    });
+    const kq = D.nhanDon(kho, { don: b.don, cong_trinh: b.cong_trinh, khach: b.khach, nguon: 'Vẽ riêng', bo: bo }, caiDat(), nguoi.ten);
+    return { ma: kq.don.ma };
+  }
   if (p === '/api/w/nguoi-gon' && lay) return { nguoi: xt.dsNguoi().filter((n) => !n.khoa).map((n) => ({ id: n.id, ten: n.ten })) };
   throw new Loi(404, 'Không có đường này.');
 }
@@ -266,8 +428,9 @@ const may_chu = http.createServer(async (req, res) => {
     if (p === '/api/cai-dat-dau' && req.method === 'POST') {
       const b = await docJson(req, 16 * 1024);
       if (xt.coAi()) throw new Loi(409, 'Đã có tài khoản — đăng nhập bình thường.');
-      if (!dungKhoa(b.khoa)) throw new Loi(401, 'Sai khoá máy chủ (biến KHOA).');
+      if (!dungKhoa(b.khoa) && !dungMaMo(b.khoa)) throw new Loi(401, 'Sai khoá máy chủ hoặc link đã hết hạn.');
       xt.luuNguoi({ ten: b.ten, sdt: b.sdt, pin: b.pin, vai: ['chu'] });
+      xoaMaMo();
       const r = xt.dangNhap(b.sdt, b.pin);
       return guiJson(res, 200, { ok: true, nguoi: r.nguoi }, { 'Set-Cookie': datCookie(req, r.token, r.het_giay) });
     }
@@ -379,7 +542,7 @@ const may_chu = http.createServer(async (req, res) => {
     }
 
     // ---- phần mềm web (một trang)
-    if (req.method === 'GET' && (p === '/' || /^\/(don|viec|bao-cao|nguoi|cai-dat)(\/[\w-]*)?$/.test(p))) { if (guiTinh(res, 'index.html')) return undefined; }
+    if (req.method === 'GET' && (p === '/' || /^\/(don|viec|ve|bao-cao|nguoi|cai-dat)(\/[\w-]*)?$/.test(p))) { if (guiTinh(res, 'index.html')) return undefined; }
     if (req.method === 'GET' && /^\/web\/[\w.-]+$/.test(p) && guiTinh(res, p.slice(5))) return undefined;
     guiHtml(res, 404, KHUNG('Không có trang này', '<p>Không có trang này. <a href="/">Về trang chính</a></p>'));
   } catch (x) {
@@ -388,9 +551,12 @@ const may_chu = http.createServer(async (req, res) => {
   }
 });
 
-if (require.main === module) {
+if (require.main === module && process.argv.indexOf('--link-dau') > 0) {
+  if (xt.coAi()) { console.error('Đã có tài khoản — không cần link mở đầu.'); process.exit(1); }
+  console.log((process.env.DIA_CHI || 'https://sxnhom.motnha.vn') + '/#mo=' + taoMaMoDau());
+} else if (require.main === module) {
   if (!KHOA.length) { console.error('Thiếu biến KHOA (khoá gửi đơn). Ví dụ: KHOA=chuoi-bi-mat-dai node may-chu.js'); process.exit(1); }
   may_chu.requestTimeout = 60000; may_chu.headersTimeout = 20000;
   may_chu.listen(CONG, () => console.log('Phần mềm xưởng nhôm v' + PHIEN_BAN + ' chạy ở cổng ' + CONG + ', dữ liệu: ' + kho.goc + (xt.coAi() ? '' : '\nChưa có tài khoản: mở trang web, nhập KHOA để tạo tài khoản Chủ.')));
 }
-module.exports = { may_chu, csvCat, kho, xt };
+module.exports = { may_chu, csvCat, kho, xt, taoMaMoDau };

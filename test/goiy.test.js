@@ -55,6 +55,15 @@ T('Xưởng dùng dòng khác làm chính: gợi ý đi theo nhóm đứng đầ
   eq([gy('S2L', a55), gy('DX4', a55)], [152612, 71888], 'nhóm chính không có lùa / xếp → tìm ở nhóm khác');
 });
 
+T('Chọn dòng nhôm, loại thanh tự theo mẫu', () => {
+  eq(M.dsDongHe(HE), ['Xingfa 55', 'Xingfa 93', 'Xingfa 63', 'Class A65', 'Mặt dựng 65', 'Class A72', 'Class A115', 'Class A55'], '32 hệ → 8 dòng');
+  eq([M.dongHe({ nhom: 'Đã học công thức', ten: 'XINGFA-93- Cửa lùa ray bằng' }), M.dongHe({ nhom: 'Việt Pháp', ten: '4400' }), M.dongHe({ nhom: '', ten: 'lạ' })], ['Xingfa 93', 'Việt Pháp', 'Khác']);
+  const d = (ma, dong, nho) => M.heTheoDong(M.timMau(ma), HE, dong, nho);
+  eq(['V1', 'D2QT', 'S1H', 'S2L', 'D4L', 'DX4'].map((m) => d(m, 'Xingfa 55')), [155849, 151076, 155849, 152612, null, null], 'Xingfa 55: mỗi mẫu một loại; cửa đi lùa, xếp trượt thì 55 không có');
+  eq([d('D4L', 'Xingfa 93'), d('DX6', 'Xingfa 63'), d('D4LT', 'Class A115'), d('D3L', 'Class A115'), d('S2Q', 'Class A55'), d('D2Q', 'Class A65')], [71881, 71888, 156247, 152443, 155746, 156246]);
+  eq([d('D2QT', 'Xingfa 55', 152083), d('D2QT', 'Xingfa 55', 156246)], [152083, 151076], 'nhớ loại đã chọn nếu vẫn thuộc dòng đó');
+});
+
 T('Không đoán bừa', () => {
   eq([gy('D2QT', []), gy('S2L', [{ id: 1, nhom: 'A', ten: 'Mặt dựng' }]), gy('DX4', HE.filter((p) => !/xếp trượt/i.test(p.ten)))], [null, null, null], 'không có hệ hợp tên → để trống cho người dùng chọn');
 });

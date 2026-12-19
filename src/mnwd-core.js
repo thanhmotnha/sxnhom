@@ -7,7 +7,7 @@
 (function (G) {
   'use strict';
   const M = G.MNWD = G.MNWD || {};
-  M.PHIEN_BAN = '0.5.23';
+  M.PHIEN_BAN = '0.5.24';
   // Nguồn bản mới & khoá công khai kiểm chữ ký (giống bộ nạp nap.js, khoá phải trùng src/khoa-cong.json)
   M.NGUON_BAN = 'https://raw.githubusercontent.com/thanhmotnha/sxnhom/main/dist/phat-hanh.json';
   M.TEP_BAN_HOP_LE = /^https:\/\/raw\.githubusercontent\.com\/thanhmotnha\/sxnhom\/[\w.-]+\/dist\/mn-windoor\.js$/;
@@ -207,6 +207,8 @@
     lam_tron: 1, // mm; 0 = không làm tròn
     gioi_han: M.GIOI_HAN,
     he_nhom_theo_mau: {}, // mã mẫu → id hệ nhôm đã dùng lần trước
+    dong_he: '', // dòng nhôm đang dùng ("Xingfa 55"); loại thanh tự chọn theo mẫu
+    he_theo_dong: {}, // dòng → mã mẫu → id loại đã chọn, để đổi qua đổi lại không mất
     mau_rieng: [], // mẫu của xưởng
     kieu_so: 'phu_bi',
   };

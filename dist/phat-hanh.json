@@ -1,8 +1,8 @@
 {
-  "ban": "0.5.23",
+  "ban": "0.5.24",
   "tep": "https://raw.githubusercontent.com/thanhmotnha/sxnhom/main/dist/mn-windoor.js",
-  "sha256": "d858bbc0bb3b61d98cf52593c58affc214d06a90cdf597edcafdd7dbd4c81d1c",
-  "chu_ky": "0YmXE9ySAADc1nPvdeK63Z8yr9XORq2LHkbHPsT/DNiu0yiHHtNaR4yxmGJjj1vg0twpJcNIPbk9g2scKdBHPw==",
-  "luc": "2026-12-18T10:14:09.279Z",
-  "ghi_chu": "Trang vẽ riêng không cần WindoorCraft (dùng chung danh sách, cài đặt, công thức); Học hết công thức cắt mọi mẫu đã gán hệ"
+  "sha256": "40864b40fa96faa9111c36e7773fdffec170553adcd2101d5a246f510fc3b0b9",
+  "chu_ky": "VrOLYNGjR7eEYMGiIck3WhmZPSmCXxtgzNdRl23WZej/FOQEzJVhf/TSTmk+qW5sLgpcKKyIsg9l4XVLOIFPNg==",
+  "luc": "2026-12-19T07:49:03.685Z",
+  "ghi_chu": "Chỉ chọn dòng nhôm (Xingfa 55, 93…), máy tự chọn loại thanh theo mẫu; hệ nhôm không có trong tài khoản thì tự thay và báo rõ"
 }

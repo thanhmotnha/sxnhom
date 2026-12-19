@@ -8,8 +8,10 @@ function eq(a, b, nhan) { const x = JSON.stringify(a), y = JSON.stringify(b); gh
 function ok(dk, nhan, them) { ghi(!!dk, nhan, them); }
 function gan(a, b, nhan, ss) { ghi(Math.abs(a - b) <= (ss || 0.01), nhan, 'có ' + a + ' cần ' + b); }
 function co(mang, re) { return (mang || []).some((s) => re.test(s)); }
+/** PHAN=2/4: chỉ chạy phần 2 trong 4 phần (cho bộ thử dài, các phép thử độc lập với nhau) để chạy song song */
 async function chay(ten_bo) {
-  for (const [ten, f] of ds) {
+  const [p, n] = String(process.env.PHAN || '1/1').split('/').map(Number);
+  for (const [ten, f] of ds.filter((x, i) => i % n === p - 1)) {
     const h0 = hong; loi.length = 0;
     try { await f(); } catch (e) { hong++; loi.push('   ✗ NÉM LỖI: ' + (e && e.stack || e)); }
     console.log((hong === h0 ? ' ✓ ' : ' ✗ ') + ten);

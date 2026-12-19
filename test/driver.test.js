@@ -155,6 +155,8 @@ T('Đổi hệ nhôm: không đổi nếu trùng, lỗi nếu không có / treo'
   eq(await k.dr.chonHeNhom(155849), { doi: false }, 'trùng → không đổi');
   let e = null; try { await k.dr.chonHeNhom(42); } catch (x) { e = x; }
   ok(e && /không có hệ nhôm mã 42/.test(e.message), 'mã lạ');
+  const day = k.oi.product_list; k.oi.product_list = []; setTimeout(() => { k.oi.product_list = day; }, 500);
+  eq((await k.dr.chonHeNhom(151076)).doi, true, 'danh mục đang tải → đợi rồi đổi');
   const r = await k.dr.chonHeNhom(71881);
   eq([r.doi, k.sm.profileSize.frame, k.oi.isChangeProduct], [true, 45, false], 'đổi xong mới trả về');
 });

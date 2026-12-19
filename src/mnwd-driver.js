@@ -173,8 +173,12 @@
     const oi = this.thongTinDon();
     if (!oi || !oi.order_info) throw new Error('Không tìm thấy bảng Đơn hàng của WindoorCraft.');
     if (Number(oi.order_info.product_id) === Number(id)) return { doi: false };
-    const p = ((oi.product_list) || []).filter((x) => x && x.name && Number(x.id) === Number(id))[0];
-    if (!p) throw new Error('Tài khoản không có hệ nhôm mã ' + id + '.');
+    const tim = () => (oi.product_list || []).filter((x) => x && x.name && Number(x.id) === Number(id))[0];
+    const t1 = Date.now();
+    while (!this.dsHeNhom().length && Date.now() - t1 < 8000) await cho(200); // WindoorCraft đang tải danh mục
+    if (!this.dsHeNhom().length) throw new Error('WindoorCraft chưa tải xong danh mục hệ nhôm — đợi vài giây rồi bấm vẽ lại.');
+    const p = tim();
+    if (!p) throw new Error('Tài khoản không có hệ nhôm mã ' + id + '. Chọn lại ở ô Hệ nhôm.');
     if (typeof oi.selectProduct === 'function') oi.selectProduct();
     oi.order_info.product_id = p.id;
     const t0 = Date.now();
