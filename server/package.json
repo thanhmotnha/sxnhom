@@ -1,6 +1,6 @@
 {
   "name": "sxnhom-motnha",
-  "version": "0.7.6",
+  "version": "0.7.7",
   "private": true,
   "description": "Phần mềm xưởng nhôm Một Nhà — đơn, tiến độ, máy cắt, báo cáo",
   "main": "may-chu.js",

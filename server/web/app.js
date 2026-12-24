@@ -606,10 +606,13 @@
     return c.toDataURL('image/jpeg', 0.85);
   }
   async function veVe() {
-    const vung = h('div', null, [h('div', { class: 'tai', text: 'Đang tải…' })]);
-    khung('Vẽ', h('div', null, [h('h1', { text: 'Vẽ' }), vung]));
-    let r;
-    try { r = await goi('/api/w/ve'); } catch (e) { vung.textContent = e.message; return; }
+    const vung = h('div', null, [h('div', { class: 'tai', text: 'Đang tải…' })]), dau = h('h1', { text: 'Vẽ' });
+    khung('Vẽ', h('div', null, [dau, vung]));
+    // /ve?hub=<mã>: bản vẽ của một công trình trên hub, cất ở máy chủ chứ không ở máy này
+    const ma_hub = new URLSearchParams(location.search).get('hub') || '';
+    let r, hub = null;
+    try { r = await goi('/api/w/ve'); if (ma_hub) hub = await goi('/api/w/hub/' + encodeURIComponent(ma_hub)); } catch (e) { vung.textContent = e.message; return; }
+    if (hub) dau.textContent = 'Vẽ cửa cho ' + (hub.cong_trinh || 'hub');
     vung.textContent = '';
     const nap_he = co('chu') ? h('input', { type: 'file', accept: '.json,application/json', style: 'display:none', onchange: async (ev) => {
       const f = ev.target.files && ev.target.files[0]; if (!f) return;
@@ -623,8 +626,15 @@
       vung.appendChild(h('div', { class: 'the' }, [h('p', { text: 'Chưa có hệ nhôm nào để vẽ.' + (co('chu') ? ' Nạp file hệ (.json) để bắt đầu.' : ' Nhờ Chủ nạp hệ nhôm.') }), nap_he, nutNap]));
       if (!ds_lc.length) return;
     }
-    const nhap = docNhap();
-    const luu = () => localStorage.setItem(NHAP, JSON.stringify(nhap));
+    const nhap = hub ? { don: hub.cong_trinh, khach: hub.khach, cong_trinh: hub.cong_trinh, bo: hub.bo } : docNhap();
+    const the = Math.random().toString(36).slice(2), d_hub = hub && '/api/w/hub/' + hub.ma;
+    let can_luu = false, dang_luu = null; // cất lần lượt: lần sau chờ lần trước xong, chỉ gửi bản mới nhất
+    const luuHub = () => {
+      can_luu = true;
+      if (!dang_luu) dang_luu = (async () => { while (can_luu) { can_luu = false; hub.sua = (await goi(d_hub + '/luu', { bo: nhap.bo, sua: hub.sua, the: the })).sua; } })().catch((e) => bao('Chưa cất được bản vẽ: ' + e.message, true)).then(() => { dang_luu = null; });
+      return dang_luu;
+    };
+    const luu = () => { if (hub) luuHub(); else localStorage.setItem(NHAP, JSON.stringify(nhap)); };
     const mauCua = (ma) => r.mau.filter((m) => m.ma === ma)[0];
     const lcCua = (v) => (String(v).indexOf('lc:') === 0 ? ds_lc.filter((x) => 'lc:' + x.id === v)[0] : null);
     // ô nhập
@@ -666,6 +676,11 @@
     luoi_chinh.addEventListener('input', () => { const n = docNho(); n[chonMau.value.slice(3)] = docChinh(); localStorage.setItem(NHO_LC, JSON.stringify(n)); });
     const CUA = ['rong', 'b1', 'cao_tren', 'dong', 'he', 'so_o', 'so_tren', 'cao_do', 'mo'], LCAN = ['dai', 'chenh', 'so_tam'];
     let dang_sua = -1, pk_bo = ''; // pk_bo: bộ phụ kiện đã chọn khác mặc định
+    let dang_ve = null; // cửa của hub đang điền vào ô nhập
+    const cung = (x, y) => String(x || '').trim().toLowerCase() === String(y || '').trim().toLowerCase();
+    const chuaVe = () => (hub ? hub.cua.filter((c) => !nhap.bo.some((b) => b.tu === c.id)) : []);
+    /** Bộ thêm tay hoặc do AI vẽ mà trùng ký hiệu với một cửa hub gửi thì nối vào cửa đó; hai tầng cùng ký hiệu thì phải khớp cả vị trí */
+    const tuCua = (b) => { const ds = chuaVe().filter((c) => cung(c.ky_hieu, b.ky_hieu)), c = ds.length === 1 ? ds[0] : ds.filter((x) => cung(x.vi_tri, b.vi_tri))[0]; return c ? c.id : undefined; };
     /** Ô nhập theo hệ đang chọn: chỉ hiện thứ hệ đó có công thức */
     const theoHe = (giu) => {
       const m = mauCua(chonMau.value), x = r.he.filter((y) => y.id === chonHe.value)[0]; if (!m || !x) return;
@@ -759,7 +774,16 @@
     const doi = () => { clearTimeout(hen); hen = setTimeout(tinh, 250); };
     form.addEventListener('input', doi);
     const kyMoi = () => { const lc = !!lcCua(chonMau.value), cung = nhap.bo.filter((b) => (b.loai === 'lan_can') === lc); return cung.length ? kyTiep(cung[cung.length - 1].ky_hieu) : lc ? 'LC1' : 'D1'; };
-    chonMau.addEventListener('change', () => { pk_bo = ''; datMau(chonMau.value); if (dang_sua < 0) o.ky_hieu.value = kyMoi(); doi(); });
+    chonMau.addEventListener('change', () => { pk_bo = ''; datMau(chonMau.value); if (dang_ve) dienCua(dang_ve); else if (dang_sua < 0) o.ky_hieu.value = kyMoi(); doi(); });
+    const dienCua = (c) => { if (!lcCua(chonMau.value)) { o.rong.value = c.rong || ''; o.cao.value = c.cao || ''; } else { o.dai.value = c.rong || ''; } o.so_luong.value = c.so_luong; o.ky_hieu.value = c.ky_hieu; o.vi_tri.value = c.vi_tri; };
+    /** Đưa một cửa của hub vào ô nhập. Cùng ký hiệu đã vẽ rồi (tầng khác) thì chép theo, chỉ đổi kích thước, số bộ, vị trí. */
+    const veCua = (c) => {
+      dang_sua = -1; sua_ai = null; dang_ve = c;
+      const giong = c.ky_hieu && nhap.bo.filter((b) => !b.loai && cung(b.ky_hieu, c.ky_hieu))[0];
+      if (giong) ghiForm(giong);
+      else if (!mauCua(chonMau.value) && r.mau.length) datMau(r.mau[0].ma);
+      dienCua(c); nutThem.textContent = 'Thêm ' + (c.ky_hieu || 'bộ này'); veDs(); tinh();
+    };
     // danh sách bộ trong đơn (nháp, lưu trên máy)
     const ds = h('ul', { class: 've-ds' });
     const nutThem = h('button', { class: 'nut chinh', text: 'Thêm vào đơn' });
@@ -773,34 +797,66 @@
         ds.appendChild(h('li', { class: i === dang_sua ? 'chon' : '' }, [
           h('b', { text: b.ky_hieu || '—' }),
           h('span', { class: 'gian' }, [(m ? m.ten : b.ma_mau || 'Lan can') + cd + (Number(b.so_luong) > 1 ? ' · ' + b.so_luong + ' bộ' : ''), b.xem && b.xem.length ? h('div', { class: 'cam nho', text: '⚠ ' + b.xem.join(' · ') }) : null]),
-          h('button', { class: 'nut nho', text: 'Sửa', onclick: () => { dang_sua = i; sua_ai = null; ghiForm(b); nutThem.textContent = 'Lưu bộ ' + (b.ky_hieu || ''); veDs(); tinh(); denForm(); } }),
+          h('button', { class: 'nut nho', text: 'Sửa', onclick: () => { dang_sua = i; sua_ai = null; dang_ve = null; ghiForm(b); nutThem.textContent = 'Lưu bộ ' + (b.ky_hieu || ''); veDs(); tinh(); denForm(); } }),
           h('button', { class: 'nut nho nguy', text: 'Xoá', onclick: () => { nhap.bo.splice(i, 1); if (dang_sua === i) { dang_sua = -1; nutThem.textContent = 'Thêm vào đơn'; } luu(); veDs(); } }),
         ]));
       });
       nutGui.disabled = !nhap.bo.length;
       dem.textContent = nhap.bo.length ? nhap.bo.length + ' bộ' : 'Chưa có bộ nào';
+      if (hub) veHub();
     };
+    // ---- bản vẽ của hub: cửa hub gửi sang, gửi về
+    const hub_ds = h('ul', { class: 've-ds' }), hub_dem = h('span', { class: 'mo nho' }), hub_tt = h('div', { class: 'mo nho', style: 'margin-top:8px' });
+    const veHub = () => {
+      const con = chuaVe();
+      hub_ds.textContent = '';
+      hub_dem.textContent = !hub.cua.length ? 'Hub không gửi cửa nào, cứ vẽ rồi gửi về' : con.length ? 'Còn ' + con.length + '/' + hub.cua.length + ' cửa chưa vẽ' : 'Đã vẽ đủ ' + hub.cua.length + ' cửa';
+      con.forEach((c) => hub_ds.appendChild(h('li', { class: c === dang_ve ? 'chon' : '' }, [
+        h('b', { text: c.ky_hieu || '—' }),
+        h('span', { class: 'gian' }, [(c.rong || '?') + ' × ' + (c.cao || '?') + (c.so_luong > 1 ? ', ' + c.so_luong + ' bộ' : '') + (c.vi_tri ? ', ' + c.vi_tri : ''), c.ghi_chu ? h('div', { class: 'mo nho', text: c.ghi_chu }) : null]),
+        h('button', { class: 'nut nho', text: 'Vẽ', onclick: () => { veCua(c); denForm(); } }),
+      ])));
+      hub_tt.textContent = '';
+      if (hub.ban) hub_tt.appendChild(h('span', { text: 'Đã gửi về hub lần ' + hub.ban + ', ' + gio(hub.gui_luc) + ' (' + hub.gui_boi + '). Sửa gì thì gửi lại. ' }));
+      if (hub.ban && hub.tra) hub_tt.appendChild(h('a', { href: hub.tra, text: 'Mở hub để lấy về' }));
+      nutVe.disabled = !nhap.bo.length;
+    };
+    const conXem = async (nut) => {
+      const ngo = nhap.bo.filter((b) => b.xem && b.xem.length);
+      return !ngo.length || !!(await hoi('Còn ' + ngo.length + ' bộ AI dặn xem lại', ngo.map((b) => b.ky_hieu + ': ' + b.xem.join(', ')).join(' · ').slice(0, 400), nut));
+    };
+    const nutVe = h('button', { class: 'nut xanh to', name: 've_hub', text: 'Gửi về hub', onclick: async () => {
+      if (!(await conXem('Đã xem, gửi về hub'))) return;
+      const con = chuaVe();
+      if (con.length && !(await hoi('Còn ' + con.length + ' cửa chưa vẽ', con.map((c) => c.ky_hieu || '—').join(', ').slice(0, 300) + '. Gửi trước phần đã vẽ, vẽ thêm rồi gửi lại được.', 'Vẫn gửi'))) return;
+      nutVe.disabled = true;
+      try { if (dang_luu) await dang_luu; Object.assign(hub, await goi(d_hub + '/gui', { bo: nhap.bo, sua: hub.sua, the: the })); bao('Đã gửi về hub'); } catch (e) { bao(e.message, true); }
+      veHub();
+    } });
     nutThem.onclick = async () => {
       const b = docForm();
       if (!b.ky_hieu) b.ky_hieu = kyMoi();
       try { const kq = await goi('/api/w/ve/tinh', { bo: b }); if (kq.loi.length) { bao(kq.loi[0], true); return; } } catch (e) { bao(e.message, true); return; }
+      if (hub) b.tu = dang_sua >= 0 ? nhap.bo[dang_sua].tu : dang_ve ? dang_ve.id : tuCua(b);
+      const tiep = !!dang_ve; dang_ve = null;
       if (dang_sua >= 0) { nhap.bo[dang_sua] = b; dang_sua = -1; nutThem.textContent = 'Thêm vào đơn'; } else { nhap.bo.push(b); if (sua_ai) { ai_ds = ai_ds.filter((x) => x !== sua_ai); sua_ai = null; veAi(); } }
       luu(); veDs(); bao('Đã thêm ' + b.ky_hieu);
       o.ky_hieu.value = kyTiep(b.ky_hieu);
+      if (tiep) { const con = chuaVe(); if (con.length) veCua(con[0]); else { nutThem.textContent = 'Thêm vào đơn'; veDs(); } }
     };
     const tdon = h('input', { type: 'text', name: 'don', placeholder: 'VD: Nhà anh Tùng', value: nhap.don || '' });
     const tkhach = h('input', { type: 'text', name: 'khach', value: nhap.khach || '' });
     const tct = h('input', { type: 'text', name: 'cong_trinh', value: nhap.cong_trinh || '' });
     [tdon, tkhach, tct].forEach((x) => x.addEventListener('input', () => { nhap.don = tdon.value; nhap.khach = tkhach.value; nhap.cong_trinh = tct.value; luu(); }));
     const dem = h('span', { class: 'mo nho' });
-    const nutGui = h('button', { class: 'nut xanh to', text: 'Gửi xưởng', onclick: async () => {
+    const nutGui = h('button', { class: hub ? 'nut' : 'nut xanh to', text: 'Gửi xưởng', onclick: async () => {
       if (!tdon.value.trim()) { bao('Nhập tên đơn', true); tdon.focus(); return; }
-      const ngo = nhap.bo.filter((b) => b.xem && b.xem.length);
-      if (ngo.length && !(await hoi('Còn ' + ngo.length + ' bộ AI dặn xem lại', ngo.map((b) => b.ky_hieu + ': ' + b.xem.join(', ')).join(' · ').slice(0, 400), 'Đã xem, gửi xưởng'))) return;
+      if (!(await conXem('Đã xem, gửi xưởng'))) return;
+      if (hub && !(await hoi('Gửi xưởng để sản xuất?', 'Chỉ bấm khi khách đã chốt cửa. Muốn đưa bản vẽ lên báo giá thì bấm Gửi về hub.', 'Gửi xưởng'))) return;
       nutGui.disabled = true;
       try {
         const kq = await goi('/api/w/ve/gui', { don: tdon.value.trim(), khach: tkhach.value.trim(), cong_trinh: tct.value.trim(), bo: nhap.bo });
-        localStorage.removeItem(NHAP);
+        if (!hub) localStorage.removeItem(NHAP);
         bao('Đã gửi xưởng: ' + kq.ma);
         di('/don/' + kq.ma);
       } catch (e) { bao(e.message, true); nutGui.disabled = false; }
@@ -811,7 +867,7 @@
     const denForm = () => khungForm().scrollIntoView({ block: 'start' });
     const ai_kq = h('div', { class: 've-ai-kq' }), ai_loi = h('textarea', { name: 'ai_loi', rows: '3' }), ai_anh = h('div', { class: 've-ai-anh' }), ai_tt = h('span', { class: 'mo nho' });
     const nut_ai = h('button', { class: 'nut chinh', name: 'ai_gui' }), nut_moi = h('button', { class: 'nut', text: 'Làm danh sách mới', onclick: () => { ai_ds = []; ai_tin = ''; sua_ai = null; veAi(); } });
-    const kyChua = (ky, lc) => { const co_roi = (k) => nhap.bo.some((b) => b.ky_hieu === k); if (ky && !co_roi(ky)) return ky; let k = ky || (lc ? 'LC1' : 'D1'); while (co_roi(k)) k = kyTiep(k); return k; };
+    const kyChua = (ky, lc) => { if (hub && ky) return ky; const co_roi = (k) => nhap.bo.some((b) => b.ky_hieu === k); if (ky && !co_roi(ky)) return ky; let k = ky || (lc ? 'LC1' : 'D1'); while (co_roi(k)) k = kyTiep(k); return k; };
     const veAnh = () => { ai_anh.textContent = ''; anh.forEach((a, i) => ai_anh.appendChild(h('button', { class: 've-ai-a', title: 'Bỏ ảnh', onclick: () => { anh.splice(i, 1); veAnh(); } }, [h('img', { src: a, alt: 'Ảnh ' + (i + 1) }), h('span', { text: '×' })]))); };
     const themAnh = async (ds_f) => { for (const f of ds_f) { if (anh.length >= 4) { bao('Mỗi lần tối đa 4 ảnh', true); break; } try { anh.push(await thuNho(f)); } catch (e) { bao(e.message, true); } } veAnh(); };
     const tep_anh = h('input', { type: 'file', name: 'ai_anh', accept: 'image/*', multiple: 'multiple', style: 'display:none', onchange: async (ev) => { await themAnh(Array.from(ev.target.files || [])); ev.target.value = ''; } });
@@ -832,13 +888,13 @@
           x.loi.length ? h('div', { class: 'do nho', text: x.loi[0] }) : null,
           x.xem.concat(x.loi.length ? [] : x.luu_y).map((s) => h('div', { class: 'cam nho', text: '⚠ ' + s })),
         ].reduce((a, c) => a.concat(c), [])), h('div', { class: 've-ai-nut' }, [
-          h('button', { class: 'nut nho', text: 'Sửa', onclick: () => { dang_sua = -1; nutThem.textContent = 'Thêm vào đơn'; sua_ai = x; ghiForm(b); if (!b.ky_hieu) o.ky_hieu.value = kyMoi(); veDs(); tinh(); denForm(); } }),
+          h('button', { class: 'nut nho', text: 'Sửa', onclick: () => { dang_sua = -1; dang_ve = null; nutThem.textContent = 'Thêm vào đơn'; sua_ai = x; ghiForm(b); if (!b.ky_hieu) o.ky_hieu.value = kyMoi(); veDs(); tinh(); denForm(); } }),
           h('button', { class: 'nut nho nguy', text: 'Bỏ', onclick: () => { ai_ds = ai_ds.filter((y) => y !== x); if (sua_ai === x) sua_ai = null; veAi(); } }),
         ])]));
       });
       const duoc = ai_ds.filter((x) => !x.loi.length);
       if (duoc.length) ai_kq.appendChild(h('div', { class: 'hang' }, [h('span', { class: 'gian mo nho', text: duoc.length < ai_ds.length ? (ai_ds.length - duoc.length) + ' bộ thiếu số, bấm Sửa để điền' : '' }), h('button', { class: 'nut xanh', name: 'ai_them', text: 'Thêm ' + duoc.length + ' bộ vào đơn', onclick: () => {
-        duoc.forEach((x) => nhap.bo.push(Object.assign({}, x.bo, { ky_hieu: kyChua(x.bo.ky_hieu, !!x.bo.loai), xem: x.xem })));
+        duoc.forEach((x) => { const b = Object.assign({}, x.bo, { ky_hieu: kyChua(x.bo.ky_hieu, !!x.bo.loai), xem: x.xem }); if (hub) b.tu = tuCua(b); nhap.bo.push(b); });
         if (duoc.indexOf(sua_ai) >= 0) sua_ai = null;
         ai_ds = ai_ds.filter((x) => x.loi.length); ai_tin = ''; luu(); veDs(); veAi(); o.ky_hieu.value = kyMoi(); bao('Đã thêm ' + duoc.length + ' bộ');
       } })]));
@@ -860,8 +916,9 @@
       } catch (e) { bao(e.message, true); }
       clearInterval(nhip); ai_tt.textContent = ''; dang_hoi = ''; veAi();
     };
-    if (r.ai) vung.appendChild(h('div', { class: 'the ve-ai' }, [h('h2', { text: 'Nhờ AI vẽ' }), ai_loi, ai_anh, h('div', { class: 'hang' }, [tep_anh, h('button', { class: 'nut', text: 'Thêm ảnh', onclick: () => tep_anh.click() }), nut_moi, ai_tt, h('span', { class: 'gian' }), nut_ai]), ai_kq]));
+    if (r.ai) vung.appendChild(h('div', { class: 'the ve-ai' }, [h('h2', { text: 'Nhờ AI vẽ' }), ai_loi, ai_anh, h('div', { class: 'hang' }, [tep_anh, h('button', { class: 'nut', text: 'Thêm ảnh', onclick: () => tep_anh.click() }), hub && hub.cua.length ? h('button', { class: 'nut', name: 'ai_cua', text: 'Lấy cửa hub gửi', onclick: () => { ai_loi.value = chuaVe().map((c) => 'Bộ ' + c.ky_hieu + ': rộng ' + (c.rong || '?') + ' cao ' + (c.cao || '?') + ', ' + c.so_luong + ' bộ' + (c.vi_tri ? ', vị trí ' + c.vi_tri : '') + (c.ghi_chu ? ', ' + c.ghi_chu : '')).join('\n'); ai_loi.focus(); } }) : null, nut_moi, ai_tt, h('span', { class: 'gian' }), nut_ai]), ai_kq]));
     else if (co('chu')) vung.appendChild(h('div', { class: 'mo nho ve-ai-tat' }, ['Muốn AI đọc tin nhắn, ảnh phác rồi tự điền bộ cửa: ', lien('/cai-dat', 'nhập khoá AI trong Cài đặt')]));
+    if (hub) vung.appendChild(h('div', { class: 'the ve-hub' }, [h('div', { class: 'hang' }, [h('h2', { style: 'margin:0', text: 'Cửa hub gửi sang' }), hub_dem]), hub_ds]));
     vung.appendChild(h('div', { class: 've-luoi' }, [
       h('div', { class: 'the' }, [form, goi_y, h('div', { class: 'hang', style: 'margin-top:12px' }, [loi, h('span', { class: 'gian' }), nutThem])]),
       h('div', { class: 'the' }, [hinh, bang]),
@@ -870,13 +927,15 @@
       h('div', { class: 'hang' }, [h('h2', { style: 'margin:0', text: 'Đơn đang vẽ' }), dem, h('span', { class: 'gian' }), nap_he, nutNap]),
       ds,
       h('div', { class: 'luoi2', style: 'margin-top:10px' }, [h('div', null, [h('label', { text: 'Tên đơn' }), tdon]), h('div', null, [h('label', { text: 'Khách' }), tkhach]), h('div', null, [h('label', { text: 'Công trình' }), tct])]),
-      h('div', { class: 'hang', style: 'margin-top:12px' }, [h('span', { class: 'gian' }), nutGui]),
+      hub ? hub_tt : null,
+      h('div', { class: 'hang', style: 'margin-top:12px' }, [h('span', { class: 'gian' }), nutGui, hub ? nutVe : null]),
     ]));
     if (bt) vung.appendChild(the_tien);
     datMau(r.mau.length ? r.mau[0].ma : 'lc:' + ds_lc[0].id);
     o.ky_hieu.value = kyMoi();
     o.so_luong.value = 1;
     veDs(); veAi(); tinh();
+    if (hub && chuaVe().length) veCua(chuaVe()[0]);
   }
 
   // ------------------------------------------------------------------ điều hướng

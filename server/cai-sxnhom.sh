@@ -31,11 +31,18 @@ if [ ! -s "$DATA/.khoa" ]; then
   chmod 600 "$DATA/.khoa"
 fi
 
+# khoá riêng của hub công ty (hub.motnha.vn): đặt đúng giá trị này vào KHOA_XUONG bên hub thì hai bên nối được
+if [ ! -s "$DATA/.khoa-hub" ]; then
+  head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n' > "$DATA/.khoa-hub"
+  chmod 600 "$DATA/.khoa-hub"
+fi
+
 cat > "$APP/chay.sh" <<EOF
 #!/bin/sh
 cd "$APP"
 export CONG=$CONG DU_LIEU="$DATA" NGUON=https://ln.windoorcraft.com SAU_PROXY=1
 export KHOA="\$(cat "$DATA/.khoa")"
+export KHOA_HUB="\$(cat "$DATA/.khoa-hub")"
 "$NODE" may-chu.js >> "$DATA/nhat-ky.txt" 2>&1 &
 echo \$! > "$DATA/.pid"
 EOF

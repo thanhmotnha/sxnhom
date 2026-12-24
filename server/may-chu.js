@@ -25,14 +25,16 @@ const V = require('./lib/ve-cat.js');
 const LC = require('./lib/lan-can.js');
 const PK = require('./lib/phu-kien.js');
 const TN = require('./lib/tay-nam.js');
+const HUB = require('./lib/hub.js');
 const AI = require('./lib/ai-ve.js');
 const TIEN = require('./lib/tien.js');
 require('./lib/mnwd-core.js'); require('./lib/mnwd-preview.js'); // mẫu cửa + hình vẽ (cùng đối tượng M)
 
-const PHIEN_BAN = '0.7.6';
+const PHIEN_BAN = '0.7.7';
 const CONG = Number(process.env.CONG || 8080);
 const KHOA = String(process.env.KHOA || '').split(',').map((x) => x.trim()).filter(Boolean);
 const KHOA_XEM = String(process.env.KHOA_XEM || '').split(',').map((x) => x.trim()).filter(Boolean);
+const KHOA_HUB = String(process.env.KHOA_HUB || '').trim(); // khoá riêng của hub công ty: chỉ mở được /api/hub/*, trống thì phần nối với hub tắt
 const NGUON = String(process.env.NGUON || 'https://ln.windoorcraft.com').split(',').map((x) => x.trim());
 const TOI_DA = 8 * 1024 * 1024;
 const WEB = path.join(__dirname, 'web');
@@ -470,6 +472,25 @@ async function apiWeb(req, res, u, p, nguoi) {
     const kq = D.nhanDon(kho, { don: b.don, cong_trinh: b.cong_trinh, khach: b.khach, nguon: 'Vẽ riêng', bo: bo }, caiDat(), nguoi.ten);
     return { ma: kq.don.ma };
   }
+  if ((m = p.match(/^\/api\/w\/hub\/([a-z0-9]{10,40})(?:\/(luu|gui))?$/))) {
+    chi(VAI_VE);
+    const b = m[2] && req.method === 'POST' ? await docJson(req, 512 * 1024) : null;
+    const o = HUB.doc(kho, m[1]); // đọc sau khi nhận xong dữ liệu: từ đây tới lúc ghi không có chỗ nào chờ, nên không ai chen vào giữa
+    if (!o) throw new Loi(404, 'Không tìm thấy bản vẽ này. Mở lại từ hub.');
+    if (!m[2] && lay) return HUB.mo(o);
+    if (b) {
+      if (!HUB.khopLan(o, b)) throw new Loi(409, 'Người khác vừa sửa bản vẽ này. Tải lại trang rồi vẽ tiếp.');
+      if (m[2] === 'luu') { HUB.cat(kho, o, b, oVe); return { sua: o.sua }; }
+      const mau = (ma) => { const x = (M.BANG_MAU_NHOM || []).filter((y) => y.ma === ma)[0]; return x ? x.ten : ''; };
+      const kq = tinhDs(b.bo, ({ o: x, r, i }) => {
+        const lc = x.loai === 'lan_can';
+        return { tu: o.cua.some((c) => c.id === b.bo[i].tu) ? b.bo[i].tu : undefined, loai: lc ? 'lan_can' : r.nhom, ky_hieu: x.ky_hieu || 'B' + (i + 1), vi_tri: x.vi_tri, so_luong: x.so_luong, mo_ta: r.mo_ta + (x.mo === 'trong' ? ' · mở trong' : ''), he: r.ten_he, kinh: x.kinh, mau: mau(x.mau_nhom),
+          rong: lc ? undefined : x.rong, cao: lc ? r.bang.kinh[0].canh_dung : x.cao, dai: lc ? x.dai : undefined, svg: r.svg };
+      });
+      HUB.cat(kho, o, b, oVe); HUB.gui(kho, o, kq, nguoi.ten);
+      return { sua: o.sua, ban: o.ban, gui_luc: o.gui_luc, gui_boi: o.gui_boi };
+    }
+  }
   if (p === '/api/w/tien' && req.method === 'POST') { // {ma: đơn đã gửi} hoặc {bo: các bộ đang vẽ}, kèm gia nếu vừa sửa giá
     chi('chu');
     const b = await docJson(req, 512 * 1024);
@@ -537,6 +558,16 @@ const may_chu = http.createServer(async (req, res) => {
       const bg_doc = kho.doc('bao-gia/' + m_bg[1] + '.json', null);
       if (!bg_doc || !bg_doc.html) return guiHtml(res, 404, KHUNG('Không tìm thấy báo giá', '<p>Link báo giá không tồn tại hoặc đã hết hạn.</p>'));
       return guiHtml(res, 200, bg_doc.html, { 'Content-Security-Policy': CSP_BAO_GIA });
+    }
+
+    // ---- hub công ty gọi sang (khoá riêng, chỉ nhận ở tiêu đề, không nhận trên đường dẫn)
+    if (p.indexOf('/api/hub/') === 0) {
+      if (!KHOA_HUB || !bang(KHOA_HUB, req.headers['x-khoa-hub'] || '')) throw new Loi(401, 'Sai khoá nối với hub.');
+      if (p === '/api/hub/ve' && req.method === 'POST') return guiJson(res, 200, Object.assign({ ok: true }, HUB.nhan(kho, await docJson(req, 512 * 1024))));
+      const m = p.match(/^\/api\/hub\/ve\/([a-z0-9]{10,40})$/);
+      const o = m && req.method === 'GET' ? HUB.doc(kho, m[1]) : null;
+      if (!o) throw new Loi(404, 'Không có bản vẽ này bên xưởng.');
+      return guiJson(res, 200, { ok: true, ban: o.ban, luc: o.gui_luc, nguoi: o.gui_boi, bo: o.kq.map((x) => Object.assign({}, x, { svg: TN.anh(bangPk().bang, x.svg) })) });
     }
 
     // ---- API cho tiện ích + chương trình lấy file của máy cắt (khoá)
